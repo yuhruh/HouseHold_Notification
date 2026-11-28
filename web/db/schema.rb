@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_28_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -858,7 +858,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_100000) do
     t.index ["household_id", "key"], name: "index_supply_categories_on_household_id_and_key", unique: true, where: "(key IS NOT NULL)"
     t.index ["household_id", "name_zh"], name: "index_supply_categories_on_household_id_and_name_zh", unique: true
     t.index ["household_id"], name: "index_supply_categories_on_household_id"
-    t.check_constraint "color::text = ANY (ARRAY['blue'::character varying, 'teal'::character varying, 'orange'::character varying, 'green'::character varying, 'purple'::character varying, 'pink'::character varying]::text[])", name: "supply_categories_color"
+    t.check_constraint "color::text = ANY (ARRAY['blue'::character varying, 'navy'::character varying, 'purple'::character varying, 'berry'::character varying, 'pink'::character varying, 'orange'::character varying, 'brown'::character varying, 'green'::character varying, 'moss'::character varying, 'teal'::character varying]::text[])", name: "supply_categories_color"
   end
 
   create_table "supply_counts", force: :cascade do |t|

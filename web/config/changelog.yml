@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.30.1"
+  date: 2026-11-28
+  en:
+    - "Supplies › category colours: four more to choose from, ten in all. Earthy adds Denim, Berry, Mocha and Moss; Clear adds Blue, Fuchsia, Brown and Green (its old Blue and Green are now called Sky and Lime, and look the same). The Colour list on Edit is in two columns on a wider screen."
+  zh-TW:
+    - "日用品 › 類別顏色：多了四個可以選，總共十個。大地色新增丹寧藍、莓果紫、摩卡棕和苔蘚綠；明亮色新增藍、紫紅、棕和綠（原本的藍和綠改叫天藍和萊姆綠，顏色不變）。在較寬的螢幕上，編輯頁的顏色清單分成兩欄。"
 - version: "1.30.0"
   date: 2026-11-28
   en:

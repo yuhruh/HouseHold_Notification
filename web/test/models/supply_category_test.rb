@@ -21,6 +21,7 @@ class SupplyCategoryTest < ActiveSupport::TestCase
     shampoo = SupplyCategory.named(@home, "洗髮精")
     assert_nil shampoo.color, "a new one is grey until someone picks"
     assert shampoo.update(color: "blue")
+    assert shampoo.update(color: "moss")
     assert_not shampoo.update(color: "red")
     assert shampoo.update(color: "")
     assert_nil shampoo.reload.color

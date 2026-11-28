@@ -128,13 +128,17 @@ module SuppliesHelper
     "sky" => { fill: "bg-sky-100", ink: "text-sky-900", icon: "text-sky-700", line: "border-sky-700" },
     "lime" => { fill: "bg-lime-100", ink: "text-lime-900", icon: "text-lime-700", line: "border-lime-700" }
   }.freeze
-  # Supply category colours (SupplyCategory::COLORS, nil is grey) in the ledger's palette: Earthy
+  # Supply category colours (SupplyCategory::COLORS, ten; nil is grey) in the ledger's palette: Earthy
   # (muted, the default) or Clear (brighter). Red, amber and violet are left out, as they mean Buy now,
   # Buy soon and Expiring. fill/line/ink: a chip or pill; solid/edge: a chosen chip (white text) and a
   # dot. Arbitrary colours aren't mirrored in dark mode: the light fills stay, dimmed like a press button
   CATEGORY_TONE = {
     "earthy" => {
       "blue" => { fill: "bg-[#e6eef5]", line: "border-[#5b7f9e]", ink: "text-[#24384a]", solid: "bg-[#46657f]", edge: "border-[#46657f]" },
+      "navy" => { fill: "bg-[#e3e7f4]", line: "border-[#50639c]", ink: "text-[#1d2850]", solid: "bg-[#3d4f85]", edge: "border-[#3d4f85]" },
+      "berry" => { fill: "bg-[#f3e3ee]", line: "border-[#a05486]", ink: "text-[#4f1a3d]", solid: "bg-[#84406f]", edge: "border-[#84406f]" },
+      "brown" => { fill: "bg-[#eee7e1]", line: "border-[#8a6e5a]", ink: "text-[#3d2c20]", solid: "bg-[#6e5646]", edge: "border-[#6e5646]" },
+      "moss" => { fill: "bg-[#e9f0dc]", line: "border-[#6f8a3a]", ink: "text-[#2f3d12]", solid: "bg-[#5a7230]", edge: "border-[#5a7230]" },
       "teal" => { fill: "bg-[#e3efe8]", line: "border-[#4f8a6b]", ink: "text-[#1f3d2e]", solid: "bg-[#3d6f55]", edge: "border-[#3d6f55]" },
       "orange" => { fill: "bg-[#f6e7dc]", line: "border-[#b26b3f]", ink: "text-[#5a2e14]", solid: "bg-[#95552d]", edge: "border-[#95552d]" },
       "green" => { fill: "bg-[#f3efd9]", line: "border-[#9a8a35]", ink: "text-[#45400f]", solid: "bg-[#7a6c22]", edge: "border-[#7a6c22]" },
@@ -143,6 +147,10 @@ module SuppliesHelper
     },
     "clear" => {
       "blue" => { fill: "bg-[#e0f2fe]", line: "border-[#0284c7]", ink: "text-[#0c4a6e]", solid: "bg-[#0369a1]", edge: "border-[#0369a1]" },
+      "navy" => { fill: "bg-[#dbeafe]", line: "border-[#2563eb]", ink: "text-[#1e3a8a]", solid: "bg-[#1d4ed8]", edge: "border-[#1d4ed8]" },
+      "berry" => { fill: "bg-[#fae8ff]", line: "border-[#c026d3]", ink: "text-[#701a75]", solid: "bg-[#a21caf]", edge: "border-[#a21caf]" },
+      "brown" => { fill: "bg-[#efe8e2]", line: "border-[#8c7260]", ink: "text-[#3f3127]", solid: "bg-[#6f5848]", edge: "border-[#6f5848]" },
+      "moss" => { fill: "bg-[#dcfce7]", line: "border-[#16a34a]", ink: "text-[#14532d]", solid: "bg-[#15803d]", edge: "border-[#15803d]" },
       "teal" => { fill: "bg-[#ccfbf1]", line: "border-[#0d9488]", ink: "text-[#134e4a]", solid: "bg-[#0f766e]", edge: "border-[#0f766e]" },
       "orange" => { fill: "bg-[#ffedd5]", line: "border-[#ea580c]", ink: "text-[#7c2d12]", solid: "bg-[#c2410c]", edge: "border-[#c2410c]" },
       "green" => { fill: "bg-[#ecfccb]", line: "border-[#65a30d]", ink: "text-[#365314]", solid: "bg-[#4d7c0f]", edge: "border-[#4d7c0f]" },

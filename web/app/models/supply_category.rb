@@ -12,7 +12,8 @@ class SupplyCategory < ApplicationRecord
   KEYS = DEFAULTS.keys.freeze
   PERISHABLE = %w[food_drink health].freeze
   FALLBACK = "other".freeze
-  COLORS = %w[blue teal orange green purple pink].freeze
+  # Ten, in colour-wheel order (the order the form lists them in)
+  COLORS = %w[blue navy purple berry pink orange brown green moss teal].freeze
   # The starting ones' colours ("Other" stays grey)
   DEFAULT_COLORS = { "toiletries" => "blue", "cleaning" => "teal", "kitchen" => "orange", "food_drink" => "green", "health" => "pink" }.freeze
 

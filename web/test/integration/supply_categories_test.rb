@@ -238,10 +238,11 @@ class SupplyCategoriesTest < ActionDispatch::IntegrationTest
     face = SupplyCategory.named(@home, "洗面乳")
     get edit_household_supply_category_path(@home, face)
     assert_select "fieldset legend", "顏色"
-    assert_select "input[type=radio][name='supply_category[color]']", 7
+    assert_select "input[type=radio][name='supply_category[color]']", 11
     assert_select "input[type=radio][name='supply_category[color]'][value=''][checked]"
     assert_select "label", text: /石板藍\s+也用在：盥洗用品/
     assert_select "label", text: /梅紫\s+還沒有類別使用/
+    assert_select "label", text: /摩卡棕\s+還沒有類別使用/
     patch household_supply_category_path(@home, face), params: { supply_category: { color: "blue" } }
     assert_equal "blue", face.reload.color
     get edit_household_supply_category_path(@home, category("toiletries"))
@@ -259,7 +260,9 @@ class SupplyCategoriesTest < ActionDispatch::IntegrationTest
     assert_select "section#supplies button[aria-pressed=true]", text: "明亮色"
     assert_select "section#supplies li span.bg-\\[\\#0369a1\\]", 2
     get edit_household_supply_category_path(@home, face)
-    assert_select "label", text: /藍\s+也用在：盥洗用品/
+    assert_select "label", text: /天藍\s+也用在：盥洗用品/
+    patch household_supply_category_path(@home, face), params: { supply_category: { color: "brown" } }
+    assert_equal "brown", face.reload.color
     patch palette_household_supply_categories_path(@home), params: { palette: "neon" }
     assert_equal "clear", @home.reload.supply_palette
 

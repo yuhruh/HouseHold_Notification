@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_28_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -185,8 +185,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_090000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "next_record_no", default: 0, null: false
+    t.string "supply_palette", default: "earthy", null: false
     t.check_constraint "default_currency::text = ANY (ARRAY['TWD'::character varying, 'USD'::character varying]::text[])", name: "households_default_currency"
     t.check_constraint "reminder_lead_days >= 0 AND reminder_lead_days <= 30", name: "households_reminder_lead_days_range"
+    t.check_constraint "supply_palette::text = ANY (ARRAY['earthy'::character varying, 'clear'::character varying]::text[])", name: "households_supply_palette"
   end
 
   create_table "identities", force: :cascade do |t|
@@ -852,9 +854,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_090000) do
     t.datetime "archived_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "color"
     t.index ["household_id", "key"], name: "index_supply_categories_on_household_id_and_key", unique: true, where: "(key IS NOT NULL)"
     t.index ["household_id", "name_zh"], name: "index_supply_categories_on_household_id_and_name_zh", unique: true
     t.index ["household_id"], name: "index_supply_categories_on_household_id"
+    t.check_constraint "color::text = ANY (ARRAY['blue'::character varying, 'teal'::character varying, 'orange'::character varying, 'green'::character varying, 'purple'::character varying, 'pink'::character varying]::text[])", name: "supply_categories_color"
   end
 
   create_table "supply_counts", force: :cascade do |t|

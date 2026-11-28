@@ -106,6 +106,27 @@ zh-TW:
       missing: "還沒有填。在填好之前，使用 %{language} 的人會看到「%{name}」。"
       perishable: "容易過期"
       perishable_hint: "到期前一週提醒，而不是一個月前，和「食品飲料」、「保健醫療」一樣。"
+      color: "顏色"
+      color_hint: "同一類的類別可以用同一個顏色，例如洗面乳、洗髮精、沐浴乳。"
+      also: "也用在：%{names}"
+      separator: "、"
+      unused: "還沒有類別使用"
+      colors:
+        none: "灰色"
+        earthy:
+          blue: "石板藍"
+          teal: "鼠尾草綠"
+          orange: "陶土橘"
+          green: "橄欖綠"
+          purple: "梅紫"
+          pink: "玫瑰粉"
+        clear:
+          blue: "藍"
+          teal: "青綠"
+          orange: "橘"
+          green: "綠"
+          purple: "靛藍"
+          pink: "粉紅"
     destroy:
       in_use: "這個類別還有品項，請改用封存。"
   supplies:

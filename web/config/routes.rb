@@ -95,6 +95,7 @@ Rails.application.routes.draw do
     end
     resources :supply_categories, only: %i[new create edit update destroy] do
       post :archive, on: :member
+      patch :palette, on: :collection
     end
     resources :supplies do
       collection do

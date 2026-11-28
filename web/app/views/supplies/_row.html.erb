@@ -1,5 +1,5 @@
 <%# One item in the list: a card on a phone, a table row from 1024px. Replaced in place after −1, then moved to its new place in the order (supplies-order).
-    Under the name only its category, and Last bought is the store and price without the product's name.
+    Under the name only its category (a pill in its colour), and Last bought is the store and price without the product's name.
     Several brands in stock: −1 opens its menu under the row, which says how many of each (the cards and
     the item's page show the numbers and the products too).
     Your star in front of the name, other people's (tags) after the category.
@@ -14,7 +14,7 @@
     <%= render "supplies/favorite", supply:, tags: false %>
     <div class="min-w-0 flex-1">
       <%= link_to supply.name, household_supply_path(Current.household, supply), class: "font-bold hover:underline" %>
-      <p class="flex flex-wrap items-center gap-1.5 text-xs text-gray-600"><span><%= supply.category.name %></span><%= supply_star_tags(supply) %></p>
+      <p class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-gray-600"><%= supply_category_pill(supply.category) %><%= supply_star_tags(supply) %></p>
     </div>
     <span class="lg:hidden"><%= supply_badge(status) %></span>
   </div>

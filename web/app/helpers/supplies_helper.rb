@@ -128,7 +128,57 @@ module SuppliesHelper
     "sky" => { fill: "bg-sky-100", ink: "text-sky-900", icon: "text-sky-700", line: "border-sky-700" },
     "lime" => { fill: "bg-lime-100", ink: "text-lime-900", icon: "text-lime-700", line: "border-lime-700" }
   }.freeze
-  STAR_PATH = "M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z".freeze
+  # Supply category colours (SupplyCategory::COLORS, nil is grey) in the ledger's palette: Earthy
+  # (muted, the default) or Clear (brighter). Red, amber and violet are left out, as they mean Buy now,
+  # Buy soon and Expiring. fill/line/ink: a chip or pill; solid/edge: a chosen chip (white text) and a
+  # dot. Arbitrary colours aren't mirrored in dark mode: the light fills stay, dimmed like a press button
+  CATEGORY_TONE = {
+    "earthy" => {
+      "blue" => { fill: "bg-[#e6eef5]", line: "border-[#5b7f9e]", ink: "text-[#24384a]", solid: "bg-[#46657f]", edge: "border-[#46657f]" },
+      "teal" => { fill: "bg-[#e3efe8]", line: "border-[#4f8a6b]", ink: "text-[#1f3d2e]", solid: "bg-[#3d6f55]", edge: "border-[#3d6f55]" },
+      "orange" => { fill: "bg-[#f6e7dc]", line: "border-[#b26b3f]", ink: "text-[#5a2e14]", solid: "bg-[#95552d]", edge: "border-[#95552d]" },
+      "green" => { fill: "bg-[#f3efd9]", line: "border-[#9a8a35]", ink: "text-[#45400f]", solid: "bg-[#7a6c22]", edge: "border-[#7a6c22]" },
+      "purple" => { fill: "bg-[#ece6f1]", line: "border-[#7d6796]", ink: "text-[#3a2c4a]", solid: "bg-[#64507c]", edge: "border-[#64507c]" },
+      "pink" => { fill: "bg-[#f5e4e6]", line: "border-[#b35a68]", ink: "text-[#5c1f2a]", solid: "bg-[#8f4250]", edge: "border-[#8f4250]" }
+    },
+    "clear" => {
+      "blue" => { fill: "bg-[#e0f2fe]", line: "border-[#0284c7]", ink: "text-[#0c4a6e]", solid: "bg-[#0369a1]", edge: "border-[#0369a1]" },
+      "teal" => { fill: "bg-[#ccfbf1]", line: "border-[#0d9488]", ink: "text-[#134e4a]", solid: "bg-[#0f766e]", edge: "border-[#0f766e]" },
+      "orange" => { fill: "bg-[#ffedd5]", line: "border-[#ea580c]", ink: "text-[#7c2d12]", solid: "bg-[#c2410c]", edge: "border-[#c2410c]" },
+      "green" => { fill: "bg-[#ecfccb]", line: "border-[#65a30d]", ink: "text-[#365314]", solid: "bg-[#4d7c0f]", edge: "border-[#4d7c0f]" },
+      "purple" => { fill: "bg-[#e0e7ff]", line: "border-[#4f46e5]", ink: "text-[#312e81]", solid: "bg-[#4338ca]", edge: "border-[#4338ca]" },
+      "pink" => { fill: "bg-[#fce7f3]", line: "border-[#db2777]", ink: "text-[#831843]", solid: "bg-[#be185d]", edge: "border-[#be185d]" }
+    }
+  }.freeze
+  CATEGORY_GREY = { fill: "bg-[#f3f4f6]", line: "border-[#6b7280]", ink: "text-[#1f2937]", solid: "bg-[#4b5563]", edge: "border-[#4b5563]" }.freeze
+
+  def supply_palette = Current.household&.supply_palette.presence_in(CATEGORY_TONE.keys) || "earthy"
+
+  # A colour (nil: grey) in this ledger's palette, or another one (the Settings switch shows both)
+  def supply_color_tone(color, palette: supply_palette) = CATEGORY_TONE.fetch(palette)[color] || CATEGORY_GREY
+
+  def supply_category_tone(category) = supply_color_tone(category.color)
+
+  # The category under an item's name (All rows, To Buy and Favorites cards): a pill in its colour
+  def supply_category_pill(category)
+    look = supply_category_tone(category)
+    tag.span(category.name, class: "inline-flex items-center whitespace-nowrap rounded-full border-[1.5px] px-2 text-xs leading-[18px] font-bold align-middle #{look[:fill]} #{look[:line]} #{look[:ink]} dark:brightness-[0.85]")
+  end
+
+  # A round swatch: a category's colour in the Settings list, a palette's on its switch
+  def supply_color_dot(color, palette: supply_palette, size: "h-3.5 w-3.5")
+    tag.span(class: "inline-block flex-none rounded-full #{size} #{supply_color_tone(color, palette:)[:solid]} dark:brightness-[0.85]", "aria-hidden": "true")
+  end
+
+  # The All tab's category chips in colour groups: each colour where its first category is (Settings
+  # order), its categories together, grey ones last. [category, first of a later group?] pairs
+  def supply_category_groups(categories)
+    colors = categories.map(&:color).uniq.partition(&:itself).flatten(1)
+    ordered = categories.sort_by.with_index { |category, i| [ colors.index(category.color), i ] }
+    ordered.each_with_index.map { |category, i| [ category, i.positive? && ordered[i - 1].color != category.color ] }
+  end
+
+  STAR_PATH ="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z".freeze
 
   # Who can star in this household, with their colours; one lookup for the whole page
   def supply_starrers = @supply_starrers ||= Supplies::Starrers.new(Current.household)
@@ -416,9 +466,16 @@ module SuppliesHelper
 
   # A filter on Supplies › All: a switch. Chosen it is blue with a ✕, and its link leads to the list
   # without it; otherwise the link adds it to the ones already chosen
-  def supply_filter_chip(label, path, chosen:, count: nil)
-    tone = chosen ? "border-blue-700 bg-blue-100 font-bold text-blue-900" : "border-(--card-line) bg-white font-semibold"
-    link_to path, class: "inline-flex min-h-9 items-center gap-1 rounded-full border-2 px-3 text-sm #{tone}", "aria-current": (chosen ? "true" : nil) do
+  # category: a supply category's chip, in its colour (a light fill; filled in when chosen).
+  # group_start: the first of the next colour, a little further from the one before it
+  def supply_filter_chip(label, path, chosen:, count: nil, category: nil, group_start: false)
+    tone = if category
+      look = supply_category_tone(category)
+      chosen ? "#{look[:edge]} #{look[:solid]} font-bold text-[#fff] dark:brightness-[0.85]" : "#{look[:line]} #{look[:fill]} #{look[:ink]} font-semibold dark:brightness-[0.85]"
+    else
+      chosen ? "border-blue-700 bg-blue-100 font-bold text-blue-900" : "border-(--card-line) bg-white font-semibold"
+    end
+    link_to path, class: "inline-flex min-h-9 items-center gap-1 rounded-full border-2 px-3 text-sm #{tone} #{'ml-2' if group_start}", "aria-current": (chosen ? "true" : nil) do
       parts = [ tag.span(label) ]
       parts << tag.span(count, class: "font-extrabold") if count
       if chosen

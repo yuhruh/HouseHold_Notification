@@ -3,23 +3,30 @@
 # what a barcode lookup guesses ("kitchen") still finds it after a rename. "Other" always stays, for
 # an item without a category. perishable: expiry alerts a week ahead instead of a month.
 # A name in one language is enough (name_zh or name_en); whoever reads the other language sees it
-# until theirs is added.
+# until theirs is added. color: one of six (nil is grey, "no colour yet"); categories that belong
+# together share one, and the All tab groups its filter chips by it. The ledger's supply_palette
+# decides what each colour looks like (SuppliesHelper::CATEGORY_TONE).
 class SupplyCategory < ApplicationRecord
   DEFAULTS = { "toiletries" => %w[盥洗用品 Toiletries], "cleaning" => %w[清潔用品 Cleaning], "kitchen" => %w[廚房用品 Kitchen],
                "food_drink" => [ "食品飲料", "Food & drink" ], "health" => %w[保健醫療 Health], "other" => %w[其他 Other] }.freeze
   KEYS = DEFAULTS.keys.freeze
   PERISHABLE = %w[food_drink health].freeze
   FALLBACK = "other".freeze
+  COLORS = %w[blue teal orange green purple pink].freeze
+  # The starting ones' colours ("Other" stays grey)
+  DEFAULT_COLORS = { "toiletries" => "blue", "cleaning" => "teal", "kitchen" => "orange", "food_drink" => "green", "health" => "pink" }.freeze
 
   belongs_to :household
   has_many :supplies, dependent: :restrict_with_error
 
   normalizes :name_zh, :name_en, with: ->(name) { name.to_s.squish.presence }
+  normalizes :color, with: ->(color) { color.presence }
 
   validates :name_zh, :name_en, length: { maximum: 40 }
   validate { errors.add(:base, :name_missing) if name_zh.blank? && name_en.blank? }
   validate :names_not_taken, if: -> { name_zh_changed? || name_en_changed? }
   validates :key, inclusion: { in: KEYS }, allow_nil: true
+  validates :color, inclusion: { in: COLORS }, allow_nil: true
 
   scope :active, -> { where(archived_at: nil) }
   scope :ordered, -> { order(:position, :id) }
@@ -27,7 +34,7 @@ class SupplyCategory < ApplicationRecord
   # The six every ledger starts with
   def self.seed(household)
     DEFAULTS.each_with_index do |(key, (name_zh, name_en)), position|
-      household.supply_categories.create_with(name_zh:, name_en:, position:, perishable: PERISHABLE.include?(key)).find_or_create_by!(key:)
+      household.supply_categories.create_with(name_zh:, name_en:, position:, perishable: PERISHABLE.include?(key), color: DEFAULT_COLORS[key]).find_or_create_by!(key:)
     end
   end
 

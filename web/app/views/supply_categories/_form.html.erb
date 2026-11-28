@@ -1,4 +1,4 @@
-<%# A supply category: its two names (one is enough), and whether what's in it goes off quickly
+<%# A supply category: its two names (one is enough), its colour, and whether what's in it goes off quickly
     (expiry alerts a week ahead instead of a month). A name still missing in a language the ledger
     is read in is marked, with what those people see meanwhile %>
 <% missing = (supply_category_missing_name(category) if category.persisted? && category.errors.empty?) %>
@@ -19,6 +19,21 @@
     <%= form.text_field :name_en, maxlength: 40, class: field.("en") %>
     <%= missing_hint.("en") %>
   </div>
+  <%# Colour: the six in the ledger's palette, then grey; each says which other categories have it %>
+  <% others = Current.household.supply_categories.active.ordered.where.not(id: category.id).group_by(&:color) %>
+  <fieldset class="space-y-1.5">
+    <legend class="text-sm font-medium"><%= t(".color") %></legend>
+    <p class="text-xs text-gray-600"><%= t(".color_hint") %></p>
+    <% (SupplyCategory::COLORS + [ nil ]).each do |color| %>
+      <% look = supply_color_tone(color) %>
+      <% names = others[color].to_a.map(&:name) %>
+      <label class="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border-2 border-transparent px-2.5 py-1 has-[:checked]:border-gray-700 has-[:checked]:bg-gray-50">
+        <%= form.radio_button :color, color.to_s, class: "h-4.5 w-4.5 flex-none" %>
+        <span class="inline-flex w-28 flex-none items-center rounded-full border-2 px-2.5 py-0.5 text-sm font-bold <%= look[:fill] %> <%= look[:line] %> <%= look[:ink] %> dark:brightness-[0.85]"><%= color ? t(".colors.#{supply_palette}.#{color}") : t(".colors.none") %></span>
+        <span class="text-xs text-gray-600"><%= names.any? ? t(".also", names: names.join(t(".separator"))) : t(".unused") %></span>
+      </label>
+    <% end %>
+  </fieldset>
   <label class="flex items-start gap-2.5 text-sm">
     <%= form.check_box :perishable, class: "mt-0.5 h-4.5 w-4.5 flex-none" %>
     <span><span class="font-semibold"><%= t(".perishable") %></span><span class="block text-xs text-gray-600"><%= t(".perishable_hint") %></span></span>

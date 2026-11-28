@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.30.0"
+  date: 2026-11-28
+  en:
+    - "Supplies: categories have colours. Give the ones that belong together the same colour (Face Wash, Shampoo and Body Wash, say, or Cleaning, Laundry Detergent and Fabric Softener) in Settings › Categories › Supplies › Edit. The All tab puts each colour's filters side by side, and every item shows its category in its colour. The six starting categories already have one; categories you added are grey until you pick."
+    - "Settings › Categories › Supplies › Colours: switch the whole ledger between Earthy (muted, the default) and Clear (brighter)."
+  zh-TW:
+    - "日用品：類別有顏色了。在「設定 › 類別 › 日用品 › 編輯」把同一類的類別設成同一個顏色（例如洗面乳、洗髮精、沐浴乳，或清潔用品、洗衣精、柔軟精）。「全部」分頁會把同一個顏色的篩選排在一起，每個品項也會用顏色顯示它的類別。一開始的六個類別已經有顏色；你新增的類別在選顏色之前是灰色。"
+    - "設定 › 類別 › 日用品 › 顏色：整本帳本可以切換成大地色（柔和，預設）或明亮色（較鮮豔）。"
 - version: "1.29.1"
   date: 2026-11-26
   en:

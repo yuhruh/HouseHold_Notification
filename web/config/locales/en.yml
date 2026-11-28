@@ -1013,7 +1013,11 @@ en:
         other: "%{count} records"
       detail: "needs %{label}"
       supplies: "Supplies"
-      supplies_intro: "The Category list on a supply item's form. Add a new one here or from the form. Archived ones leave the form but stay on the items in them."
+      supplies_intro: "The Category list on a supply item's form. Add a new one here or from the form. Archived ones leave the form but stay on the items in them. Give categories that belong together the same colour: the Supplies list shows them side by side."
+      palette: "Colours:"
+      palettes:
+        earthy: "Earthy"
+        clear: "Clear"
       items:
         zero: "no items"
         one: "1 item"

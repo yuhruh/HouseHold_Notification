@@ -1,6 +1,7 @@
 # Settings › Categories › Supplies: the ledger's own supply categories. They are listed on the
 # Categories page (categories#index); here they're added, renamed, archived (hidden from the item
 # form, kept on the items in them) and, with no items, deleted. "Other" can only be renamed.
+# Each has a colour; the ledger's palette (Earthy or Clear) is switched here too.
 class SupplyCategoriesController < ApplicationController
   include HouseholdScoped
   before_action :set_category, only: %i[edit update archive destroy]
@@ -50,13 +51,21 @@ class SupplyCategoriesController < ApplicationController
     end
   end
 
+  # The ledger's colour palette: Earthy or Clear
+  def palette
+    authorize SupplyCategory, :write?
+    palette = params[:palette].presence_in(Household::SUPPLY_PALETTES)
+    Current.household.update!(supply_palette: palette) if palette
+    redirect_to list_path
+  end
+
   private
 
   def set_category
     @category = Current.household.supply_categories.find(params[:id])
   end
 
-  def category_params = params.expect(supply_category: %i[name_zh name_en perishable])
+  def category_params = params.expect(supply_category: %i[name_zh name_en perishable color])
 
   def list_path = household_categories_path(Current.household, anchor: "supplies")
 end

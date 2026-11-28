@@ -106,6 +106,27 @@ en:
       missing: "Not added yet. People using %{language} see “%{name}” until you add one."
       perishable: "Goes off quickly"
       perishable_hint: "Warn a week before an expiry date instead of a month, like Food & drink and Health."
+      color: "Colour"
+      color_hint: "Categories that belong together can share a colour, like Face Wash, Shampoo and Body Wash."
+      also: "Also: %{names}"
+      separator: ", "
+      unused: "Not used yet"
+      colors:
+        none: "Grey"
+        earthy:
+          blue: "Slate"
+          teal: "Sage"
+          orange: "Terracotta"
+          green: "Olive"
+          purple: "Plum"
+          pink: "Rose"
+        clear:
+          blue: "Blue"
+          teal: "Teal"
+          orange: "Orange"
+          green: "Green"
+          purple: "Indigo"
+          pink: "Pink"
     destroy:
       in_use: "This category has items; archive it instead."
   supplies:

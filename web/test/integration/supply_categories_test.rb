@@ -213,7 +213,7 @@ class SupplyCategoriesTest < ActionDispatch::IntegrationTest
 
     sign_in_as users(:google_only)
     get household_categories_path(@home)
-    assert_select "section#supplies a", 0, "a viewer can't edit, so gets no tag"
+    assert_select "section#supplies a", text: /補上/, count: 0, message: "a viewer can't edit, so gets no tag"
   end
 
   test "Settings: a name in either language is enough, none is refused, and a name the ledger already has is refused" do
@@ -234,10 +234,10 @@ class SupplyCategoriesTest < ActionDispatch::IntegrationTest
     assert_equal [ "寵物用品", nil ], pet.reload.then { [ it.name_zh, it.name_en ] }
   end
 
-  test "Settings: a category gets a colour others can share; the ledger's palette switches between Earthy and Clear" do
+  test "Settings: a category gets a colour others can share; each person switches their own palette between Earthy and Clear" do
     face = SupplyCategory.named(@home, "洗面乳")
     get edit_household_supply_category_path(@home, face)
-    assert_select "fieldset legend", "顏色"
+    assert_select "fieldset legend", "大家看到的顏色"
     assert_select "input[type=radio][name='supply_category[color]']", 11
     assert_select "input[type=radio][name='supply_category[color]'][value=''][checked]"
     assert_select "label", text: /石板藍\s+也用在：盥洗用品/
@@ -250,28 +250,79 @@ class SupplyCategoriesTest < ActionDispatch::IntegrationTest
     patch household_supply_category_path(@home, face), params: { supply_category: { color: "red" } }
     assert_response :unprocessable_content
 
+    dots = "section#supplies li > div > span:first-child > span.rounded-full"
     get household_categories_path(@home)
-    assert_select "section#supplies button[aria-pressed=true]", text: "大地色"
-    assert_select "section#supplies li span.bg-\\[\\#46657f\\]", 2, "Toiletries and Face Wash have Slate's dot"
-    patch palette_household_supply_categories_path(@home), params: { palette: "clear" }
-    assert_redirected_to household_categories_path(@home, anchor: "supplies")
-    assert_equal "clear", @home.reload.supply_palette
+    assert_select "section#supplies button[aria-pressed=true]", text: /大地色/
+    assert_select "#{dots}.bg-\\[\\#46657f\\]", 2, "Toiletries and Face Wash have Slate's dot"
+    patch supply_palette_path, params: { palette: "clear" }, headers: { "Referer" => household_categories_url(@home) }
+    assert_redirected_to household_categories_url(@home)
+    assert_equal "clear", users(:alex).reload.supply_palette
     get household_categories_path(@home)
-    assert_select "section#supplies button[aria-pressed=true]", text: "明亮色"
-    assert_select "section#supplies li span.bg-\\[\\#0369a1\\]", 2
+    assert_select "section#supplies button[aria-pressed=true]", text: /明亮色/
+    assert_select "#{dots}.bg-\\[\\#0369a1\\]", 2
     get edit_household_supply_category_path(@home, face)
     assert_select "label", text: /天藍\s+也用在：盥洗用品/
     patch household_supply_category_path(@home, face), params: { supply_category: { color: "brown" } }
     assert_equal "brown", face.reload.color
-    patch palette_household_supply_categories_path(@home), params: { palette: "neon" }
-    assert_equal "clear", @home.reload.supply_palette
+    patch supply_palette_path, params: { palette: "neon" }
+    assert_equal "clear", users(:alex).reload.supply_palette
+    get account_path
+    assert_select "#supply_palette button[aria-pressed=true]", text: /明亮色/
 
+    # someone else's palette is their own, viewers too
     sign_in_as users(:google_only)
     get household_categories_path(@home)
-    assert_select "section#supplies", text: /明亮色/
-    patch palette_household_supply_categories_path(@home), params: { palette: "earthy" }
-    assert_response :forbidden
-    assert_equal "clear", @home.reload.supply_palette
+    assert_select "section#supplies button[aria-pressed=true]", text: /大地色/
+    patch supply_palette_path, params: { palette: "clear" }
+    assert_equal "clear", users(:google_only).reload.supply_palette
+    patch supply_palette_path, params: { palette: "earthy" }
+    assert_equal [ "earthy", "clear" ], [ users(:google_only).reload.supply_palette, users(:alex).reload.supply_palette ]
+  end
+
+  test "Your colour: anyone, viewers too, gives a category a colour only they see; Same as everyone goes back" do
+    face = SupplyCategory.named(@home, "洗面乳").tap { it.update!(color: "blue") }
+    pet = SupplyCategory.named(@home, "寵物用品").tap { it.update!(color: "purple") }
+    { "Pods" => face, "Litter" => pet, "Paper" => category("toiletries") }.each { |name, kind| @home.supplies.create!(name:, category: kind, unit: "piece", level: 1) }
+    chips = -> { css_select("nav[aria-label=篩選] a.rounded-full").map { it.text.squish } }
+
+    sign_in_as users(:google_only) # a viewer
+    get household_categories_path(@home)
+    assert_select "section#supplies a[href=?]", edit_household_supply_category_my_color_path(@home, pet), text: /我的顏色/
+    assert_select "section#supplies a[href=?]", edit_household_supply_category_path(@home, pet), 0
+    get edit_household_supply_category_my_color_path(@home, pet)
+    assert_select "p", /其他人看到的是梅紫/
+    assert_select "input[type=radio][name=color]", 11
+    assert_select "input[type=radio][name=color][value=same][checked]"
+    patch household_supply_category_my_color_path(@home, pet), params: { color: "brown" }
+    assert_redirected_to household_categories_path(@home, anchor: "supplies")
+    assert_equal "brown", users(:google_only).supply_category_colors.find_by!(supply_category: pet).color
+    assert_equal "purple", pet.reload.color, "the category's own colour doesn't change"
+    get household_categories_path(@home)
+    assert_select "section#supplies li", text: /寵物用品.*你看到的是摩卡棕/m
+    get household_supplies_path(@home, tab: "all")
+    assert_select "main li span.rounded-full.bg-\\[\\#eee7e1\\]", text: "寵物用品"
+    # moving Face Wash to Mocha too puts it with Pet, for this person only
+    patch household_supply_category_my_color_path(@home, face), params: { color: "brown" }
+    get household_supplies_path(@home, tab: "all")
+    assert_equal %w[盥洗用品 洗面乳 寵物用品], chips.()
+    assert_select "nav[aria-label=篩選] a.ml-2", 1, "Toiletries in Slate, then Face Wash and Pet in Mocha"
+    patch household_supply_category_my_color_path(@home, pet), params: { color: "red" }
+    assert_response :unprocessable_content
+    assert_select "p", "請選一個顏色。"
+
+    sign_in_as users(:alex)
+    get household_supplies_path(@home, tab: "all")
+    assert_equal %w[盥洗用品 洗面乳 寵物用品], chips.()
+    assert_select "nav[aria-label=篩選] a.ml-2", 1, "Toiletries and Face Wash in Slate, Pet in Plum: their own colours aren't mine"
+    assert_select "main li span.rounded-full.bg-\\[\\#ece6f1\\]", text: "寵物用品"
+
+    sign_in_as users(:google_only)
+    patch household_supply_category_my_color_path(@home, pet), params: { color: "same" }
+    assert_nil users(:google_only).supply_category_colors.find_by(supply_category: pet)
+    theirs = SupplyCategory.for_key(households(:parents), "kitchen")
+    sign_in_as users(:alex)
+    get edit_household_supply_category_my_color_path(@home, theirs)
+    assert_response :not_found
   end
 
   test "the All tab groups the category chips by colour, in Settings order, grey ones last; rows and cards show the category in its colour" do
@@ -298,8 +349,9 @@ class SupplyCategoriesTest < ActionDispatch::IntegrationTest
     sign_in_as users(:google_only)
     get household_categories_path(@home)
     assert_select "section#supplies > ul > li", 6
-    assert_select "section#supplies a", 0
-    assert_select "section#supplies form", 0
+    assert_select "section#supplies a", 6, "only Your colour, one per category"
+    assert_select "section#supplies a[href*=my_color]", 6
+    assert_select "section#supplies form[action=?]", supply_palette_path, 2
     get new_household_supply_category_path(@home)
     assert_response :forbidden
     post household_supply_categories_path(@home), params: { supply_category: { name_zh: "洗面乳" } }

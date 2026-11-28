@@ -4,8 +4,9 @@
 # an item without a category. perishable: expiry alerts a week ahead instead of a month.
 # A name in one language is enough (name_zh or name_en); whoever reads the other language sees it
 # until theirs is added. color: one of six (nil is grey, "no colour yet"); categories that belong
-# together share one, and the All tab groups its filter chips by it. The ledger's supply_palette
-# decides what each colour looks like (SuppliesHelper::CATEGORY_TONE).
+# together share one, and the All tab groups its filter chips by it. Each person can give it their own
+# (SupplyCategoryColor), and picks the palette that decides what the colours look like
+# (User#supply_palette, SuppliesHelper::CATEGORY_TONE).
 class SupplyCategory < ApplicationRecord
   DEFAULTS = { "toiletries" => %w[盥洗用品 Toiletries], "cleaning" => %w[清潔用品 Cleaning], "kitchen" => %w[廚房用品 Kitchen],
                "food_drink" => [ "食品飲料", "Food & drink" ], "health" => %w[保健醫療 Health], "other" => %w[其他 Other] }.freeze
@@ -19,6 +20,7 @@ class SupplyCategory < ApplicationRecord
 
   belongs_to :household
   has_many :supplies, dependent: :restrict_with_error
+  has_many :personal_colors, class_name: "SupplyCategoryColor", dependent: :delete_all
 
   normalizes :name_zh, :name_en, with: ->(name) { name.to_s.squish.presence }
   normalizes :color, with: ->(color) { color.presence }

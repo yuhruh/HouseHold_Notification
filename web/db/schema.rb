@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -185,10 +185,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_110000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "next_record_no", default: 0, null: false
-    t.string "supply_palette", default: "earthy", null: false
     t.check_constraint "default_currency::text = ANY (ARRAY['TWD'::character varying, 'USD'::character varying]::text[])", name: "households_default_currency"
     t.check_constraint "reminder_lead_days >= 0 AND reminder_lead_days <= 30", name: "households_reminder_lead_days_range"
-    t.check_constraint "supply_palette::text = ANY (ARRAY['earthy'::character varying, 'clear'::character varying]::text[])", name: "households_supply_palette"
   end
 
   create_table "identities", force: :cascade do |t|
@@ -861,6 +859,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_110000) do
     t.check_constraint "color::text = ANY (ARRAY['blue'::character varying, 'navy'::character varying, 'purple'::character varying, 'berry'::character varying, 'pink'::character varying, 'orange'::character varying, 'brown'::character varying, 'green'::character varying, 'moss'::character varying, 'teal'::character varying]::text[])", name: "supply_categories_color"
   end
 
+  create_table "supply_category_colors", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "supply_category_id", null: false
+    t.string "color", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["supply_category_id"], name: "index_supply_category_colors_on_supply_category_id"
+    t.index ["user_id", "supply_category_id"], name: "index_supply_category_colors_on_user_id_and_supply_category_id", unique: true
+    t.check_constraint "color::text = ANY (ARRAY['blue'::character varying, 'navy'::character varying, 'purple'::character varying, 'berry'::character varying, 'pink'::character varying, 'orange'::character varying, 'brown'::character varying, 'green'::character varying, 'moss'::character varying, 'teal'::character varying]::text[])", name: "supply_category_colors_color"
+  end
+
   create_table "supply_counts", force: :cascade do |t|
     t.bigint "supply_id", null: false
     t.datetime "counted_at", null: false
@@ -970,8 +979,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_110000) do
     t.bigint "last_household_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "supply_palette", default: "earthy", null: false
     t.index ["email_address"], name: "index_users_on_email_address", unique: true, where: "(email_address IS NOT NULL)"
     t.index ["unconfirmed_email"], name: "index_users_on_unconfirmed_email"
+    t.check_constraint "supply_palette::text = ANY (ARRAY['earthy'::character varying, 'clear'::character varying]::text[])", name: "users_supply_palette"
   end
 
   create_table "utility_accounts", force: :cascade do |t|
@@ -1075,6 +1086,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_110000) do
   add_foreign_key "supply_barcodes", "households"
   add_foreign_key "supply_barcodes", "supplies"
   add_foreign_key "supply_categories", "households"
+  add_foreign_key "supply_category_colors", "supply_categories", on_delete: :cascade
+  add_foreign_key "supply_category_colors", "users", on_delete: :cascade
   add_foreign_key "supply_counts", "supplies"
   add_foreign_key "supply_counts", "supply_purchases", column: "used_purchase_id", on_delete: :nullify
   add_foreign_key "supply_counts", "users", column: "created_by_id", on_delete: :nullify

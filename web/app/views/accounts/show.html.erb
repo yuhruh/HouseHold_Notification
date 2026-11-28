@@ -67,6 +67,11 @@
       <p class="text-sm text-gray-500"><%= t(".theme_hint") %></p>
       <%= form.button type: "submit", name: nil, class: "btn-press inline-flex items-center gap-1.5 rounded-xl bg-blue-200 text-gray-900 cursor-pointer px-3.5 py-2 font-medium" do %><%= image_tag "icons/save.png", alt: "", class: "h-5 w-5 object-contain" %><span><%= t(".save") %></span><% end %>
     <% end %>
+    <%# Supply category colours, Earthy or Clear: yours, in every household %>
+    <div id="supply_palette" class="space-y-1.5">
+      <p class="text-sm font-medium"><%= t(".supply_palette") %></p>
+      <%= render "supply_palettes/switch" %>
+    </div>
   </section>
 
   <section class="space-y-3">

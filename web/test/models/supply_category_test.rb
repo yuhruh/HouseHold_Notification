@@ -16,7 +16,7 @@ class SupplyCategoryTest < ActiveSupport::TestCase
   test "the starting six get a colour each, Other stays grey; a colour that isn't one of the six is refused" do
     household = Households::Create.call(user: users(:alex), params: { name: "New", default_currency: "TWD" })
     assert_equal [ "blue", "teal", "orange", "green", "pink", nil ], household.supply_categories.ordered.map(&:color)
-    assert_equal "earthy", household.supply_palette
+    assert_equal "earthy", users(:alex).supply_palette
 
     shampoo = SupplyCategory.named(@home, "洗髮精")
     assert_nil shampoo.color, "a new one is grey until someone picks"
@@ -25,7 +25,7 @@ class SupplyCategoryTest < ActiveSupport::TestCase
     assert_not shampoo.update(color: "red")
     assert shampoo.update(color: "")
     assert_nil shampoo.reload.color
-    assert_not @home.update(supply_palette: "neon")
+    assert_not users(:alex).update(supply_palette: "neon")
   end
 
   test "the name follows the language, and a category with no English name shows its one name" do

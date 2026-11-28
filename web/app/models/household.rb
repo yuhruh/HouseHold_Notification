@@ -2,8 +2,6 @@ class Household < ApplicationRecord
   CURRENCIES = %w[TWD USD].freeze
   # Currencies without cents: amounts are typed as whole numbers
   WHOLE_CURRENCIES = %w[TWD].freeze
-  # What the supply category colours look like (Settings › Categories › Supplies): muted or brighter
-  SUPPLY_PALETTES = %w[earthy clear].freeze
 
   has_many :memberships, dependent: :destroy
   has_many :users, through: :memberships
@@ -40,7 +38,6 @@ class Household < ApplicationRecord
   validates :name, presence: true, length: { maximum: 60 }
   validates :default_currency, inclusion: { in: CURRENCIES }
   validates :reminder_lead_days, numericality: { only_integer: true, in: 0..30 }
-  validates :supply_palette, inclusion: { in: SUPPLY_PALETTES }
 
   # Recurring generation runs in the owner's zone (PRD §11)
   def time_zone = owner&.time_zone || User::DEFAULT_TIME_ZONE

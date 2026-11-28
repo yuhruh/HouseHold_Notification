@@ -128,8 +128,8 @@ module SuppliesHelper
     "sky" => { fill: "bg-sky-100", ink: "text-sky-900", icon: "text-sky-700", line: "border-sky-700" },
     "lime" => { fill: "bg-lime-100", ink: "text-lime-900", icon: "text-lime-700", line: "border-lime-700" }
   }.freeze
-  # Supply category colours (SupplyCategory::COLORS, ten; nil is grey) in the ledger's palette: Earthy
-  # (muted, the default) or Clear (brighter). Red, amber and violet are left out, as they mean Buy now,
+  # Supply category colours (SupplyCategory::COLORS, ten; nil is grey) in the palette the person picked:
+  # Earthy (muted, the default) or Clear (brighter). Red, amber and violet are left out, as they mean Buy now,
   # Buy soon and Expiring. fill/line/ink: a chip or pill; solid/edge: a chosen chip (white text) and a
   # dot. Arbitrary colours aren't mirrored in dark mode: the light fills stay, dimmed like a press button
   CATEGORY_TONE = {
@@ -160,12 +160,20 @@ module SuppliesHelper
   }.freeze
   CATEGORY_GREY = { fill: "bg-[#f3f4f6]", line: "border-[#6b7280]", ink: "text-[#1f2937]", solid: "bg-[#4b5563]", edge: "border-[#4b5563]" }.freeze
 
-  def supply_palette = Current.household&.supply_palette.presence_in(CATEGORY_TONE.keys) || "earthy"
+  def supply_palette = Current.user&.supply_palette.presence_in(CATEGORY_TONE.keys) || "earthy"
 
-  # A colour (nil: grey) in this ledger's palette, or another one (the Settings switch shows both)
+  # A colour (nil: grey) in this person's palette, or another one (the palette switch shows both)
   def supply_color_tone(color, palette: supply_palette) = CATEGORY_TONE.fetch(palette)[color] || CATEGORY_GREY
 
-  def supply_category_tone(category) = supply_color_tone(category.color)
+  # The person's own colours (Your colour), by category id
+  def my_supply_colors
+    @my_supply_colors ||= Current.user ? Current.user.supply_category_colors.pluck(:supply_category_id, :color).to_h : {}
+  end
+
+  # The colour this person sees a category in: their own, else the category's
+  def supply_color_for(category) = my_supply_colors[category.id] || category.color
+
+  def supply_category_tone(category) = supply_color_tone(supply_color_for(category))
 
   # The category under an item's name (All rows, To Buy and Favorites cards): a pill in its colour
   def supply_category_pill(category)
@@ -178,12 +186,14 @@ module SuppliesHelper
     tag.span(class: "inline-block flex-none rounded-full #{size} #{supply_color_tone(color, palette:)[:solid]} dark:brightness-[0.85]", "aria-hidden": "true")
   end
 
-  # The All tab's category chips in colour groups: each colour where its first category is (Settings
-  # order), its categories together, grey ones last. [category, first of a later group?] pairs
+  # The All tab's category chips in colour groups (the colours this person sees): each colour where its
+  # first category is (Settings order), its categories together, grey ones last.
+  # [category, first of a later group?] pairs
   def supply_category_groups(categories)
-    colors = categories.map(&:color).uniq.partition(&:itself).flatten(1)
-    ordered = categories.sort_by.with_index { |category, i| [ colors.index(category.color), i ] }
-    ordered.each_with_index.map { |category, i| [ category, i.positive? && ordered[i - 1].color != category.color ] }
+    color = categories.to_h { [ it, supply_color_for(it) ] }
+    colors = color.values.uniq.partition(&:itself).flatten(1)
+    ordered = categories.sort_by.with_index { |category, i| [ colors.index(color[category]), i ] }
+    ordered.each_with_index.map { |category, i| [ category, i.positive? && color[ordered[i - 1]] != color[category] ] }
   end
 
   STAR_PATH ="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z".freeze

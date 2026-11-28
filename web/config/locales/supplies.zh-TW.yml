@@ -106,8 +106,8 @@ zh-TW:
       missing: "還沒有填。在填好之前，使用 %{language} 的人會看到「%{name}」。"
       perishable: "容易過期"
       perishable_hint: "到期前一週提醒，而不是一個月前，和「食品飲料」、「保健醫療」一樣。"
-      color: "顏色"
-      color_hint: "同一類的類別可以用同一個顏色，例如洗面乳、洗髮精、沐浴乳。"
+      color: "大家看到的顏色"
+      color_hint: "同一類的類別可以用同一個顏色，例如洗面乳、洗髮精、沐浴乳。每個人也可以替類別另選只有自己看得到的顏色。"
       also: "也用在：%{names}"
       separator: "、"
       unused: "還沒有類別使用"
@@ -137,6 +137,21 @@ zh-TW:
           teal: "青綠"
     destroy:
       in_use: "這個類別還有品項，請改用封存。"
+  supply_palettes:
+    switch:
+      label: "你的顏色："
+      hint: "只會改變你看到的顏色，所有家庭都一樣。"
+      earthy: "大地色"
+      clear: "明亮色"
+  supply_category_colors:
+    edit:
+      title: "我的顏色"
+      intro: "只會改變你看到的「%{name}」。其他人看到的是%{color}，也就是編輯頁設定的顏色。"
+      legend: "我的顏色"
+      same: "和大家一樣"
+      pick_one: "請選一個顏色。"
+    update:
+      saved: "已儲存你的顏色。"
   supplies:
     total: "總數：%{total}"
     units:
@@ -307,6 +322,7 @@ zh-TW:
       showing: "顯示 %{total} 項中的 %{shown} 項"
       clear_all: "全部清除"
       edit_categories: "編輯類別"
+      category_colors: "類別顏色"
       search: "搜尋品項、品牌或商店"
       none_match: "沒有符合的項目。"
       details_label: "查看「%{item}」的明細"

@@ -1,0 +1,33 @@
+<%# Your colour for one supply category: the same as everyone (the category's own colour, set by owners
+    and co-owners on Edit), or one of the ten, which only you see. In your palette; two columns from 640px %>
+<% content_for :title, t(".title") %>
+<% mine = my_supply_colors[@category.id] %>
+<% everyone = @category.color %>
+<% name_of = ->(color) { color ? t("supply_categories.form.colors.#{supply_palette}.#{color}") : t("supply_categories.form.colors.none") } %>
+<div class="w-full mx-auto max-w-md space-y-6 py-4">
+  <%= page_title("theme.png", t(".title")) %>
+  <%= form_with url: household_supply_category_my_color_path(Current.household, @category), method: :patch, class: "space-y-4" do |form| %>
+    <% if @invalid %><p class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"><%= t(".pick_one") %></p><% end %>
+    <div>
+      <h2 class="text-lg font-bold"><%= @category.names.join(" / ") %></h2>
+      <p class="text-sm text-gray-600"><%= t(".intro", name: @category.name, color: name_of.(everyone)) %></p>
+    </div>
+    <fieldset class="space-y-1.5">
+      <legend class="text-sm font-medium"><%= t(".legend") %></legend>
+      <div class="grid gap-1.5 sm:grid-cols-2">
+        <% ([ "same" ] + SupplyCategory::COLORS).each do |choice| %>
+          <% look = supply_color_tone(choice == "same" ? everyone : choice) %>
+          <label class="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border-2 border-transparent px-2.5 py-1 has-[:checked]:border-gray-700 has-[:checked]:bg-gray-50 <%= 'sm:col-span-2' if choice == 'same' %>">
+            <%= radio_button_tag :color, choice, choice == (mine || "same"), id: "color_#{choice}", class: "h-4.5 w-4.5 flex-none" %>
+            <span class="inline-flex items-center rounded-full border-2 px-2.5 py-0.5 text-sm font-bold <%= look[:fill] %> <%= look[:line] %> <%= look[:ink] %> dark:brightness-[0.85]"><%= name_of.(choice == "same" ? everyone : choice) %></span>
+            <% if choice == "same" %><span class="text-xs text-gray-600"><%= t(".same") %></span><% end %>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+    <div class="flex gap-3">
+      <%= form.button type: "submit", name: nil, class: "btn-press inline-flex items-center gap-1.5 rounded-xl bg-blue-200 text-gray-900 cursor-pointer px-3.5 py-2 font-medium" do %><%= image_tag "icons/save.png", alt: "", class: "h-5 w-5 object-contain" %><span><%= t("records.form.save") %></span><% end %>
+      <%= cancel_link(household_categories_path(Current.household, anchor: "supplies")) %>
+    </div>
+  <% end %>
+</div>

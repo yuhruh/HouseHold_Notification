@@ -1,0 +1,14 @@
+<%# Your supply category colours, Earthy or Clear, as two press buttons with each palette's ten dots:
+    anyone can switch, as it only changes what they see (in every household) %>
+<div class="flex flex-wrap items-center gap-2 text-sm">
+  <span class="font-semibold"><%= t("supply_palettes.switch.label") %></span>
+  <% User::SUPPLY_PALETTES.each do |palette| %>
+    <% current = palette == supply_palette %>
+    <%= button_to supply_palette_path, method: :patch, params: { palette: }, "aria-pressed": current.to_s,
+                  class: "btn-press press-sm inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-3 font-semibold text-gray-900 lg:min-h-9 #{current ? 'bg-blue-200' : 'bg-white'}" do %>
+      <span class="flex gap-0.5"><% SupplyCategory::COLORS.each do |color| %><%= supply_color_dot(color, palette:, size: "h-2.5 w-2.5") %><% end %></span>
+      <span><%= t("supply_palettes.switch.#{palette}") %></span>
+    <% end %>
+  <% end %>
+  <span class="text-xs text-gray-600"><%= t("supply_palettes.switch.hint") %></span>
+</div>

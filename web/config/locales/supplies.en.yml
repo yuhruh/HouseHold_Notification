@@ -106,8 +106,8 @@ en:
       missing: "Not added yet. People using %{language} see “%{name}” until you add one."
       perishable: "Goes off quickly"
       perishable_hint: "Warn a week before an expiry date instead of a month, like Food & drink and Health."
-      color: "Colour"
-      color_hint: "Categories that belong together can share a colour, like Face Wash, Shampoo and Body Wash."
+      color: "Colour for everyone"
+      color_hint: "Categories that belong together can share a colour, like Face Wash, Shampoo and Body Wash. Anyone can also pick their own colour for a category, which only they see."
       also: "Also: %{names}"
       separator: ", "
       unused: "Not used yet"
@@ -137,6 +137,21 @@ en:
           teal: "Teal"
     destroy:
       in_use: "This category has items; archive it instead."
+  supply_palettes:
+    switch:
+      label: "Your colours:"
+      hint: "Only changes what you see, in every household."
+      earthy: "Earthy"
+      clear: "Clear"
+  supply_category_colors:
+    edit:
+      title: "Your colour"
+      intro: "Only changes %{name} for you. Everyone else sees it in %{color}, the colour set on Edit."
+      legend: "Your colour"
+      same: "Same as everyone"
+      pick_one: "Pick one of the colours."
+    update:
+      saved: "Your colour is saved."
   supplies:
     total: "Total: %{total}"
     units:
@@ -307,6 +322,7 @@ en:
       showing: "Showing %{shown} of %{total}"
       clear_all: "Clear all"
       edit_categories: "Edit categories"
+      category_colors: "Category colours"
       search: "Search items, brands or stores"
       none_match: "Nothing matches."
       details_label: "Details for %{item}"

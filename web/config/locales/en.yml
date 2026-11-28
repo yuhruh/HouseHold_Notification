@@ -469,6 +469,7 @@ en:
       theme: "Theme"
       theme_label: "Theme On This Device"
       theme_hint: "Saved on this device only. Device setting follows the phone or computer's own light or dark mode."
+      supply_palette: "Supply category colours"
       locale: "Language"
       locale_auto: "Same As The Browser"
       time_zone: "Time Zone"
@@ -1013,11 +1014,9 @@ en:
         other: "%{count} records"
       detail: "needs %{label}"
       supplies: "Supplies"
-      supplies_intro: "The Category list on a supply item's form. Add a new one here or from the form. Archived ones leave the form but stay on the items in them. Give categories that belong together the same colour: the Supplies list shows them side by side."
-      palette: "Colours:"
-      palettes:
-        earthy: "Earthy"
-        clear: "Clear"
+      supplies_intro: "The Category list on a supply item's form. Add a new one here or from the form. Archived ones leave the form but stay on the items in them. Give categories that belong together the same colour: the Supplies list shows them side by side. Your colour gives one a colour only you see."
+      your_color: "Your colour"
+      yours: "you see it in %{color}"
       items:
         zero: "no items"
         one: "1 item"

@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.31.0"
+  date: 2026-11-29
+  en:
+    - "Supplies › category colours are now yours: Earthy or Clear only changes what you see, in every household you're in. Switch it in My Account › Theme or in Settings › Categories › Supplies. If your household had switched to Clear, you keep Clear."
+    - "Settings › Categories › Supplies › Your colour: anyone, viewers too, can give a category their own colour, which only they see (the Supplies list groups by it too). \"Same as everyone\" goes back to the category's colour, which owners and co-owners still set on Edit."
+  zh-TW:
+    - "日用品 › 類別顏色現在是你自己的：大地色或明亮色只會改變你看到的顏色，你加入的每個家庭都一樣。可以在「我的帳戶 › 主題」或「設定 › 類別 › 日用品」切換。原本家庭已切換成明亮色的話，你會維持明亮色。"
+    - "設定 › 類別 › 日用品 › 我的顏色：每個人（包括檢視者）都可以替類別另選只有自己看得到的顏色，日用品清單也會依這個顏色分組。選「和大家一樣」就會回到類別本身的顏色，這個顏色仍由擁有者和共同擁有者在編輯頁設定。"
 - version: "1.30.1"
   date: 2026-11-28
   en:

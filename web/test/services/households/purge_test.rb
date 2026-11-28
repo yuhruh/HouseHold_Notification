@@ -9,7 +9,9 @@ class Households::PurgeTest < ActiveSupport::TestCase
     water = household.categories.find_by!(name_zh: "水費")
     household.category_aliases.create!(alias: "台電電費", category: water)
     card = household.payment_methods.create!(name: "Card", kind: "card")
-    household.supplies.create!(name: "Lux", unit: "bottle", level: 1, category: SupplyCategory.named(household, "洗髮精"))
+    shampoo = SupplyCategory.named(household, "洗髮精")
+    household.supplies.create!(name: "Lux", unit: "bottle", level: 1, category: shampoo)
+    users(:google_only).supply_category_colors.create!(supply_category: shampoo, color: "moss")
     household.records.create!(record_type: "expense", category: water, title: "水費", payment_method: card,
       period: Period.parse(2026, "1月-2月"))
 
@@ -23,6 +25,7 @@ class Households::PurgeTest < ActiveSupport::TestCase
       assert_equal 0, conn.select_value("SELECT COUNT(*) FROM #{conn.quote_table_name(table)} WHERE household_id = #{household.id}").to_i, table
     end
     assert_not Household.exists?(household.id)
+    assert_not SupplyCategoryColor.exists?(supply_category_id: shampoo.id), "people's own colours for its categories go too"
     assert_nil users(:google_only).reload.last_household_id
     assert SecurityEvent.exists?(kind: "household_deleted", household_id: household.id)
   end

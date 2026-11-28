@@ -469,6 +469,7 @@ zh-TW:
       theme: "外觀"
       theme_label: "此裝置的外觀"
       theme_hint: "只儲存在這台裝置。「跟隨裝置」會依手機或電腦本身的淺色／深色模式顯示。"
+      supply_palette: "日用品類別顏色"
       locale: "語言"
       locale_auto: "跟隨瀏覽器"
       time_zone: "時區"
@@ -1013,11 +1014,9 @@ zh-TW:
         other: "%{count} 筆記錄"
       detail: "需要填寫%{label}"
       supplies: "日用品"
-      supplies_intro: "日用品表單裡的「類別」清單，可以在這裡或在表單裡新增。封存的類別不會出現在表單中，但會保留在既有品項上。同一類的類別可以設成同一個顏色，日用品清單會把它們排在一起。"
-      palette: "顏色："
-      palettes:
-        earthy: "大地色"
-        clear: "明亮色"
+      supplies_intro: "日用品表單裡的「類別」清單，可以在這裡或在表單裡新增。封存的類別不會出現在表單中，但會保留在既有品項上。同一類的類別可以設成同一個顏色，日用品清單會把它們排在一起。「我的顏色」可以另選一個只有你看得到的顏色。"
+      your_color: "我的顏色"
+      yours: "你看到的是%{color}"
       items:
         zero: "沒有品項"
         one: "1 個品項"

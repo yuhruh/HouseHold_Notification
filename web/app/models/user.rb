@@ -3,6 +3,8 @@ class User < ApplicationRecord
   UNCONFIRMED_TTL = 7.days
   EMAIL_MAX = 254
   DISPLAY_NAME_MAX = 60
+  # What supply category colours look like to this person, in every household: muted or brighter
+  SUPPLY_PALETTES = %w[earthy clear].freeze
 
   # Google-only users have no password, so presence isn't validated
   has_secure_password validations: false
@@ -17,6 +19,7 @@ class User < ApplicationRecord
   has_many :notifications, dependent: :delete_all
   has_many :push_subscriptions, dependent: :delete_all
   has_many :supply_favorites, dependent: :delete_all
+  has_many :supply_category_colors, dependent: :delete_all
   has_many :sent_invitations, class_name: "Invitation", foreign_key: :invited_by_id, inverse_of: :invited_by, dependent: :nullify
   belongs_to :last_household, class_name: "Household", optional: true
 
@@ -34,6 +37,7 @@ class User < ApplicationRecord
   validates :display_name, length: { maximum: DISPLAY_NAME_MAX }, if: :will_save_change_to_display_name?
   validates :password, length: { in: 8..72 }, confirmation: true, allow_nil: true
   validates :time_zone, inclusion: { in: ->(_) { TZInfo::Timezone.all_identifiers } }
+  validates :supply_palette, inclusion: { in: SUPPLY_PALETTES }
   validates :locale, inclusion: { in: ->(_) { I18n.available_locales.map(&:to_s) } }, allow_nil: true
 
   # The token embeds the pending address, so changing it invalidates older links

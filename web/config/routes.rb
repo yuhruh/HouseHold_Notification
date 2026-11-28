@@ -95,7 +95,7 @@ Rails.application.routes.draw do
     end
     resources :supply_categories, only: %i[new create edit update destroy] do
       post :archive, on: :member
-      patch :palette, on: :collection
+      resource :my_color, only: %i[edit update], controller: "supply_category_colors"
     end
     resources :supplies do
       collection do
@@ -174,5 +174,6 @@ Rails.application.routes.draw do
   get "features" => "pages#features"
   patch "locale" => "locales#update"
   patch "theme" => "themes#update"
+  resource :supply_palette, only: :update
   root "pages#home"
 end

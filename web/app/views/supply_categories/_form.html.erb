@@ -19,7 +19,7 @@
     <%= form.text_field :name_en, maxlength: 40, class: field.("en") %>
     <%= missing_hint.("en") %>
   </div>
-  <%# Colour: the ten in the ledger's palette, then grey, in two columns from 640px; each says which
+  <%# Colour (for everyone, unless they pick their own): the ten in your palette, then grey, in two columns from 640px; each says which
       other categories have it %>
   <% others = Current.household.supply_categories.active.ordered.where.not(id: category.id).group_by(&:color) %>
   <fieldset class="space-y-1.5">

@@ -57,9 +57,8 @@
           <%# Under the chips: Edit categories (the ledger's own categories are added, renamed and archived in Settings), then
               what the list adds up to or how much of it is showing, and on a computer the search at the right %>
           <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <% if policy(SupplyCategory).write? %>
-              <%= link_to nav_label("edit.png", t(".edit_categories")), household_categories_path(Current.household, anchor: "supplies"), class: "btn-press press-sm inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-white px-3 text-sm font-bold text-gray-900 lg:min-h-9" %>
-            <% end %>
+            <%# Viewers can't edit the categories, but can give them their own colours there %>
+            <%= link_to nav_label("edit.png", t(policy(SupplyCategory).write? ? ".edit_categories" : ".category_colors")), household_categories_path(Current.household, anchor: "supplies"), class: "btn-press press-sm inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-white px-3 text-sm font-bold text-gray-900 lg:min-h-9" %>
             <% if @narrowed %>
               <p class="flex w-full items-center gap-3 text-sm font-semibold text-gray-700 lg:w-auto">
                 <span><%= t(".showing", shown: @items.size, total: @summary[:total]) %></span>

@@ -41,7 +41,7 @@ class SuppliesController < ApplicationController
   def show
     authorize @supply
     @forecast = @supply.forecast
-    @history = @supply.history
+    @history = @supply.history(@forecast)
     @price_history = @supply.price_history
     @stores = stores(@supply)
   end

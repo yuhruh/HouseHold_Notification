@@ -31,6 +31,49 @@ class Supplies::BrandsTest < ActiveSupport::TestCase
     buy(2, on: Date.new(2026, 10, 30), left_before: 1, product: LUX)
   end
 
+  # The old brand runs out (a −1 named it, then a plain count took the rest); afterwards only one brand is left
+  def old_brand_used_up
+    buy(4, on: Date.new(2026, 10, 1), left_before: 0, product: PANTENE)
+    buy(24, on: Date.new(2026, 10, 10), left_before: 4, product: LUX)
+    2.times { |i| travel_to(Date.new(2026, 10, 11).in_time_zone.change(hour: 10, min: i)) { Supplies::RecordCount.used_one(@supply, user: nil, product: PANTENE) } }
+    at(Date.new(2026, 10, 12)) { Supplies::RecordCount.call(@supply, 26, user: nil) }
+    at(Date.new(2026, 10, 13)) { Supplies::RecordCount.call(@supply, 24, user: nil) }
+    at(Date.new(2026, 10, 15)) { Supplies::RecordCount.used_one(@supply, user: nil) }
+    at(Date.new(2026, 10, 16)) { Supplies::RecordCount.call(@supply, 22, user: nil) }
+  end
+
+  test "history: each −1 and count under the purchase it took from, the one in stock first, then the used-up one" do
+    old_brand_used_up
+    history = brands.history
+    lux, pantene = history.groups
+    assert_equal [ LUX, PANTENE ], history.groups.map(&:key)
+
+    assert_equal [ 22, 2, 24 ], [ lux.left, lux.used, lux.total ]
+    assert_equal [ [ Date.new(2026, 10, 16), -1, 22 ], [ Date.new(2026, 10, 15), -1, 23 ] ], lux.changes.map { [ it.event.at.to_date, it.amount, it.left ] },
+                 "a plain −1 with one brand left, and a count that went down, are both Lux's"
+    assert_not lux.finished?
+
+    assert pantene.finished?
+    assert_equal [ 0, 4, 4 ], [ pantene.left, pantene.used, pantene.total ]
+    assert_equal [ [ -2, 0 ], [ -1, 2 ], [ -1, 3 ] ], pantene.changes.map { [ it.amount, it.left ] }, "the count of 24 took Pantene's last two"
+    assert_equal Date.new(2026, 10, 13), pantene.finished_at.to_date
+
+    assert_equal [ 26 ], history.unchanged.map(&:level), "a count that changed nothing, and the purchases, aren't under any box"
+  end
+
+  test "history: stock no purchase explains is a box of its own, counted when it was found" do
+    at(Date.new(2026, 10, 1)) { Supplies::RecordCount.call(@supply, 3, user: nil) }
+    buy(2, on: Date.new(2026, 10, 5), left_before: 3, product: PANTENE)
+    at(Date.new(2026, 10, 6)) { Supplies::RecordCount.used_one(@supply, user: nil, no_purchase: true) }
+
+    found, bought = brands.history.groups.sort_by { it.purchase ? 1 : 0 }
+    assert_nil found.purchase
+    assert_equal [ [ -1, 2 ], [ 3, 3 ] ], found.changes.map { [ it.amount, it.left ] }
+    assert_equal Date.new(2026, 10, 1), found.counted_at.to_date
+    assert_equal [ 2, 0 ], [ bought.left, bought.used ]
+    assert_empty bought.changes
+  end
+
   test "one brand is not several, however it was counted" do
     buy(2, on: Date.new(2026, 10, 1), left_before: 0, product: PANTENE)
     at(Date.new(2026, 10, 20)) { Supplies::RecordCount.call(@supply, 5, user: nil) }

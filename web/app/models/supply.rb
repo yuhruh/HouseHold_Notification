@@ -71,8 +71,9 @@ class Supply < ApplicationRecord
   # The newest with a price (a purchase saved by "Add details" may have none)
   def latest_priced_purchase = purchases.select(&:priced?).max_by { [ it.purchased_on, it.created_at ] }
 
-  # Purchases and counts, newest first (the item page's History)
-  def history = (purchases.to_a + counts.to_a).sort_by { -it.at.to_f }
+  # The item page's History: purchases and counts, grouped by the purchase they took from
+  # (Supplies::Brands#history)
+  def history(forecast = self.forecast) = forecast.brands.history
 
   # Purchases with a price and old prices, newest first (the item page's Price history and Where to buy)
   def priced = (purchases.to_a + prices.to_a).select(&:priced?)

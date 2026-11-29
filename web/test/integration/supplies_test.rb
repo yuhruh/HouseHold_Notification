@@ -444,6 +444,32 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "#history_supply_#{supply.id} ul li", text: /數量：2 捲/, count: 1
   end
 
+  test "History: one box per purchase; the used-up brand folds to one line, and the box in use names every −1 even with one brand" do
+    travel_to ActiveSupport::TimeZone[@home.time_zone].now.noon
+    supply = create_item(name: "Coffee", unit: "bottle", level: 0)
+    log = ->(attrs) { Supplies::LogPurchase.call(supply, { total_price: 289, purchased_on: @home.today, **attrs }, user: users(:alex)) }
+    travel(-20.days) { log.({ quantity: 4, left_before: 0, product_name: "Roasta" }) }
+    travel(-10.days) { log.({ quantity: 24, left_before: 4, product_name: "Aroma 500ml", store: "Coupang" }) }
+    2.times { |i| travel(-9.days + i.minutes) { Supplies::RecordCount.used_one(supply, user: nil, product: "Roasta") } }
+    travel(-8.days) { Supplies::RecordCount.call(supply, 26, user: nil) }
+    travel(-7.days) { Supplies::RecordCount.call(supply, 24, user: nil) }
+    7.times { |i| travel(-6.days + i.minutes) { Supplies::RecordCount.used_one(supply, user: nil) } }
+
+    get household_supply_path(@home, supply)
+    assert_select "details#history_supply_#{supply.id} > summary", /使用中：Aroma 500ml · 24 瓶用掉 7/
+    assert_select "#history_supply_#{supply.id} > div > details[open]", 1
+    assert_select "#history_supply_#{supply.id} > div > details[open] > summary", /Aroma 500ml\s+使用中/
+    assert_select "#history_supply_#{supply.id} > div > details[open] > div", /購買 · \+24 瓶 · NT\$289 · Coupang.*用掉 7 · 剩 17 瓶/m
+    assert_select "#history_supply_#{supply.id} > div > details[open] > ul li", 6, "the newest six, then Show more"
+    assert_select "#history_supply_#{supply.id} > div > details[open] > ul li:first-child", /−1\s+用掉 1 · 剩 17 瓶/
+    assert_select "#history_supply_#{supply.id} > div > details[open] details summary", /再顯示 1 筆/
+
+    assert_select "#history_supply_#{supply.id} > div > details:not([open]) > summary", /Roasta\s+.*用完\s+4 瓶用掉 4/m
+    assert_select "#history_supply_#{supply.id} > div > details:not([open]) ul li:first-child", /−2\s+數量：24 瓶 · 最後 2 瓶/
+    assert_select "#history_supply_#{supply.id} > div > details:not([open]) ul li", 3
+    assert_select "#history_supply_#{supply.id} > div > div", /數量沒變的盤點.*=\s+數量：26 瓶/m
+  end
+
   test "a viewer sees supplies but can't change them" do
     supply = create_item
     sign_in_as users(:google_only)
@@ -619,7 +645,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "li", /PX Mart.*Lux Shampoo 750ml/m
     assert_select "td span", "Pantene 700ml"
-    assert_select "li", /\+2 瓶.*PX Mart.*Lux Shampoo 750ml/m
+    assert_select "#history_supply_#{shampoo.id} details[open]", /Lux Shampoo 750ml.*購買 · \+2 瓶 · NT\$398 · PX Mart/m
     get household_supplies_path(@home, tab: "all")
     assert_select "#row_supply_#{shampoo.id} > p", /\APX Mart\u00A0· /
     assert_select "#row_supply_#{shampoo.id} > p", text: /Lux Shampoo 750ml/, count: 0
@@ -720,7 +746,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
       assert_select "h3 + ul li:last-child", text: /最快到期|最早買的/, count: 0
       assert_select "details > summary + form label:first-of-type", /Lux Shampoo 750ml/, "Inventory lists them in the same order"
     end
-    assert_select "#history_supply_#{shampoo.id} li", /Lux Shampoo 750ml\s+#{I18n.l(lux.expires_on, format: :supply_date, locale: :"zh-TW")} 到期/, "History writes the expiry date with its year"
+    assert_select "#history_supply_#{shampoo.id} details", /Lux Shampoo 750ml.*#{I18n.l(lux.expires_on, format: :supply_date, locale: :"zh-TW")} 到期/m, "History writes the expiry date with its year"
     get household_supplies_path(@home, tab: "all")
     assert_select "#row_supply_#{shampoo.id} details form:first-of-type button", /Lux Shampoo 750ml\s+最快到期.*剩 2 · .*到期 · .*購買/m
     assert_select "#row_supply_#{shampoo.id} details form:first-of-type button", text: /PX Mart/, count: 0, msg: "with an expiry date the menu's line drops the store"
@@ -852,7 +878,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     end
 
     post counts, params: { used_one: 1, product: "Pantene 700ml" }, as: :turbo_stream
-    assert_match "用掉 1 · <span class=\"font-semibold\">Pantene 700ml</span> · 剩 2 瓶", response.body
+    assert_match %r{<span class="font-bold">Pantene 700ml</span>.*用掉 1 · 最後 1 瓶}m, response.body, "History lists the −1 under Pantene's purchase"
     assert_no_match "各品牌庫存", response.body
 
     # Inventory, one number per brand: the count is their sum
@@ -943,7 +969,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_equal "", shampoo.counts.order(:id).last.used_product
     assert_equal [ [ "Lux Shampoo 750ml", 2 ] ], shampoo.reload.brands.list.map { [ it.name, it.known ] }
     get household_supply_path(@home, shampoo)
-    assert_select "#history_supply_#{shampoo.id} li", /用掉 1 · 剩 2 瓶/
+    assert_select "#history_supply_#{shampoo.id} details:not([open])", /Shampoo.*用完.*用掉 1 · 最後 1 瓶/m
   end
 
   test "a purchase's product: empty or the item's own name is no product, and over 80 characters is refused" do
@@ -1612,7 +1638,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
 
     get household_supply_path(@home, supply)
     assert_match "NT$250 買 2</span>\u00A0· <span class=\"whitespace-nowrap\">每個 NT$125", response.body
-    assert_select "details##{dom_id(supply, :history)} li", /\+2 個 · NT\$250 \(JP¥1,196\) · 松本清/
+    assert_select "details##{dom_id(supply, :history)} details", /\+2 個 · NT\$250 \(JP¥1,196\) · 松本清/
     assert_select "details##{dom_id(supply, :price_history)}" do
       assert_select "li", /刷卡實付 JP¥1,196（含手續費）/
       assert_select "td", /NT\$250.*每個|NT\$250.*NT\$125\/個.*刷卡實付 JP¥1,196（含手續費）/m

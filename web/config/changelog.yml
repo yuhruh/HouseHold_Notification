@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.32.0"
+  date: 2026-11-29
+  en:
+    - "Supplies › an item's History is now one box per purchase: where it came from, a bar of how much is gone (\"4 of 24 bottles used\"), and every Used 1 and count that took from it, even when only one brand is left. A brand that's used up folds to one grey line (\"Used up Nov 22\"); tap it to see its uses. Counts that changed nothing are listed at the end."
+  zh-TW:
+    - "日用品 › 品項的「記錄」現在每次購買一個方塊：從哪裡買的、用掉多少的長條（「24 瓶用掉 4」），以及從這批用掉的每一筆「用掉 1」和盤點，只剩一個品牌時也一樣。用完的品牌會收成一行灰色（「11月22日 用完」），點開可以看它的記錄。數量沒變的盤點列在最後。"
 - version: "1.31.0"
   date: 2026-11-29
   en:

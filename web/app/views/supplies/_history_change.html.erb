@@ -1,0 +1,6 @@
+<%# One line under a History box: the day, how many it took (−1) or added (+3), and what it was %>
+<li class="flex items-center gap-2.5 py-2 text-sm">
+  <span class="w-14 shrink-0 font-semibold"><%= l(change.event.at.to_date, format: :short) %></span>
+  <span class="inline-flex h-6 min-w-9 shrink-0 items-center justify-center rounded-lg border-[1.5px] px-1 font-extrabold <%= change.amount.negative? ? "border-slate-500 bg-slate-100 text-slate-800" : "border-gray-300 text-gray-700" %>"><%= supply_change_amount(change) %></span>
+  <span><%= supply_change_line(supply, change) %></span>
+</li>

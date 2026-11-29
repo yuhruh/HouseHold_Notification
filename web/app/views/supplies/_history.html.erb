@@ -1,21 +1,75 @@
-<%# History: purchases and counts, newest first; folded, its summary shows the latest entry.
+<%# History, one box per purchase (Supplies::Brands#history): where it came from, a bar of how much is
+    gone, and every −1 and count that took from it, newest first (six, then "Show N more"). Boxes still
+    in stock are open, the one to use first on top, in the category's colour; used-up ones fold to one
+    grey line. Counts that changed nothing are listed last. Folded, the summary names the box in use.
     An expiry date is written with its year ("expires Sep 14, 2029"): it is often years away %>
-<% latest = history.first %>
 <details id="<%= dom_id(supply, :history) %>" class="card-raised rounded-2xl bg-white">
   <summary class="flex cursor-pointer list-none items-center justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden">
     <span class="font-bold"><%= t("supplies.show.history") %></span>
-    <span class="min-w-0 truncate text-sm text-gray-600"><%= latest ? supply_history_line(supply, latest) : t("supplies.show.no_history") %> ▾</span>
+    <span class="min-w-0 truncate text-sm text-gray-600"><%= supply_history_summary(supply, history) %> ▾</span>
   </summary>
-  <ul class="divide-y divide-gray-200 border-t border-gray-200 px-4">
-    <% history.each do |event| %>
-      <li class="flex flex-wrap items-baseline justify-between gap-2 py-2 text-sm">
-        <span><span class="font-semibold"><%= l(event.at.to_date, format: :short) %></span> · <%= supply_history_line(supply, event) %></span>
-        <span class="flex items-center gap-2 text-xs text-gray-600">
-          <% if event.is_a?(SupplyPurchase) && event.expires_on %><span><%= t("supplies.show.expires", date: l(event.expires_on, format: :supply_date)) %></span><% end %>
-          <% if event.is_a?(SupplyPurchase) && event.record_id %><%= link_to t("supplies.show.in_ledger"), household_record_path(Current.household, event.record_id), class: "text-blue-700 hover:underline" %><% end %>
-          <% if event.is_a?(SupplyPurchase) && event.receipt_import_id %><span><%= t("supplies.show.from_receipt") %></span><% end %>
-        </span>
-      </li>
-    <% end %>
-  </ul>
+  <% if history.groups.any? || history.unchanged.any? %>
+    <div class="flex flex-col gap-3 border-t border-gray-200 p-4">
+      <% look = supply_category_tone(supply.category) %>
+      <% history.groups.each_with_index do |group, index| %>
+        <% tone = group.finished? ? SuppliesHelper::CATEGORY_GREY : look %>
+        <details class="group/box overflow-hidden rounded-xl border-2 <%= tone[:line] %>" <%= "open" unless group.finished? %>>
+          <summary class="flex cursor-pointer list-none flex-col gap-2 px-3.5 py-3 <%= tone[:fill] %> <%= tone[:ink] %> dark:brightness-[0.85] [&::-webkit-details-marker]:hidden">
+            <span class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold"><%= supply_group_name(supply, group) %></span>
+              <span class="flex items-center gap-2">
+                <span class="inline-flex min-h-6 items-center rounded-full border-[1.5px] bg-[#fff] px-2.5 text-xs font-bold <%= tone[:line] %>"><%= supply_group_state(group, index) %></span>
+                <% if group.finished? %><span class="text-sm"><%= supply_group_used_of(supply, group) %></span><% end %>
+                <span aria-hidden="true" class="-rotate-90 transition-transform group-open/box:rotate-0">▾</span>
+              </span>
+            </span>
+          </summary>
+          <div class="flex flex-col gap-2 px-3.5 pb-3 <%= tone[:fill] %> <%= tone[:ink] %> dark:brightness-[0.85]">
+            <span class="flex flex-wrap items-center gap-x-2 text-sm">
+              <span><%= supply_group_source(supply, group) %></span>
+              <% if (purchase = group.purchase) %>
+                <% if purchase.record_id %><%= link_to t("supplies.show.in_ledger"), household_record_path(Current.household, purchase.record_id), class: "text-[#1d4ed8] hover:underline" %><% end %>
+                <% if purchase.receipt_import_id %><span class="text-xs"><%= t("supplies.show.from_receipt") %></span><% end %>
+              <% end %>
+            </span>
+            <% if group.total.positive? %>
+              <span class="flex items-center gap-3">
+                <span class="h-2.5 flex-1 overflow-hidden rounded-full border bg-[#fff] <%= tone[:line] %>" role="img" aria-label="<%= supply_group_used_of(supply, group) %>">
+                  <span class="block h-full <%= tone[:solid] %>" style="width: <%= (100.0 * group.used / group.total).round(1) %>%"></span>
+                </span>
+                <span class="whitespace-nowrap text-sm font-bold <%= tone[:ink] %>"><%= t("supplies.show.group_tally", used: group.used, left: supply_count(supply, group.left)) %></span>
+              </span>
+            <% end %>
+          </div>
+          <% if group.changes.any? %>
+            <ul class="divide-y divide-gray-100 bg-white px-3.5">
+              <% group.changes.first(6).each do |change| %><%= render "supplies/history_change", supply: supply, change: change %><% end %>
+            </ul>
+            <% if group.changes.size > 6 %>
+              <details class="bg-white">
+                <summary class="flex min-h-10 cursor-pointer list-none items-center justify-center border-t border-gray-100 text-sm font-semibold text-blue-700 [&::-webkit-details-marker]:hidden"><%= t("supplies.show.show_more", count: group.changes.size - 6) %> ▾</summary>
+                <ul class="divide-y divide-gray-100 border-t border-gray-100 px-3.5">
+                  <% group.changes.drop(6).each do |change| %><%= render "supplies/history_change", supply: supply, change: change %><% end %>
+                </ul>
+              </details>
+            <% end %>
+          <% end %>
+        </details>
+      <% end %>
+      <% if history.unchanged.any? %>
+        <div class="flex flex-col">
+          <span class="text-xs font-bold uppercase tracking-wide text-gray-600"><%= t("supplies.show.unchanged_counts") %></span>
+          <ul class="divide-y divide-gray-100">
+            <% history.unchanged.each do |count| %>
+              <li class="flex items-center gap-2.5 py-2 text-sm">
+                <span class="w-14 shrink-0 font-semibold"><%= l(count.at.to_date, format: :short) %></span>
+                <span class="inline-flex h-6 w-9 shrink-0 items-center justify-center rounded-lg border-[1.5px] border-gray-300 font-extrabold text-gray-600">=</span>
+                <span><%= t("supplies.show.counted_line", left: supply_count(supply, count.level)) %></span>
+              </li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
 </details>

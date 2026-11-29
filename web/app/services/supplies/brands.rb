@@ -47,6 +47,22 @@ module Supplies
       def several_batches? = batches.size > 1
     end
 
+    # History, one group per lot (a purchase, or the stock no purchase explains): what each purchase,
+    # −1 and count took from it or added to it, newest first. `unchanged`: counts that changed no lot
+    History = Data.define(:groups, :unchanged)
+    # One change to a lot: `amount` −2 for two used, +3 for three found; `left` what it had after
+    Change = Data.define(:event, :amount, :left)
+    Group = Data.define(:key, :purchase, :left, :changes) do
+      def named? = key.present?
+      def used = changes.sum { it.amount.negative? ? -it.amount : 0 }
+      # Everything it ever held: what's left plus what was used (a count that went up adds to it)
+      def total = left + used
+      def finished? = left.zero?
+      # When the last of it went (finished), or when it was first counted (stock with no purchase)
+      def finished_at = changes.first&.event&.at
+      def counted_at = changes.last&.event&.at
+    end
+
     def self.key(product_name) = product_name.to_s
 
     # A purchase's product was corrected on Edit: the counts that named the old one follow it,
@@ -121,6 +137,23 @@ module Supplies
       at.group_by(&:key).transform_values { |mine| mine.sum(&:left) }.select { |_, left| left.positive? }
     end
 
+    # The item page's History: in stock first (the one to use first on top), then the ones used up,
+    # the latest to run out first
+    def history
+      log = Hash.new { |all, lot| all[lot] = [] }.compare_by_identity
+      lots = replay(events, log:)
+      log.each_value { |changes| changes.reject! { |_, amount| amount.zero? } }
+      groups = lots.select { it.purchase || log[it].any? }.map do |lot|
+        left = lot.left
+        changes = log[lot].reverse.map { |event, amount| Change.new(event:, amount:, left:).tap { left -= amount } }
+        Group.new(key: lot.key, purchase: lot.purchase, left: lot.left, changes:)
+      end
+      in_stock, used_up = groups.partition { it.left.positive? }
+      changed = log.values.flatten(1).map(&:first).to_set
+      History.new(groups: use_first(in_stock) + used_up.sort_by { -(it.finished_at || Time.at(0)).to_f },
+                  unchanged: events.reject { it.is_a?(SupplyPurchase) || changed.include?(it) }.reverse)
+    end
+
     # Every product this item was bought as: the names a brand-by-brand count may use
     def keys = @supply.purchases.reject(&:new_record?).map { self.class.key(it.product_name) }.uniq
 
@@ -145,25 +178,30 @@ module Supplies
           .each_with_index.map { |batch, index| index.zero? ? batch.with(first: true) : batch }
     end
 
-    def replay(events)
+    # `log`: each lot => [[event, change], …] in time order, one entry per event that changed it
+    def replay(events, log: nil)
       lots = []
       events.each do |event|
+        note = log && lambda do |lot, amount|
+          last = log[lot].last
+          last && last[0].equal?(event) ? last[1] += amount : log[lot] << [ event, amount ]
+        end
         if event.is_a?(SupplyPurchase)
-          settle(lots, event.left_before)
+          settle(lots, event.left_before, note)
           key = self.class.key(event.product_name)
           lots.each { it.key ||= key }
           add(lots, Lot.new(key, event.quantity, event))
         else
           if event.by_product.present?
-            assign(lots, event.by_product)
+            assign(lots, event.by_product, note)
           elsif (lot = event.used_purchase_id && lots.find { it.purchase&.id == event.used_purchase_id && it.left.positive? })
-            take([ lot ], 1)
+            take([ lot ], 1, note)
           elsif (lot = event.used_no_purchase && lots.find { it.purchase.nil? && it.left.positive? })
-            take([ lot ], 1)
+            take([ lot ], 1, note)
           elsif event.used_product
-            take(lots.select { it.key == event.used_product }, 1)
+            take(lots.select { it.key == event.used_product }, 1, note)
           end
-          settle(lots, event.level)
+          settle(lots, event.level, note)
         end
       end
       lots.each { it.key ||= NO_BRAND }
@@ -185,32 +223,35 @@ module Supplies
 
     # Bring the lots to a count of the whole item: too many go from the lot to use first, extra ones
     # join the brand bought last
-    def settle(lots, target)
+    def settle(lots, target, note = nil)
       extra = lots.sum(&:left) - target
-      return take(lots, extra) unless extra.negative?
+      return take(lots, extra, note) unless extra.negative?
 
       lot = lots.last || Lot.new(nil, 0, nil).tap { lots << it }
       lot.left -= extra
+      note&.call(lot, -extra)
     end
 
-    def take(lots, amount)
+    def take(lots, amount, note = nil)
       use_first(lots).each do |lot|
         break unless amount.positive?
         used = [ lot.left, amount ].min
         lot.left -= used
         amount -= used
+        note&.call(lot, -used) if used.positive?
       end
     end
 
     # A count made brand by brand: each brand this item was bought as is set to its number (0 when
     # the count didn't list it); a name no purchase has is ignored
-    def assign(lots, numbers)
+    def assign(lots, numbers, note = nil)
       lots.group_by(&:key).each do |key, mine|
         extra = mine.sum(&:left) - numbers[key].to_i
         if extra.negative?
           mine.last.left -= extra
+          note&.call(mine.last, -extra)
         else
-          take(mine, extra)
+          take(mine, extra, note)
         end
       end
     end

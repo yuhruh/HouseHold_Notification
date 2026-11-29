@@ -456,18 +456,68 @@ module SuppliesHelper
     amount == amount.round ? amount.to_i : amount
   end
 
-  # A History line: "+12 · NT$289 · Costco", "Counted: 4 rolls", a −1 "Used 1 · 3 rolls left", or
-  # with the brand the −1 named "Used 1 · Pantene Shampoo 700ml · 1 bottle left"
-  def supply_history_line(supply, event)
-    if event.is_a?(SupplyPurchase)
-      safe_join([ "+#{supply_count(supply, event.quantity)}", supply_cost(event), event.store.presence,
-                  (tag.span(event.product_name, class: "font-semibold") if event.product_name) ].compact, " · ")
-    elsif event.used_one || event.used_product.present?
-      product = tag.span(event.used_product, class: "font-semibold") if event.used_product.present?
-      safe_join([ t("supplies.show.used_line"), product, t("supplies.show.left_line", left: supply_count(supply, event.level)) ].compact, " · ")
+  # History folded: the box in use, "Using Pantene Shampoo 700ml · 4 of 24 bottles used"; with
+  # none left, the one used up last; with no box, the latest count
+  def supply_history_summary(supply, history)
+    group = history.groups.first
+    if group
+      t(group.finished? ? "supplies.show.summary_finished" : "supplies.show.summary_using", name: supply_group_name(supply, group), used_of: supply_group_used_of(supply, group))
+    elsif (count = history.unchanged.first)
+      t("supplies.show.counted_line", left: supply_count(supply, count.level))
     else
-      t("supplies.show.counted_line", left: supply_count(supply, event.level))
+      t("supplies.show.no_history")
     end
+  end
+
+  # "4 of 24 bottles used", or before any is used "2 bottles, none used yet"
+  def supply_group_used_of(supply, group)
+    return t("supplies.show.group_none_used", total: supply_count(supply, group.total)) if group.used.zero?
+    t("supplies.show.group_used_of", used: group.used, total: supply_count(supply, group.total))
+  end
+
+  # A History box's name: its brand, or the item's own name when none was given
+  def supply_group_name(supply, group) = group.named? ? group.key : supply.name
+
+  # A History box's tag: In use (the one to use first), In stock, or Used up Nov 22
+  def supply_group_state(group, index)
+    return t("supplies.show.group_finished", date: l(group.finished_at.to_date, format: :short)) if group.finished?
+    index.zero? ? t("supplies.show.group_in_use") : t("supplies.show.group_in_stock")
+  end
+
+  # Where a History box came from: "Bought Nov 21 · +24 bottles · NT$530 · Costco · expires Jul 24, 2027",
+  # or for stock no purchase explains "On hand Nov 1 · no purchase logged"
+  def supply_group_source(supply, group)
+    purchase = group.purchase
+    return t("supplies.show.no_purchase_source", date: l(group.counted_at.to_date, format: :short)) unless purchase
+
+    safe_join([ t("supplies.show.bought_on", date: l(purchase.purchased_on, format: :short)), "+#{supply_count(supply, purchase.quantity)}",
+                supply_cost(purchase), purchase.store.presence,
+                (t("supplies.show.expires", date: l(purchase.expires_on, format: :supply_date)) if purchase.expires_on) ].compact, " · ")
+  end
+
+  # The badge on a History line: −1, −2, +3
+  def supply_change_amount(change) = change.amount.negative? ? "−#{-change.amount}" : "+#{change.amount}"
+
+  # A History line under its box: "Used 1 · 20 bottles left" (left of this box), "Counted: 21 bottles"
+  # (the whole item, as typed), "Counted 4 when buying more"; the one that took the last of it says so
+  def supply_change_line(supply, change)
+    event = change.event
+    used_one = event.is_a?(SupplyCount) && (event.used_one || event.used_product.present?)
+    text =
+      if event.is_a?(SupplyPurchase)
+        t("supplies.show.before_purchase_line", left: supply_count(supply, event.left_before))
+      elsif used_one
+        t("supplies.show.used_line")
+      else
+        t("supplies.show.counted_line", left: supply_count(supply, event.level))
+      end
+    tail =
+      if change.amount.negative? && change.left.zero?
+        t("supplies.show.last_ones", count: -change.amount, left: supply_count(supply, -change.amount))
+      elsif used_one
+        t("supplies.show.left_line", left: supply_count(supply, change.left))
+      end
+    [ text, tail ].compact.join(" · ")
   end
 
 

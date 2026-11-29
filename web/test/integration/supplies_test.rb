@@ -533,13 +533,52 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "##{ActionView::RecordIdentifier.dom_id(supply, :price_history)} table tbody tr", 3
     assert_match "最低每捲 NT$10", response.body
     # Where to buy counts the old price: Carrefour (NT$10/roll) beats Costco (NT$24.1/roll)
-    assert_match "Carrefour 最便宜：每捲 NT$10", response.body
+    assert_match "3 家商店、2 個品牌 · 最便宜：Carrefour 的 Toilet paper 每捲 NT$10", response.body
     # Total spent is still the real purchase only
     assert_match "NT$289", response.body.match(/總花費：[^<]*/).to_s
 
     delete household_supply_price_path(@home, supply, price)
     assert_redirected_to household_supply_path(@home, supply)
     assert_equal 1, supply.prices.count
+  end
+
+  test "Where to buy: four brands at one store each get a line, cheapest per piece first, saying how much more the others cost" do
+    snack = create_item(name: "Cat treat", unit: "pack", level: 0)
+    buy = ->(product, quantity, total, store: "Coupang", ago: 8) do
+      snack.purchases.create!(household: @home, purchased_on: @home.today - ago, quantity:, total_price: total, store:, left_before: 0, product_name: product, pack_size: 4, pack_unit: "piece")
+    end
+    buy.("Tuna 56g", 5, 150)
+    buy.("Chicken 56g", 6, 167)
+    buy.("Lobster 56g", 6, 170)
+    snack.purchases.create!(household: @home, purchased_on: @home.today - 8, quantity: 1, total_price: 172, store: "Coupang", left_before: 0, product_name: "Mix 280g", pack_size: 20, pack_unit: "piece")
+
+    get household_supply_path(@home, snack)
+    assert_match "4 個品牌 · 最便宜：Coupang 的 Chicken 56g 每個 NT$7", response.body
+    assert_select "[data-controller=buy-view]", 0, "one store: no By brand / By store switch"
+    assert_select "p", /都在 Coupang 買 · 4 次 · 最近/
+    rows = css_select("#where_to_buy_supply_#{snack.id} ul li").map { it.text.squish }
+    assert_equal 4, rows.size
+    assert_match(/\AChicken 56g\s*★ 最便宜 .*每個 NT\$7.0 每包 NT\$27.8\z/, rows[0])
+    assert_match(/\ALobster 56g .*每個 NT\$7.1 每包 NT\$28.3 · 每個貴 NT\$0.1\z/, rows[1])
+    assert_match(/\ATuna 56g .*每個 NT\$7.5 每包 NT\$30 · 每個貴 NT\$0.5\z/, rows[2])
+    assert_match(/\AMix 280g .*每個 NT\$8.6 每包 NT\$172 · 每個貴 NT\$1.6\z/, rows[3])
+
+    # A second store: By brand (the store each sold cheapest, others on "also:") or By store
+    buy.("Tuna 56g", 4, 115, store: "PX Mart", ago: 2)
+    buy.("Chicken 56g", 3, 89, store: "PX Mart", ago: 2)
+    get household_supply_path(@home, snack)
+    assert_match "2 家商店、4 個品牌 · 最便宜：Coupang 的 Chicken 56g 每個 NT$7", response.body
+    assert_select "[data-controller=buy-view] button[aria-pressed=true]", "依品牌"
+    assert_select "[data-buy-view-target=panel][data-view=brand]:not([hidden]) > li", 4
+    assert_select "[data-view=brand] li:first-child", /Chicken 56g.*Coupang ·.*其他：PX Mart 每個 NT\$7.4（/m
+    assert_select "[data-view=brand] li:nth-child(3)", /Tuna 56g.*PX Mart ·.*其他：Coupang 每個 NT\$7.5（.*每個 NT\$7.2.*每個貴 NT\$0.2/m
+    assert_select "[data-buy-view-target=panel][data-view=store][hidden]" do
+      assert_select "> div", 2
+      assert_select "> div:first-child", /Coupang\s+4 個品牌 · 最近 .* · NT\$659/m
+      assert_select "> div:first-child li", text: /PX Mart 比較便宜：每個 NT\$7.2/, count: 1
+      assert_select "> div:last-child", /PX Mart\s+2 個品牌 · 最近 .* · NT\$204/m
+      assert_select "> div:last-child li", text: /Coupang 比較便宜：每個 NT\$7/, count: 1
+    end
   end
 
   test "an old price can't be in the future, and a viewer can't add or delete one" do
@@ -643,7 +682,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
 
     # the item's page names each brand; an All row's Last bought is the store and price alone, and the search still finds a brand
     follow_redirect!
-    assert_select "li", /PX Mart.*Lux Shampoo 750ml/m
+    assert_select "li", /Lux Shampoo 750ml.*PX Mart/m
     assert_select "td span", "Pantene 700ml"
     assert_select "#history_supply_#{shampoo.id} details[open]", /Lux Shampoo 750ml.*購買 · \+2 瓶 · NT\$398 · PX Mart/m
     get household_supplies_path(@home, tab: "all")
@@ -1158,7 +1197,8 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "span", "· 共 64 個"
     assert_select "li span.text-right", text: /6 包\s*（24 個）/
     assert_select "li span.text-right", text: /2 包\s*（40 個）/
-    assert_match "全聯 最便宜：每包 NT$240 · 每個 NT$12", response.body
+    assert_match "最便宜：全聯 的 Brand B 每個 NT$12", response.body
+    assert_match "每個貴 NT$3", response.body, "Where to buy compares per piece"
     assert_match "最低每包 NT$240 · 每個 NT$12", response.body
     assert_match "每包 NT$60 · 每個 NT$15", response.body
     assert_match "用掉 1 包", response.body # a menu of the two brands

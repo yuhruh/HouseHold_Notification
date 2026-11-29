@@ -521,6 +521,54 @@ module SuppliesHelper
   end
 
 
+  # Where to buy folded: one brand "Cheapest at Costco: NT$289/bottle"; several "4 brands at 2 stores ·
+  # cheapest Lux Shampoo 750ml at PX Mart: NT$199/bottle"
+  def supply_buy_summary(supply, where)
+    return t("supplies.show.no_purchases") unless where.any?
+
+    brand = where.brands.first
+    return t("supplies.show.cheapest_at", store: where.stores.first.name, prices: supply_unit_prices(where.stores.first.best)) unless where.several_brands?
+
+    brands = t("supplies.show.brand_count", count: where.brands.size)
+    counted = where.several_stores? ? t("supplies.show.brands_at_stores", brands:, stores: t("supplies.show.store_count", count: where.stores.size)) : brands
+    t("supplies.show.buy_summary", counted:, name: supply_offer_name(supply, brand.key), store: brand.store, price: supply_offer_prices(brand.best, where).first)
+  end
+
+  # A brand's name on Where to buy: the product, or the item's own name when none was given
+  def supply_offer_name(supply, key) = key.presence || supply.name
+
+  # The price a brand is compared at (per piece, or per unit), and the other one if there is one:
+  # ["NT$7.0/piece", "NT$27.8/pack"]
+  def supply_offer_prices(entry, where)
+    unit, piece = supply_unit_price_parts(entry)
+    where.per_piece? ? [ piece, unit ] : [ unit, piece ]
+  end
+
+  # How much more than the cheapest of all: "+NT$0.5 a piece"
+  def supply_more_than_cheapest(entry, where, more)
+    unit = where.per_piece? ? entry.pack_unit : entry.supply.unit
+    t("supplies.show.more_a", price: supply_price(more, entry.currency), unit: t("supplies.units.#{unit}_one"))
+  end
+
+  # Where and when a brand was bought, and for how much: "PX Mart · Dec 3 · NT$115 for 4"
+  def supply_offer_bought(entry, store: nil)
+    total = t("supplies.price_line", total: money(entry.total_price, entry.currency), quantity: entry.quantity)
+    [ (t("supplies.show.old_price") if entry.old_price?), store, l(entry.purchased_on, format: :short), total ].compact.join(" · ")
+  end
+
+  # The same brand at another store, on its "also:" line: "PX Mart NT$7.4/piece (Dec 3)", "Costco NT$7.2/piece (2×)"
+  def supply_offer_elsewhere(offer, where)
+    seen = offer.times > 1 ? t("supplies.show.times", count: offer.times) : l(offer.best.purchased_on, format: :short)
+    t("supplies.show.offer_elsewhere", store: offer.store, price: supply_offer_prices(offer.best, where).first, seen:)
+  end
+
+  # A store's box on Where to buy, By store: "4 brands · last Nov 21 · NT$659"
+  def supply_store_facts(store)
+    brands = store.offers.map(&:brand).uniq.size
+    spent = money(store.spent, store.offers.first.best.currency) if store.spent.positive?
+    [ t("supplies.show.brand_count", count: brands), t("supplies.show.store_last", date: l(store.last_on, format: :short)), spent ].compact.join(" · ")
+  end
+
   # Total spent on an item, since its first purchase, and about how much a month
   def supply_spending(supply)
     purchases = supply.purchases.select(&:priced?)

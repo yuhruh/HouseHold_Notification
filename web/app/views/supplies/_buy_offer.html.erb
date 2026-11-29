@@ -1,0 +1,18 @@
+<%# One brand on Where to buy: its name (★ for the cheapest of all), where and when it was bought, an
+    optional note ("also: …", "Cheaper at …"), and on the right the price it is compared at, with the
+    other price and how much more it costs than the cheapest under it %>
+<% big, small = supply_offer_prices(entry, where) %>
+<% more = where.more_than_cheapest(entry) %>
+<li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 text-sm">
+  <span class="flex min-w-0 flex-col gap-0.5">
+    <span class="flex flex-wrap items-center gap-1.5"><span class="font-semibold"><%= name %></span><% if best %><span class="<%= tag_class %>">★ <%= t("supplies.show.cheapest") %></span><% end %></span>
+    <span class="text-xs text-gray-600"><%= sub %></span>
+    <% if note %><span class="text-xs font-semibold <%= local_assigns[:note_class] %>"><%= note %></span><% end %>
+  </span>
+  <span class="ml-auto flex flex-col items-end text-right">
+    <span class="whitespace-nowrap text-base font-extrabold"><%= big %></span>
+    <% if small || more %>
+      <span class="text-xs text-gray-600"><%= small %><% if small && more %> · <% end %><% if more %><span class="whitespace-nowrap font-bold text-[#92400e] dark:text-[#f2d995]"><%= supply_more_than_cheapest(entry, where, more) %></span><% end %></span>
+    <% end %>
+  </span>
+</li>

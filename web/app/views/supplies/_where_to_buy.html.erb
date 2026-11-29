@@ -1,0 +1,78 @@
+<%# Where to buy (Supplies::WhereToBuy), cheapest first at the price it is compared at (per piece when
+    every price says what's in its pack). One brand: a line per store, as it always was. Several
+    brands: a line per brand, at the store that sold it cheapest, the others costing "+NT$0.5 a piece"
+    more; bought at one store, it is named once on top. Several brands at several stores: By brand
+    (other stores on an "also:" line) or By store (a box per store, every brand bought there, saying
+    when another store sells it cheaper); buy-view remembers the choice on this device %>
+<% tag_class = "inline-flex items-center whitespace-nowrap rounded-full bg-green-100 px-2 py-0.5 text-xs font-bold text-green-800" %>
+<details id="<%= dom_id(supply, :where_to_buy) %>" class="card-raised rounded-2xl bg-white">
+  <summary class="flex cursor-pointer list-none items-center justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden">
+    <span class="shrink-0 font-bold"><%= t("supplies.show.where_to_buy") %></span>
+    <span class="min-w-0 truncate text-sm text-gray-600"><%= supply_buy_summary(supply, where) %> ▾</span>
+  </summary>
+  <% if where.any? %>
+    <div class="border-t border-gray-200 px-4">
+      <% if !where.several_brands? %>
+        <ul class="divide-y divide-gray-200">
+          <% where.stores.each_with_index do |store, index| %>
+            <% best = store.best %>
+            <li class="flex flex-wrap items-baseline justify-between gap-2 py-2 text-sm">
+              <span><span class="font-semibold"><%= store.name %></span><% if index.zero? && where.several_stores? %> <span class="ml-1 <%= tag_class %>">★ <%= t("supplies.show.cheapest") %></span><% end %><% if best.product_name %><span class="block text-xs text-gray-600"><%= best.product_name %></span><% end %></span>
+              <span><%= supply_price_line(best) %> <span class="text-gray-600">(<%= t("supplies.show.times", count: store.times) %>)</span></span>
+            </li>
+          <% end %>
+        </ul>
+      <% elsif !where.several_stores? %>
+        <% store = where.stores.first %>
+        <p class="pt-3 text-sm text-gray-700"><%= t("supplies.show.all_bought_at_html", store: store.name, times: t("supplies.show.times", count: store.times), date: l(store.last_on, format: :short)) %></p>
+        <ul class="divide-y divide-gray-200">
+          <% where.brands.each_with_index do |brand, index| %>
+            <%= render "supplies/buy_offer", supply: supply, where: where, name: supply_offer_name(supply, brand.key), best: index.zero?, tag_class: tag_class,
+                  entry: brand.best, sub: supply_offer_bought(brand.best), note: nil %>
+          <% end %>
+        </ul>
+      <% else %>
+        <div data-controller="buy-view" class="flex flex-col gap-3 pt-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex gap-2" role="group" aria-label="<%= t("supplies.show.buy_view") %>">
+              <% %w[brand store].each do |view| %>
+                <button type="button" data-buy-view-target="button" data-view="<%= view %>" data-action="buy-view#pick" data-buy-view-view-param="<%= view %>"
+                        aria-pressed="<%= view == "brand" %>" class="btn-press cursor-pointer rounded-xl px-3.5 py-2 text-sm font-bold text-gray-900 <%= view == "brand" ? "bg-blue-200" : "bg-white" %>"><%= t("supplies.show.buy_by_#{view}") %></button>
+              <% end %>
+            </div>
+            <span class="text-sm text-gray-600"><%= t("supplies.show.brands_at_stores", brands: t("supplies.show.brand_count", count: where.brands.size), stores: t("supplies.show.store_count", count: where.stores.size)) %></span>
+          </div>
+
+          <ul data-buy-view-target="panel" data-view="brand" class="divide-y divide-gray-200">
+            <% where.brands.each_with_index do |brand, index| %>
+              <% others = brand.offers.drop(1).map { |offer| supply_offer_elsewhere(offer, where) } %>
+              <%= render "supplies/buy_offer", supply: supply, where: where, name: supply_offer_name(supply, brand.key), best: index.zero?, tag_class: tag_class,
+                    entry: brand.best, sub: supply_offer_bought(brand.best, store: brand.store),
+                    note: (t("supplies.show.also_at", stores: others.join(" · ")) if others.any?), note_class: "text-gray-600" %>
+            <% end %>
+          </ul>
+
+          <div data-buy-view-target="panel" data-view="store" class="flex flex-col gap-3" hidden>
+            <% where.stores.each do |store| %>
+              <div class="overflow-hidden rounded-xl border-2 border-gray-300">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 bg-gray-100 px-3.5 py-2.5">
+                  <span class="font-bold"><%= store.name %></span>
+                  <span class="text-sm text-gray-700"><%= supply_store_facts(store) %></span>
+                </div>
+                <ul class="divide-y divide-gray-100 px-3.5">
+                  <% store.offers.each do |offer| %>
+                    <% cheaper = where.cheaper_elsewhere(offer) %>
+                    <%= render "supplies/buy_offer", supply: supply, where: where, name: supply_offer_name(supply, offer.brand), best: offer.best.equal?(where.cheapest), tag_class: tag_class,
+                          entry: offer.best, sub: supply_offer_bought(offer.best),
+                          note: (t("supplies.show.cheaper_at", store: cheaper.store, price: supply_offer_prices(cheaper.best, where).first) if cheaper), note_class: "text-blue-800" %>
+                  <% end %>
+                </ul>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+      <p class="border-t border-gray-200 py-2 text-sm font-semibold"><%= supply_spending(supply) %></p>
+    </div>
+  <% end %>
+</details>

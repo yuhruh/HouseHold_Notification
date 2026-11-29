@@ -377,6 +377,23 @@ en:
       unchanged_counts: "Counts with no change"
       where_to_buy: "Where to buy"
       cheapest_at: "Cheapest at %{store}: %{prices}"
+      all_bought_at_html: "All bought at <strong>%{store}</strong> · %{times} · last %{date}"
+      buy_view: "Show by"
+      buy_by_brand: "By brand"
+      buy_by_store: "By store"
+      brand_count:
+        one: "1 brand"
+        other: "%{count} brands"
+      store_count:
+        one: "1 store"
+        other: "%{count} stores"
+      brands_at_stores: "%{brands} at %{stores}"
+      buy_summary: "%{counted} · cheapest %{name} at %{store}: %{price}"
+      also_at: "also: %{stores}"
+      cheaper_at: "Cheaper at %{store}: %{price}"
+      more_a: "+%{price} a %{unit}"
+      offer_elsewhere: "%{store} %{price} (%{seen})"
+      store_last: "last %{date}"
       cheapest: "cheapest"
       times:
         one: "1×"

@@ -377,6 +377,23 @@ zh-TW:
       unchanged_counts: "數量沒變的盤點"
       where_to_buy: "去哪買"
       cheapest_at: "%{store} 最便宜：%{prices}"
+      all_bought_at_html: "都在 <strong>%{store}</strong> 買 · %{times} · 最近 %{date}"
+      buy_view: "顯示方式"
+      buy_by_brand: "依品牌"
+      buy_by_store: "依商店"
+      brand_count:
+        one: "1 個品牌"
+        other: "%{count} 個品牌"
+      store_count:
+        one: "1 家商店"
+        other: "%{count} 家商店"
+      brands_at_stores: "%{stores}、%{brands}"
+      buy_summary: "%{counted} · 最便宜：%{store} 的 %{name} %{price}"
+      also_at: "其他：%{stores}"
+      cheaper_at: "%{store} 比較便宜：%{price}"
+      more_a: "每%{unit}貴 %{price}"
+      offer_elsewhere: "%{store} %{price}（%{seen}）"
+      store_last: "最近 %{date}"
       cheapest: "最便宜"
       times:
         one: "1 次"

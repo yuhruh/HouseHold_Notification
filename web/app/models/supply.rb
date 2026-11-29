@@ -91,10 +91,11 @@ class Supply < ApplicationRecord
   # What "cheapest" compares: the price per piece when every purchase and old price says what's in
   # its pack (and the same kind: pieces, rolls…), so a pack of 20 at NT$12 a piece beats a pack of 4
   # at NT$15; otherwise the price per pack, box or bag, as for any other unit
-  def cheaper_first
+  def cheaper_first = compares_by_piece? ? :piece_price.to_proc : :unit_price.to_proc
+
+  def compares_by_piece?
     all = priced
-    by_piece = all.any? && all.all?(&:packed?) && all.map(&:pack_unit).uniq.one?
-    by_piece ? :piece_price.to_proc : :unit_price.to_proc
+    all.any? && all.all?(&:packed?) && all.map(&:pack_unit).uniq.one?
   end
 
   private

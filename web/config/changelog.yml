@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.33.0"
+  date: 2026-11-29
+  en:
+    - "Supplies › Where to buy shows every brand you've bought, not only the cheapest one at each store: a line per brand, cheapest per piece (or per unit) first, with how much more the others cost (\"+NT$0.5 a piece\"). Bought at more than one store, switch between By brand (each at the store that sold it cheapest, the others on an \"also:\" line) and By store (a box per store with every brand bought there, saying when another store sells it cheaper). The switch is remembered on this device."
+  zh-TW:
+    - "日用品 › 「去哪買」會列出你買過的每個品牌，不再只顯示每家商店最便宜的那一個：每個品牌一行，依每個（或每單位）價格從便宜排起，其他品牌會標出貴多少（「每個貴 NT$0.5」）。在不只一家商店買過時，可以切換「依品牌」（每個品牌顯示賣得最便宜的商店，其他商店列在「其他：」）和「依商店」（每家商店一個方塊，列出在那裡買過的每個品牌，別家比較便宜時會提醒）。這個選擇會記在這台裝置上。"
 - version: "1.32.0"
   date: 2026-11-29
   en:

@@ -43,7 +43,7 @@ class SuppliesController < ApplicationController
     @forecast = @supply.forecast
     @history = @supply.history(@forecast)
     @price_history = @supply.price_history
-    @stores = stores(@supply)
+    @where_to_buy = Supplies::WhereToBuy.new(@supply)
   end
 
   def new
@@ -255,15 +255,5 @@ class SuppliesController < ApplicationController
       forecast.enough_data? && last ? forecast.rate * 30 * last.unit_price : 0
     end
     { expiring: all.count { it.last.expiring? }, monthly:, total: all.size }
-  end
-
-  # Where to buy: each store's cheapest price per unit, or per piece when every price says what was
-  # in its pack (Supply#cheaper_first; purchases and old prices), and how often it was used, cheapest first
-  def stores(supply)
-    cheaper = supply.cheaper_first
-    supply.priced.group_by { it.store.presence || "—" }.map do |store, purchases|
-      best = purchases.min_by(&cheaper)
-      { store:, best:, times: purchases.size }
-    end.sort_by { cheaper.(it[:best]) }
   end
 end

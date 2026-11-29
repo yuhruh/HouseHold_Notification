@@ -387,8 +387,7 @@ zh-TW:
       store_count:
         one: "1 家商店"
         other: "%{count} 家商店"
-      brands_at_stores: "%{stores}、%{brands}"
-      buy_summary: "%{counted} · 最便宜：%{store} 的 %{name} %{price}"
+      buy_summary: "%{range} · %{counts}"
       also_at: "其他：%{stores}"
       cheaper_at: "%{store} 比較便宜：%{price}"
       more_a: "每%{unit}貴 %{price}"

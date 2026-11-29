@@ -387,8 +387,7 @@ en:
       store_count:
         one: "1 store"
         other: "%{count} stores"
-      brands_at_stores: "%{brands} at %{stores}"
-      buy_summary: "%{counted} · cheapest %{name} at %{store}: %{price}"
+      buy_summary: "%{range} · %{counts}"
       also_at: "also: %{stores}"
       cheaper_at: "Cheaper at %{store}: %{price}"
       more_a: "+%{price} a %{unit}"

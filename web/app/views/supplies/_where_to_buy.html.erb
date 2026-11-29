@@ -40,7 +40,6 @@
                         aria-pressed="<%= view == "brand" %>" class="btn-press cursor-pointer rounded-xl px-3.5 py-2 text-sm font-bold text-gray-900 <%= view == "brand" ? "bg-blue-200" : "bg-white" %>"><%= t("supplies.show.buy_by_#{view}") %></button>
               <% end %>
             </div>
-            <span class="text-sm text-gray-600"><%= t("supplies.show.brands_at_stores", brands: t("supplies.show.brand_count", count: where.brands.size), stores: t("supplies.show.store_count", count: where.stores.size)) %></span>
           </div>
 
           <ul data-buy-view-target="panel" data-view="brand" class="divide-y divide-gray-200">

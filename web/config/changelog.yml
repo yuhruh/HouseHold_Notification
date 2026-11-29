@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.33.1"
+  date: 2026-11-29
+  en:
+    - "Supplies › Where to buy, folded, is shorter when you've bought several brands: the price range from the cheapest brand to the dearest and how many there are, like \"NT$7.0 – 8.6/piece · 4 brands · 2 stores\", instead of the cheapest one's full name and store."
+  zh-TW:
+    - "日用品 › 「去哪買」收合時，買過好幾個品牌的話會更簡短：顯示最便宜到最貴品牌的價格範圍和數量，例如「每個 NT$7.0 – 8.6 · 4 個品牌 · 2 家商店」，不再列出最便宜那個的完整名稱和商店。"
 - version: "1.33.0"
   date: 2026-11-29
   en:

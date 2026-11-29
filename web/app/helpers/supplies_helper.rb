@@ -521,17 +521,26 @@ module SuppliesHelper
   end
 
 
-  # Where to buy folded: one brand "Cheapest at Costco: NT$289/bottle"; several "4 brands at 2 stores ·
-  # cheapest Lux Shampoo 750ml at PX Mart: NT$199/bottle"
+  # Where to buy folded: one brand "Cheapest at Costco: NT$289/bottle"; several, the price range from
+  # the cheapest brand to the dearest (each at its cheapest) and how many there are:
+  # "NT$7.0 – 8.6/piece · 4 brands · 2 stores"
   def supply_buy_summary(supply, where)
     return t("supplies.show.no_purchases") unless where.any?
-
-    brand = where.brands.first
     return t("supplies.show.cheapest_at", store: where.stores.first.name, prices: supply_unit_prices(where.stores.first.best)) unless where.several_brands?
 
-    brands = t("supplies.show.brand_count", count: where.brands.size)
-    counted = where.several_stores? ? t("supplies.show.brands_at_stores", brands:, stores: t("supplies.show.store_count", count: where.stores.size)) : brands
-    t("supplies.show.buy_summary", counted:, name: supply_offer_name(supply, brand.key), store: brand.store, price: supply_offer_prices(brand.best, where).first)
+    counts = [ t("supplies.show.brand_count", count: where.brands.size), (t("supplies.show.store_count", count: where.stores.size) if where.several_stores?) ]
+    t("supplies.show.buy_summary", range: supply_buy_range(where), counts: counts.compact.join(" · "))
+  end
+
+  # The cheapest brand's price to the dearest's, at the price they're compared at: "NT$7.0 – 8.6/piece",
+  # or one price when they round the same
+  def supply_buy_range(where)
+    low, high = where.brands.first.best, where.brands.last.best
+    currency = low.currency
+    low_text, high_text = supply_price(where.price_of(low), currency), supply_price(where.price_of(high), currency)
+    price = low_text == high_text ? low_text : "#{low_text} – #{high_text.sub(/\A[^\d]+/, "")}"
+    unit = where.per_piece? ? low.pack_unit : low.supply.unit
+    t("supplies.unit_price", price:, unit: t("supplies.units.#{unit}_one"))
   end
 
   # A brand's name on Where to buy: the product, or the item's own name when none was given

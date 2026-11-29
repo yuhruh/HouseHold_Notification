@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.33.3"
+  date: 2026-11-29
+  en:
+    - "Supplies › History: lowering the count under Inventory now reads like using one, \"Used 3 · 9 bottles left\", instead of \"−3 Counted: 9 bottles\". A count that went up still reads \"+3 Counted: 21 bottles\"."
+  zh-TW:
+    - "日用品 › 「紀錄」：在「庫存」把數量調低，現在會和用掉一個一樣顯示成「用掉 3 · 剩 9 瓶」，不再是「−3 數量：9 瓶」。數量調高的仍顯示「+3 數量：21 瓶」。"
 - version: "1.33.2"
   date: 2026-11-29
   en:

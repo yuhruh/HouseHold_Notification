@@ -355,7 +355,7 @@ en:
       inventory: "Inventory"
       open_count: "Update the count"
       counted_line: "Counted: %{left}"
-      used_line: "Used 1"
+      used_line: "Used %{count}"
       left_line: "%{left} left"
       before_purchase_line: "Counted %{left} when buying more"
       last_ones:

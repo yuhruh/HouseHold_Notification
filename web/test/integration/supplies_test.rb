@@ -433,15 +433,16 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "main li", text: /Soon/
   end
 
-  test "History reads a −1 as Used 1 with what's left, and a typed count as Counted" do
-    supply = create_item
-    post household_supply_counts_path(@home, supply), params: { used_one: 1 }, as: :turbo_stream
+  test "History reads a −1 as Used 1 and a lower typed count as Used 2, with what's left and no − badge" do
+    supply = create_item(level: 6)
+    2.times { post household_supply_counts_path(@home, supply), params: { used_one: 1 }, as: :turbo_stream }
     post household_supply_counts_path(@home, supply), params: { supply_count: { level: 2 } }, as: :turbo_stream
-    assert_equal [ true, false ], supply.counts.order(:id).map(&:used_one)
+    assert_equal [ true, true, false ], supply.counts.order(:id).map(&:used_one)
 
     get household_supply_path(@home, supply)
-    assert_select "#history_supply_#{supply.id} ul li", text: /用掉 1 · 剩 3 捲/, count: 1
-    assert_select "#history_supply_#{supply.id} ul li", text: /數量：2 捲/, count: 1
+    assert_select "#history_supply_#{supply.id} ul li", text: /用掉 1 · 剩 4 捲/, count: 1
+    assert_select "#history_supply_#{supply.id} ul li", text: /用掉 2 · 剩 2 捲/, count: 1
+    assert_no_match(/−/, css_select("#history_supply_#{supply.id} ul li").text, "Used 1 and Used 2 say it; no − badge")
   end
 
   test "History: one box per purchase; the used-up brand folds to one line, and the box in use names every −1 even with one brand" do
@@ -466,7 +467,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "#history_supply_#{supply.id} > div > details[open] details summary", /再顯示 1 筆/
 
     assert_select "#history_supply_#{supply.id} > div > details:not([open]) > summary", /Roasta\s+.*用完\s+4 瓶用掉 4/m
-    assert_select "#history_supply_#{supply.id} > div > details:not([open]) ul li:first-child", /−2\s+數量：24 瓶 · 最後 2 瓶/
+    assert_select "#history_supply_#{supply.id} > div > details:not([open]) ul li:first-child", /用掉 2 · 最後 2 瓶/
     assert_select "#history_supply_#{supply.id} > div > details:not([open]) ul li", 3
     assert_select "#history_supply_#{supply.id} > div > div", /數量沒變的盤點.*=\s+數量：26 瓶/m
   end

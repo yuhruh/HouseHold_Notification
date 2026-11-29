@@ -355,7 +355,7 @@ zh-TW:
       inventory: "盤點"
       open_count: "更新數量"
       counted_line: "數量：%{left}"
-      used_line: "用掉 1"
+      used_line: "用掉 %{count}"
       left_line: "剩 %{left}"
       before_purchase_line: "購買時盤點：%{left}"
       last_ones:

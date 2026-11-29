@@ -498,11 +498,16 @@ module SuppliesHelper
   # The badge on a History line: −1, −2, +3
   def supply_change_amount(change) = change.amount.negative? ? "−#{-change.amount}" : "+#{change.amount}"
 
+  # A −1 tap (the line reads "Used 1", so it has no badge)
+  def supply_change_used_one?(change)
+    change.event.is_a?(SupplyCount) && (change.event.used_one || change.event.used_product.present?)
+  end
+
   # A History line under its box: "Used 1 · 20 bottles left" (left of this box), "Counted: 21 bottles"
   # (the whole item, as typed), "Counted 4 when buying more"; the one that took the last of it says so
   def supply_change_line(supply, change)
     event = change.event
-    used_one = event.is_a?(SupplyCount) && (event.used_one || event.used_product.present?)
+    used_one = supply_change_used_one?(change)
     text =
       if event.is_a?(SupplyPurchase)
         t("supplies.show.before_purchase_line", left: supply_count(supply, event.left_before))

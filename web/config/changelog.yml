@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.33.2"
+  date: 2026-11-29
+  en:
+    - "Supplies › History: a line for one used (\"Used 1 · 17 bottles left\") no longer has a −1 badge in front of it, which said the same thing twice. Counts keep theirs (−2, +3)."
+  zh-TW:
+    - "日用品 › 「紀錄」：用掉一個的那一行（「用掉 1 · 剩 17 瓶」）前面不再有重複意思的 −1 標籤。手動更新數量的那幾行仍保留（−2、+3）。"
 - version: "1.33.1"
   date: 2026-11-29
   en:

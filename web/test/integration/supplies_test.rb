@@ -461,7 +461,8 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "#history_supply_#{supply.id} > div > details[open] > summary", /Aroma 500ml\s+使用中/
     assert_select "#history_supply_#{supply.id} > div > details[open] > div", /購買 · \+24 瓶 · NT\$289 · Coupang.*用掉 7 · 剩 17 瓶/m
     assert_select "#history_supply_#{supply.id} > div > details[open] > ul li", 6, "the newest six, then Show more"
-    assert_select "#history_supply_#{supply.id} > div > details[open] > ul li:first-child", /−1\s+用掉 1 · 剩 17 瓶/
+    assert_select "#history_supply_#{supply.id} > div > details[open] > ul li:first-child", /用掉 1 · 剩 17 瓶/
+    assert_no_match(/−1/, css_select("#history_supply_#{supply.id} > div > details[open] > ul li:first-child").text, "Used 1 says it; no −1 badge")
     assert_select "#history_supply_#{supply.id} > div > details[open] details summary", /再顯示 1 筆/
 
     assert_select "#history_supply_#{supply.id} > div > details:not([open]) > summary", /Roasta\s+.*用完\s+4 瓶用掉 4/m

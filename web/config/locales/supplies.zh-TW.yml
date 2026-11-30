@@ -3,6 +3,8 @@ zh-TW:
     formats:
       supply_month: "%Y年%-m月"
       supply_date: "%Y年%m月%d日"
+      # History: the day, one line in its column ("6月21日", not "06月21日")
+      supply_day: "%-m月%-d日"
   activerecord:
     models:
       supply: "日用品"

@@ -3,6 +3,8 @@ en:
     formats:
       supply_month: "%b %Y"
       supply_date: "%b %d, %Y"
+      # History: the day, as the short date
+      supply_day: "%b %d"
   activerecord:
     models:
       supply: "Supply item"

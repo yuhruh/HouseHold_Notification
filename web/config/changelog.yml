@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.34.1"
+  date: 2026-11-30
+  en:
+    - "Supplies › History in Chinese: each date fits on one line (\"11月28日\" no longer breaks before 日), and drops the 0 in front (\"6月21日\", not \"06月21日\"), on the purchase line too."
+  zh-TW:
+    - "日用品 › 「記錄」：每個日期都在同一行顯示（「11月28日」的「日」不會再換到下一行），也不再補 0（「6月21日」，不是「06月21日」），購買那一行也一樣。"
 - version: "1.34.0"
   date: 2026-11-30
   en:

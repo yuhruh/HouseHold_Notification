@@ -1,7 +1,7 @@
 <%# One line under a History box: the day, how many a count added (+3) or a purchase's count took (−2),
     and what it was. A −1 or a typed count that went down has no badge: its line already says "Used 3" %>
 <li class="flex items-center gap-2.5 py-2 text-sm">
-  <span class="w-14 shrink-0 font-semibold"><%= l(change.event.at.to_date, format: :short) %></span>
+  <span class="<%= supply_day_column %> shrink-0 whitespace-nowrap font-semibold"><%= l(change.event.at.to_date, format: :supply_day) %></span>
   <% unless supply_change_used?(change) %>
     <span class="inline-flex h-6 min-w-9 shrink-0 items-center justify-center rounded-lg border-[1.5px] px-1 font-extrabold <%= change.amount.negative? ? "border-slate-500 bg-slate-100 text-slate-800" : "border-gray-300 text-gray-700" %>"><%= supply_change_amount(change) %></span>
   <% end %>

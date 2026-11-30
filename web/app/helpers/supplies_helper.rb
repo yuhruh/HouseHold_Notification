@@ -475,12 +475,16 @@ module SuppliesHelper
     t("supplies.show.group_used_of", used: group.used, total: supply_count(supply, group.total))
   end
 
+  # The day at the start of a History line, in a column wide enough for it on one line: "Nov 28" fits
+  # 3.5rem, "11月28日" needs 4.75rem
+  def supply_day_column = I18n.locale.to_s.start_with?("zh") ? "w-19" : "w-14"
+
   # A History box's name: its brand, or the item's own name when none was given
   def supply_group_name(supply, group) = group.named? ? group.key : supply.name
 
   # A History box's tag: In use (the one to use first), In stock, or Used up Nov 22
   def supply_group_state(group, index)
-    return t("supplies.show.group_finished", date: l(group.finished_at.to_date, format: :short)) if group.finished?
+    return t("supplies.show.group_finished", date: l(group.finished_at.to_date, format: :supply_day)) if group.finished?
     index.zero? ? t("supplies.show.group_in_use") : t("supplies.show.group_in_stock")
   end
 
@@ -488,9 +492,9 @@ module SuppliesHelper
   # or for stock no purchase explains "On hand Nov 1 · no purchase logged"
   def supply_group_source(supply, group)
     purchase = group.purchase
-    return t("supplies.show.no_purchase_source", date: l(group.counted_at.to_date, format: :short)) unless purchase
+    return t("supplies.show.no_purchase_source", date: l(group.counted_at.to_date, format: :supply_day)) unless purchase
 
-    safe_join([ t("supplies.show.bought_on", date: l(purchase.purchased_on, format: :short)), "+#{supply_count(supply, purchase.quantity)}",
+    safe_join([ t("supplies.show.bought_on", date: l(purchase.purchased_on, format: :supply_day)), "+#{supply_count(supply, purchase.quantity)}",
                 supply_cost(purchase), purchase.store.presence,
                 (t("supplies.show.expires", date: l(purchase.expires_on, format: :supply_date)) if purchase.expires_on) ].compact, " · ")
   end

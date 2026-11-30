@@ -503,6 +503,11 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "#history_supply_#{supply.id} ul li", text: /用掉 1 · 剩 4 捲/, count: 1
     assert_select "#history_supply_#{supply.id} ul li", text: /用掉 2 · 剩 2 捲/, count: 1
     assert_no_match(/−/, css_select("#history_supply_#{supply.id} ul li").text, "Used 1 and Used 2 say it; no − badge")
+
+    # In Chinese the day fits its column on one line, with no 0 in front ("6月1日", not "06月01日")
+    today = @home.today
+    assert_select "#history_supply_#{supply.id} ul li span.w-19.whitespace-nowrap:first-child", text: "#{today.month}月#{today.day}日", count: 3
+    assert_select "#history_supply_#{supply.id} > div > details > div", /#{today.month}月#{today.day}日 盤點時已有/
   end
 
   test "History: one box per purchase; the used-up brand folds to one line, and the box in use names every −1 even with one brand" do

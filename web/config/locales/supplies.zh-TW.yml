@@ -318,6 +318,10 @@ zh-TW:
       expiring: "快過期"
       monthly: "每月約"
       filters: "篩選"
+      filters_on:
+        one: "已套用 1 個篩選"
+        other: "已套用 %{count} 個篩選"
+      done: "完成"
       chosen: "已選取，再點一次取消"
       showing: "顯示 %{total} 項中的 %{shown} 項"
       clear_all: "全部清除"

@@ -40,32 +40,60 @@
         </nav>
       <% end %>
       <% if @tab == "all" %>
-        <%# The filters are switches, any number at once; each link keeps the others (and the search) and flips its own %>
-        <% view = ->(categories: @chosen, expiring: @expiring) { household_supplies_path(Current.household, { tab: "all", filter: ("expiring" if expiring), category: categories.map(&:id).presence, q: @query.presence }.compact) } %>
-        <div class="space-y-2.5">
-          <nav aria-label="<%= t(".filters") %>" class="flex flex-wrap items-center gap-2">
-            <span aria-hidden="true" class="text-sm font-semibold text-gray-700"><%= t(".filters") %></span>
-            <% if @summary[:expiring].positive? || @expiring %>
-              <%= supply_filter_chip(t(".expiring"), view.(expiring: !@expiring), chosen: @expiring, count: @summary[:expiring]) %>
-            <% end %>
-            <%# The categories in their colours, each colour's together (supply_category_groups) %>
-            <% supply_category_groups(@categories_in_use).each do |category, group_start| %>
-              <% chosen = @chosen.include?(category) %>
-              <%= supply_filter_chip(category.name, view.(categories: (chosen ? @chosen - [ category ] : @chosen + [ category ]).sort_by { [ it.position, it.id ] }), chosen:, category:, group_start:) %>
-            <% end %>
-          </nav>
+        <%# The filters are switches, any number at once; each link keeps the others (and the search) and flips its own.
+            f: 1 says a link comes from the filters, so this browser remembers what it leaves on, nothing included
+            (SuppliesController#remembered_filters); Supplies opened any other way brings them back %>
+        <% view = ->(categories: @chosen, expiring: @expiring) { household_supplies_path(Current.household, { tab: "all", filter: ("expiring" if expiring), category: categories.map(&:id).presence, q: @query.presence, f: 1 }.compact) } %>
+        <% clear_all = household_supplies_path(Current.household, tab: "all", f: 1) %>
+        <% filters_on = @chosen.size + (@expiring ? 1 : 0) %>
+        <% monthly = "#{t(".monthly")} ~#{money(@summary[:monthly].round, Current.household.default_currency)}" %>
+        <%# Viewers can't edit the categories, but can give them their own colours there %>
+        <% categories_link = ->(extra) { link_to nav_label("edit.png", t(policy(SupplyCategory).write? ? ".edit_categories" : ".category_colors")), household_categories_path(Current.household, anchor: "supplies"), class: "btn-press press-sm inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-white px-3 text-sm font-bold text-gray-900 lg:min-h-9 #{extra}" } %>
+        <div class="space-y-2.5" data-controller="filter-panel">
+          <%# A phone or small window: a Filters button (and how many are on), with the ones on beside it, each with
+              its ✕, so the chips take one line. The button opens them (filter-panel), with Edit categories and Done %>
+          <div class="flex flex-wrap items-center gap-2 lg:hidden">
+            <button type="button" data-filter-panel-target="button" data-action="filter-panel#toggle" aria-expanded="false" aria-controls="supplies_filters"
+                    class="group btn-press press-sm inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-gray-200 px-3.5 font-medium text-gray-900 aria-expanded:bg-blue-100">
+              <%= image_tag "icons/filter.png", alt: "", class: "h-5 w-5 object-contain" %><span><%= t(".filters") %></span>
+              <% if filters_on.positive? %><span class="rounded-full bg-blue-700 px-1.5 text-xs font-bold text-white" aria-label="<%= t(".filters_on", count: filters_on) %>"><%= filters_on %></span><% end %>
+              <svg class="h-4 w-4 transition-transform group-aria-expanded:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <% if @expiring %><%= supply_filter_chip(t(".expiring"), view.(expiring: false), chosen: true, count: @summary[:expiring]) %><% end %>
+            <% @chosen.each do |category| %><%= supply_filter_chip(category.name, view.(categories: @chosen - [ category ]), chosen: true, category:) %><% end %>
+            <% unless @narrowed %><p class="ml-auto text-sm font-semibold text-gray-700"><%= monthly %></p><% end %>
+          </div>
+          <%# The chips: on a phone a card the button opens; from lg always out, on their own lines %>
+          <div id="supplies_filters" data-filter-panel-target="panel" class="max-lg:hidden max-lg:card-raised max-lg:space-y-3 max-lg:rounded-xl max-lg:bg-white max-lg:p-3">
+            <nav aria-label="<%= t(".filters") %>" class="flex flex-wrap items-center gap-2">
+              <span aria-hidden="true" class="text-sm font-semibold text-gray-700 max-lg:hidden"><%= t(".filters") %></span>
+              <% if @summary[:expiring].positive? || @expiring %>
+                <%= supply_filter_chip(t(".expiring"), view.(expiring: !@expiring), chosen: @expiring, count: @summary[:expiring]) %>
+              <% end %>
+              <%# The categories in their colours, each colour's together (supply_category_groups) %>
+              <% supply_category_groups(@categories_in_use).each do |category, group_start| %>
+                <% chosen = @chosen.include?(category) %>
+                <%= supply_filter_chip(category.name, view.(categories: (chosen ? @chosen - [ category ] : @chosen + [ category ]).sort_by { [ it.position, it.id ] }), chosen:, category:, group_start:) %>
+              <% end %>
+            </nav>
+            <div class="flex flex-wrap items-center gap-2 border-t border-gray-200 pt-3 lg:hidden">
+              <%= categories_link.("") %>
+              <%# Clear all is on the "Showing" line right under the card %>
+              <button type="button" data-action="filter-panel#close" class="btn-press press-sm ml-auto inline-flex min-h-11 cursor-pointer items-center rounded-xl bg-white px-4 text-sm font-bold text-gray-900"><%= t(".done") %></button>
+            </div>
+          </div>
           <%# Under the chips: Edit categories (the ledger's own categories are added, renamed and archived in Settings), then
-              what the list adds up to or how much of it is showing, and on a computer the search at the right %>
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <%# Viewers can't edit the categories, but can give them their own colours there %>
-            <%= link_to nav_label("edit.png", t(policy(SupplyCategory).write? ? ".edit_categories" : ".category_colors")), household_categories_path(Current.household, anchor: "supplies"), class: "btn-press press-sm inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-white px-3 text-sm font-bold text-gray-900 lg:min-h-9" %>
+              what the list adds up to or how much of it is showing, and on a computer the search at the right. A phone
+              has Edit categories in the card and the monthly total beside the button, so only "Showing" is left here %>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2 <%= 'max-lg:hidden' unless @narrowed %>">
+            <%= categories_link.("max-lg:hidden") %>
             <% if @narrowed %>
               <p class="flex w-full items-center gap-3 text-sm font-semibold text-gray-700 lg:w-auto">
                 <span><%= t(".showing", shown: @items.size, total: @summary[:total]) %></span>
-                <%= link_to t(".clear_all"), household_supplies_path(Current.household, tab: "all"), class: "inline-flex min-h-9 items-center text-blue-700 hover:underline" %>
+                <%= link_to t(".clear_all"), clear_all, class: "inline-flex min-h-9 items-center text-blue-700 hover:underline" %>
               </p>
             <% else %>
-              <p class="w-full text-sm font-semibold text-gray-700 lg:w-auto"><%= t(".monthly") %> ~<%= money(@summary[:monthly].round, Current.household.default_currency) %></p>
+              <p class="w-full text-sm font-semibold text-gray-700 lg:w-auto"><%= monthly %></p>
             <% end %>
             <%= form_with url: household_supplies_path(Current.household), method: :get, class: "ml-auto hidden lg:block" do |form| %>
               <%= form.hidden_field :tab, value: "all", id: nil %>

@@ -24,9 +24,8 @@ class SuppliesController < ApplicationController
     @today = Current.household.today
     all = supplies.order(:name).map { [ it, it.forecast(today: @today) ] }
     @summary = summary(all)
-    @expiring = params[:filter] == "expiring"
+    chosen, @expiring = remembered_filters
     @categories_in_use = all.map { it.first.category }.uniq.sort_by { [ it.position, it.id ] }
-    chosen = Array.wrap(params[:category]).map { it.to_s.to_i }
     @chosen = @categories_in_use.select { chosen.include?(it.id) }
     @query = params[:q].to_s.strip
     @narrowed = @expiring || @chosen.any? || @query.present?
@@ -214,6 +213,31 @@ class SuppliesController < ApplicationController
       scan[:barcode] = scan[:barcode].to_s.gsub(/\D/, "").presence
       scan[:filled] = Array(scan[:filled]) & %w[name kind unit]
     end
+  end
+
+  # All's filters (the categories and Expiring) are remembered in this browser, for each person and
+  # household, until they're cleared. A link from the filters carries f=1 and saves what it leaves on,
+  # nothing included (Clear all, or the last one tapped off). Supplies opened any other way (the tab bar,
+  # the All tab, the dashboard) with no filter or search of its own brings the saved ones back. A search
+  # isn't kept. Returns the category ids and whether Expiring is on
+  def remembered_filters
+    key = "supplies_filters_#{Current.user.id}_#{Current.household.id}"
+    asked = [ Array.wrap(params[:category]).map { it.to_s.to_i }, params[:filter] == "expiring" ]
+    if params[:f].present?
+      if asked.first.empty? && !asked.last
+        cookies.delete(key)
+      else
+        cookies.permanent[key] = { c: asked.first, e: asked.last }.to_json
+      end
+      return asked
+    end
+    opened = params[:category].blank? && params[:filter].blank? && params[:q].blank? && params[:archived].blank? && params[:tab].in?([ nil, "all" ])
+    return asked unless opened && cookies[key]
+
+    saved = JSON.parse(cookies[key])
+    [ Array.wrap(saved["c"]).map(&:to_i), saved["e"] == true ]
+  rescue JSON::ParserError
+    asked
   end
 
   def shown?(supply, forecast)

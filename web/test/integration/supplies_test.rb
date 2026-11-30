@@ -364,7 +364,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "nav[aria-label=篩選] a.rounded-full", 3
     assert_select "nav[aria-label=篩選] a[aria-current]", 0
     assert_select "nav[aria-label=篩選] a", text: /準備補貨|全部|快過期/, count: 0
-    assert_select "a[href=?]", household_supplies_path(@home, tab: "all", category: [ cleaning ]), text: /清潔/
+    assert_select "a[href=?]", household_supplies_path(@home, tab: "all", category: [ cleaning ], f: 1), text: /清潔/
     # Edit categories is a button under the chips, not one of the filters
     assert_select "nav[aria-label=篩選] a[href=?]", household_categories_path(@home, anchor: "supplies"), count: 0
     assert_select "nav[aria-label=篩選] + div a.btn-press[href=?]", household_categories_path(@home, anchor: "supplies"), text: "編輯類別"
@@ -378,10 +378,10 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "nav[aria-label=篩選] a[aria-current=true]", 2
     assert_select "p", text: /顯示 3 項中的 2 項/
     assert_select "p", text: /每月約/, count: 0
-    assert_select "a[href=?]", all, text: "全部清除"
+    assert_select "a[href=?]", household_supplies_path(@home, tab: "all", f: 1), text: "全部清除"
     # a chosen chip leads to the list without it; another one is added to the chosen ones
-    assert_select "a[aria-current=true][href=?]", household_supplies_path(@home, tab: "all", category: [ toiletries ]), text: /清潔/
-    assert_select "a[href=?]", household_supplies_path(@home, tab: "all", category: [ toiletries, cleaning, food ])
+    assert_select "a[aria-current=true][href=?]", household_supplies_path(@home, tab: "all", category: [ toiletries ], f: 1), text: /清潔/
+    assert_select "a[href=?]", household_supplies_path(@home, tab: "all", category: [ toiletries, cleaning, food ], f: 1)
     # the search keeps the chosen filters
     assert_select "form input[type=hidden][name='category[]']", 2
 
@@ -424,7 +424,66 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "main li", 1
     assert_select "main li", text: /Milk/
     assert_select "p", text: /顯示 3 項中的 1 項/
-    assert_select "a[aria-current=true][href=?]", household_supplies_path(@home, tab: "all", category: [ category("toiletries").id, category("food_drink").id ]), text: /快過期/
+    assert_select "a[aria-current=true][href=?]", household_supplies_path(@home, tab: "all", category: [ category("toiletries").id, category("food_drink").id ], f: 1), text: /快過期/
+  end
+
+  test "All's filters stay on in this browser until they're cleared, for each person" do
+    create_item(name: "Paper", kind: "toiletries")
+    create_item(name: "Soap", kind: "cleaning")
+    create_item(name: "Rice", kind: "food_drink")
+    toiletries, cleaning = %w[toiletries cleaning].map { category(it).id }
+
+    # Chosen from the filters (f=1): Supplies from the tab bar and the All tab bring them back
+    get household_supplies_path(@home, tab: "all", category: [ toiletries, cleaning ], f: 1)
+    assert_select "main li", 2
+    [ household_supplies_path(@home), household_supplies_path(@home, tab: "all") ].each do |path|
+      get path
+      assert_select "main li", 2
+      assert_select "nav[aria-label=篩選] a[aria-current=true]", 2
+      assert_select "p", text: /顯示 3 項中的 2 項/
+    end
+    # A phone's Filters button says how many are on, and those chips sit beside it with their ✕
+    assert_select "button[aria-controls=supplies_filters][aria-expanded=false] span[aria-label=?]", "已套用 2 個篩選", text: "2"
+    assert_select "button[aria-controls=supplies_filters] ~ a[aria-current=true]", 2
+    assert_select "#supplies_filters button", text: "完成"
+    # To Buy isn't narrowed by them, and a search is its own
+    get household_supplies_path(@home, tab: "to_buy")
+    assert_select "nav a[aria-current=page]", /該補貨/
+    get household_supplies_path(@home, tab: "all", q: "Rice")
+    assert_select "main li", 1
+    assert_select "main li", text: /Rice/
+    # A link without f (an old address) shows what it asks for but doesn't change what's remembered
+    get household_supplies_path(@home, tab: "all", category: [ cleaning ])
+    assert_select "main li", 1
+    get household_supplies_path(@home)
+    assert_select "main li", 2
+
+    # Someone else signing in on this browser has their own
+    sign_in_as users(:google_only)
+    get household_supplies_path(@home)
+    assert_select "main li", 3
+    sign_in_as users(:alex)
+
+    # Tapping one off keeps the other; Clear all forgets them
+    get household_supplies_path(@home, tab: "all", category: [ cleaning ], f: 1)
+    get household_supplies_path(@home)
+    assert_select "main li", 1
+    assert_select "main li", text: /Soap/
+    get household_supplies_path(@home, tab: "all", f: 1)
+    assert_select "main li", 3
+    get household_supplies_path(@home)
+    assert_select "main li", 3
+    assert_select "nav[aria-label=篩選] a[aria-current]", 0
+    assert_select "button[aria-controls=supplies_filters] span[aria-label]", 0
+    assert_select "p", text: /每月約/
+
+    # Expiring is remembered too
+    milk = create_item(name: "Milk", kind: "food_drink", level: 30, guess_days_per_unit: 30)
+    milk.purchases.create!(household: @home, purchased_on: @home.today, quantity: 30, total_price: 300, left_before: 0, expires_on: @home.today + 5)
+    get household_supplies_path(@home, tab: "all", filter: "expiring", f: 1)
+    get household_supplies_path(@home)
+    assert_select "main li", 1
+    assert_select "main li", text: /Milk/
   end
 
   test "the old Buy soon filter opens To Buy, where those items are" do

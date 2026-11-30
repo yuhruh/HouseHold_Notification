@@ -318,6 +318,10 @@ en:
       expiring: "Expiring"
       monthly: "About a month"
       filters: "Filter"
+      filters_on:
+        one: "1 filter on"
+        other: "%{count} filters on"
+      done: "Done"
       chosen: "chosen, select to clear"
       showing: "Showing %{shown} of %{total}"
       clear_all: "Clear all"

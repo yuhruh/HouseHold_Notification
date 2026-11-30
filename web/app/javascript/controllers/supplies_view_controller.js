@@ -19,6 +19,8 @@ export default class extends Controller {
         if (view && view.split("?")[0] === list && this.hasLinkTarget) this.linkTarget.href = view
       } else {
         sessionStorage.removeItem("suppliesView")
+        // Leaving Supplies also closes the Filters card on a phone (filter_panel_controller)
+        sessionStorage.removeItem("suppliesFiltersOpen")
       }
     } catch {
       // No storage (private mode, blocked site data): the link keeps leading to Supplies as it opens

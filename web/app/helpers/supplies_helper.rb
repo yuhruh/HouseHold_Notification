@@ -226,14 +226,14 @@ module SuppliesHelper
     safe_join(people.map { supply_star_tag(it, name:) }, " ")
   end
 
-  # The item page, under the Favorite button: "Also starred by ★ Sam" ("Starred by" when your own star isn't on it)
+  # The item page, under the name: "Also starred by ★ Sam" ("Starred by" when your own star isn't on it)
   def supply_starred_by(supply)
     tags = supply_star_tags(supply, name: true)
     return if tags.blank?
 
     mine = supply_can_star?(supply) && supply_starrers.starred_by?(supply, Current.user)
     tag.p(safe_join([ tag.span(t(mine ? "supplies.favorite.also_by" : "supplies.favorite.starred_by")), tags ], " "),
-          class: "flex flex-wrap items-center justify-end gap-1.5 text-sm text-gray-700")
+          class: "flex flex-wrap items-center gap-1.5 text-sm text-gray-700")
   end
 
   # A "Starred by" chip on Favorites, one at a time: Everyone, or a person with a star in their colour

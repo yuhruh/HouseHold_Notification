@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.33.4"
+  date: 2026-11-30
+  en:
+    - "Supplies › on a phone, an item's star and Edit are now two small square buttons at the end of the \"‹ Back to Supplies\" line, so the item's name gets the whole width instead of being squeezed into a narrow column. \"Also starred by\" now sits under the name."
+  zh-TW:
+    - "日用品 › 在手機上，品項的星星和編輯按鈕改成「‹ 回到日用品」那一行最右邊的兩個小方形按鈕，品項名稱可以用整行寬度，不再被擠成窄窄一欄。「也加了星」現在顯示在名稱下面。"
 - version: "1.33.3"
   date: 2026-11-29
   en:

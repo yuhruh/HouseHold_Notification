@@ -192,12 +192,13 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "li#row_supply_#{coffee.id} form[action=?] button[aria-label=?]", household_supply_favorite_path(@home, coffee), "我的最愛：Coffee"
     get household_supply_path(@home, coffee)
     assert_select "#favorite_supply_#{coffee.id} button[aria-pressed=false]", text: /我的最愛/
+    assert_select "#favorite_icon_supply_#{coffee.id} button[aria-pressed=false][aria-label=?]", "我的最愛：Coffee"
 
     post household_supply_favorite_path(@home, coffee), as: :turbo_stream
     assert_response :success
     assert_equal [ alex ], coffee.favorites.map(&:user)
     assert_empty soap.favorites
-    %W[row_supply_#{coffee.id} card_supply_#{coffee.id} favorite_supply_#{coffee.id} starred_by_supply_#{coffee.id}
+    %W[row_supply_#{coffee.id} card_supply_#{coffee.id} favorite_supply_#{coffee.id} favorite_icon_supply_#{coffee.id} starred_by_supply_#{coffee.id}
        supplies_favorites_count supplies_starred_count_all supplies_starred_count_#{alex.id}].each do |target|
       assert_match "target=\"#{target}\"", response.body
     end

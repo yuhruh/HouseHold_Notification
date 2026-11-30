@@ -1,20 +1,33 @@
 <% content_for :title, @supply.name %>
+<% edit = policy(@supply).edit? %>
+<%# On a phone your star and Edit are square icon buttons at the end of the ‹ Back to Supplies line, so
+    the name gets the full width; from sm up they are beside the name, with their words %>
+<% content_for :back_actions do %>
+  <div class="flex shrink-0 items-center gap-2.5 sm:hidden">
+    <div id="<%= dom_id(@supply, :favorite_icon) %>"><%= render "supplies/favorite", supply: @supply, tags: false %></div>
+    <% if edit %>
+      <%= link_to edit_household_supply_path(Current.household, @supply), data: modal_link_data, title: t("supplies.actions.edit"), "aria-label": t("supplies.actions.edit"),
+            class: "btn-press press-sm flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white" do %>
+        <%= image_tag "icons/edit.png", alt: "", class: "h-5 w-5 object-contain" %>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>
 <div class="mx-auto w-full max-w-3xl space-y-5 py-4">
   <div class="flex items-start justify-between gap-3">
     <div class="min-w-0">
-      <h1 class="text-3xl font-bold"><%= @supply.name %></h1>
+      <h1 class="text-2xl font-bold sm:text-3xl"><%= @supply.name %></h1>
       <p class="text-sm text-gray-600"><%= t("supplies.show.subtitle", unit: t("supplies.units.#{@supply.unit}_one"), kind: @supply.category.name) %><% if @supply.archived_at %> · <%= t("supplies.show.archived") %><% end %></p>
+      <%# Whose other stars the item has %>
+      <div id="<%= dom_id(@supply, :starred_by) %>" class="mt-2 empty:hidden"><%= supply_starred_by(@supply) %></div>
     </div>
-    <%# Your own star (Favorite) and Edit; under them, whose other stars the item has %>
-    <div class="flex shrink-0 flex-col items-end gap-2">
-      <div class="flex flex-wrap items-center justify-end gap-2.5">
-        <div id="<%= dom_id(@supply, :favorite) %>"><%= render "supplies/favorite", supply: @supply, full: true %></div>
-        <% if policy(@supply).edit? %>
-          <%= link_to nav_label("edit.png", t("supplies.actions.edit")), edit_household_supply_path(Current.household, @supply), data: modal_link_data,
-                class: "btn-press inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 font-medium text-gray-900" %>
-        <% end %>
-      </div>
-      <div id="<%= dom_id(@supply, :starred_by) %>"><%= supply_starred_by(@supply) %></div>
+    <%# Your own star (Favorite) and Edit, with their words %>
+    <div class="hidden shrink-0 flex-wrap items-center justify-end gap-2.5 sm:flex">
+      <div id="<%= dom_id(@supply, :favorite) %>"><%= render "supplies/favorite", supply: @supply, full: true %></div>
+      <% if edit %>
+        <%= link_to nav_label("edit.png", t("supplies.actions.edit")), edit_household_supply_path(Current.household, @supply), data: modal_link_data,
+              class: "btn-press inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 font-medium text-gray-900" %>
+      <% end %>
     </div>
   </div>
   <%= render "shared/flash" %>

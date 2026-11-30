@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.34.3"
+  date: 2026-11-30
+  en:
+    - "Supplies › All on a phone fits about twice as many items: each card is shorter, with the category right after the name, the count, bar and Total on one line, and \"Runs out\" and \"Moves to To Buy\" on one line. Everything that was on the card is still there."
+  zh-TW:
+    - "手機上的日用品 › 「全部」一頁能看到的品項約多一倍：每張卡片變矮了，分類緊接在名稱後面，數量、進度條和總數在同一行，「約幾號用完」和「移到該補貨」也合成一行。卡片上原有的內容都還在。"
 - version: "1.34.2"
   date: 2026-11-30
   en:

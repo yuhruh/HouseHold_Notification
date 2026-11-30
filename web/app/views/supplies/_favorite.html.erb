@@ -2,7 +2,8 @@
     button is yours (filled when you starred it; tap to switch, in place) and a small tag with an initial
     beside it is someone else's. A viewer has no button and sees everyone's tags. `full` (the item page,
     beside Edit) is the button alone with the word, the others are named under it (supply_starred_by);
-    `tags: false` (an All row) leaves the tags to the row, which puts them after the category %>
+    `tags: false` (an All row) leaves the tags to the row, which puts them after the category; `compact` (an All row)
+    keeps the 36px button of a computer on a phone too %>
 <% full = local_assigns[:full] %>
 <% tags = supply_star_tags(supply) unless full || local_assigns[:tags] == false %>
 <% if supply_can_star?(supply) %>
@@ -12,7 +13,7 @@
     <%= button_to household_supply_favorite_path(Current.household, supply), method: (on ? :delete : :post),
           form: { data: { turbo_stream: true }, class: "shrink-0" }, title: t(on ? "supplies.favorite.remove" : "supplies.favorite.add"),
           "aria-label": t("supplies.favorite.label", item: supply.name), "aria-pressed": on.to_s,
-          class: "btn-press cursor-pointer rounded-xl #{on ? "#{tone[:fill]} #{tone[:ink]}" : 'bg-white text-gray-900'} #{full ? "inline-flex items-center gap-1.5 px-3.5 py-2 #{on ? 'font-bold' : 'font-medium'}" : 'press-sm flex h-11 w-11 items-center justify-center lg:h-9 lg:w-9'}" do %>
+          class: "btn-press cursor-pointer rounded-xl #{on ? "#{tone[:fill]} #{tone[:ink]}" : 'bg-white text-gray-900'} #{full ? "inline-flex items-center gap-1.5 px-3.5 py-2 #{on ? 'font-bold' : 'font-medium'}" : local_assigns[:compact] ? 'press-sm flex h-9 w-9 items-center justify-center' : 'press-sm flex h-11 w-11 items-center justify-center lg:h-9 lg:w-9'}" do %>
       <%= supply_star_icon("h-5 w-5", filled: on, tone: (tone[:icon] if on)) %><% if full %><span><%= t("supplies.favorite.button") %></span><% end %>
     <% end %>
   <% end %>

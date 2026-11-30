@@ -157,7 +157,7 @@
       <% else %>
         <%# Not clipped: a row's "Which one did you use?" menu hangs below it; the last row rounds its own corners %>
         <div class="lg:card-raised lg:rounded-b-2xl lg:border-t-0! lg:bg-white">
-          <ul class="space-y-3 lg:space-y-0">
+          <ul class="space-y-2.5 lg:space-y-0">
             <% @items.each do |supply, forecast| %>
               <%= render "supplies/row", supply:, forecast: %>
             <% end %>

@@ -502,27 +502,40 @@ module SuppliesHelper
   # The badge on a History line: −1, −2, +3
   def supply_change_amount(change) = change.amount.negative? ? "−#{-change.amount}" : "+#{change.amount}"
 
-  # A −1 tap, or a typed count that went down: the line reads "Used 3", so it has no badge
-  def supply_change_used?(change) = change.event.is_a?(SupplyCount) && change.amount.negative?
-
-  # A History line under its box: "Used 1 · 20 bottles left" (a −1, or a typed count that went down;
-  # left of this box), "Counted: 21 bottles" (a count that went up: the whole item, as typed),
-  # "Counted 4 when buying more"; the one that took the last of it says so
-  def supply_change_line(supply, change)
+  # What a History line under its box says happened, from a count (a purchase's own line, "Counted 4
+  # when buying more", is :before_purchase):
+  # :used      a −1 tap, or a typed count that went down
+  # :restocked a count that went up the day this box was bought or logged: the stock just bought
+  # :on_hand   the count a box with no purchase started from
+  # :found     any other count that went up (two more turned up in the cupboard)
+  def supply_change_kind(group, change)
     event = change.event
-    used = supply_change_used?(change)
+    return :before_purchase if event.is_a?(SupplyPurchase)
+    return :used if change.amount.negative?
+
+    if (purchase = group.purchase)
+      day = event.at.to_date
+      day.in?([ purchase.purchased_on, purchase.at.to_date ]) ? :restocked : :found
+    else
+      group.changes.last.equal?(change) ? :on_hand : :found
+    end
+  end
+
+  # A History line under its box, what happened then what this box had left: "Used 1 · 20 bottles
+  # left", "Restocked 6 · 7 packs left", "Found 2 · 9 packs left", "On hand: 5 rolls"; "Counted 4
+  # when buying more" for a purchase's count, with its badge; the one that took the last of it says so
+  def supply_change_line(supply, group, change)
+    kind = supply_change_kind(group, change)
     text =
-      if event.is_a?(SupplyPurchase)
-        t("supplies.show.before_purchase_line", left: supply_count(supply, event.left_before))
-      elsif used
-        t("supplies.show.used_line", count: -change.amount)
-      else
-        t("supplies.show.counted_line", left: supply_count(supply, event.level))
+      case kind
+      when :before_purchase then t("supplies.show.before_purchase_line", left: supply_count(supply, change.event.left_before))
+      when :on_hand then t("supplies.show.on_hand_line", left: supply_count(supply, change.left))
+      else t("supplies.show.#{kind}_line", count: change.amount.abs)
       end
     tail =
       if change.amount.negative? && change.left.zero?
         t("supplies.show.last_ones", count: -change.amount, left: supply_count(supply, -change.amount))
-      elsif used
+      elsif kind.in?(%i[used restocked found])
         t("supplies.show.left_line", left: supply_count(supply, change.left))
       end
     [ text, tail ].compact.join(" · ")

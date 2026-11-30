@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.34.2"
+  date: 2026-11-30
+  en:
+    - "Supplies › History says what a count that went up was, like the Used lines around it: \"Restocked 6 · 7 packs left\" on the day that box was bought, instead of a +6 badge and \"Counted: 13 packs\". A count that went up later reads \"Found 2\", and a box with no purchase starts with \"On hand: 5 rolls\"."
+  zh-TW:
+    - "日用品 › 「記錄」會說明數量增加是怎麼回事，和旁邊「用掉」那幾行一樣：那一批購買當天的盤點寫成「補貨 6 · 剩 7 包」，不再是 +6 標籤加上「數量：13 包」。之後才增加的寫成「多了 2」，沒有購買記錄的一批則從「原有 5 捲」開始。"
 - version: "1.34.1"
   date: 2026-11-30
   en:

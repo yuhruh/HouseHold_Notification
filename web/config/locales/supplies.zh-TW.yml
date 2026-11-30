@@ -362,6 +362,9 @@ zh-TW:
       open_count: "更新數量"
       counted_line: "數量：%{left}"
       used_line: "用掉 %{count}"
+      restocked_line: "補貨 %{count}"
+      found_line: "多了 %{count}"
+      on_hand_line: "原有 %{left}"
       left_line: "剩 %{left}"
       before_purchase_line: "購買時盤點：%{left}"
       last_ones:

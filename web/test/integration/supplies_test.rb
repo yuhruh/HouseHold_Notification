@@ -510,6 +510,27 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "#history_supply_#{supply.id} > div > details > div", /#{today.month}月#{today.day}日 盤點時已有/
   end
 
+  test "History says what a count that went up was: Restocked the day the box was bought, Found later, On hand for a box with no purchase" do
+    travel_to ActiveSupport::TimeZone[@home.time_zone].now.noon
+    supply = create_item(name: "Wipes", unit: "pack", level: 0)
+    travel(-3.days) do
+      Supplies::LogPurchase.call(supply, { total_price: 265, purchased_on: @home.today, quantity: 6, left_before: 0 }, user: users(:alex))
+      Supplies::RecordCount.call(supply, 12, user: nil)
+    end
+    travel(-1.day) { Supplies::RecordCount.call(supply, 14, user: nil) }
+
+    get household_supply_path(@home, supply)
+    lines = css_select("#history_supply_#{supply.id} ul li").map { it.text.squish }
+    assert_equal [ "多了 2 · 剩 14 包", "補貨 6 · 剩 12 包" ], lines.map { it.sub(/\A\S+ /, "") }
+    assert_no_match(/\+/, lines.join, "the words say it; no +6 badge")
+
+    started = create_item(name: "Soap", unit: "bottle", level: 3)
+    Supplies::RecordCount.used_one(started, user: nil)
+    get household_supply_path(@home, started)
+    assert_select "#history_supply_#{started.id} ul li", text: /原有 2 瓶/
+    assert_select "#history_supply_#{started.id} ul li", text: /\+/, count: 0
+  end
+
   test "History: one box per purchase; the used-up brand folds to one line, and the box in use names every −1 even with one brand" do
     travel_to ActiveSupport::TimeZone[@home.time_zone].now.noon
     supply = create_item(name: "Coffee", unit: "bottle", level: 0)

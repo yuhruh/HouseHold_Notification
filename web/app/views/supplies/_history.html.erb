@@ -43,13 +43,13 @@
           </div>
           <% if group.changes.any? %>
             <ul class="divide-y divide-gray-100 bg-white px-3.5">
-              <% group.changes.first(6).each do |change| %><%= render "supplies/history_change", supply: supply, change: change %><% end %>
+              <% group.changes.first(6).each do |change| %><%= render "supplies/history_change", supply: supply, group: group, change: change %><% end %>
             </ul>
             <% if group.changes.size > 6 %>
               <details class="bg-white">
                 <summary class="flex min-h-10 cursor-pointer list-none items-center justify-center border-t border-gray-100 text-sm font-semibold text-blue-700 [&::-webkit-details-marker]:hidden"><%= t("supplies.show.show_more", count: group.changes.size - 6) %> ▾</summary>
                 <ul class="divide-y divide-gray-100 border-t border-gray-100 px-3.5">
-                  <% group.changes.drop(6).each do |change| %><%= render "supplies/history_change", supply: supply, change: change %><% end %>
+                  <% group.changes.drop(6).each do |change| %><%= render "supplies/history_change", supply: supply, group: group, change: change %><% end %>
                 </ul>
               </details>
             <% end %>

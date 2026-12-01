@@ -510,6 +510,27 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "#history_supply_#{supply.id} > div > details > div", /#{today.month}月#{today.day}日 盤點時已有/
   end
 
+  test "History folded: what's left in the box in use beside the title, the brand below; no count when none is in use" do
+    supply = create_item
+    get household_supply_path(@home, supply)
+    assert_select "details#history_supply_#{supply.id} > summary", /記錄\s+▾\s+還沒有記錄/
+    assert_select "details#history_supply_#{supply.id} > summary", text: /剩/, count: 0
+
+    post household_supply_counts_path(@home, supply), params: { supply_count: { level: 6 } }, as: :turbo_stream
+    post household_supply_counts_path(@home, supply), params: { used_one: 1 }, as: :turbo_stream
+    get household_supply_path(@home, supply)
+    assert_select "details#history_supply_#{supply.id} > summary", /記錄\s+剩 5 捲\s+▾\s+使用中：Toilet paper/
+
+    users(:alex).update!(locale: "en")
+    get household_supply_path(@home, supply)
+    assert_select "details#history_supply_#{supply.id} > summary", /History\s+5 rolls left\s+▾\s+Using Toilet paper/
+
+    post household_supply_counts_path(@home, supply), params: { supply_count: { level: 0 } }, as: :turbo_stream
+    get household_supply_path(@home, supply)
+    assert_select "details#history_supply_#{supply.id} > summary", /History\s+▾\s+Toilet paper · 6 of 6 rolls used/
+    assert_select "details#history_supply_#{supply.id} > summary", text: /left/, count: 0
+  end
+
   test "History says what a count that went up was: Restocked the day the box was bought, Found later, On hand for a box with no purchase" do
     travel_to ActiveSupport::TimeZone[@home.time_zone].now.noon
     supply = create_item(name: "Wipes", unit: "pack", level: 0)
@@ -543,9 +564,10 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     7.times { |i| travel(-6.days + i.minutes) { Supplies::RecordCount.used_one(supply, user: nil) } }
 
     get household_supply_path(@home, supply)
-    assert_select "details#history_supply_#{supply.id} > summary", /使用中：Aroma 500ml ▾/
+    assert_select "details#history_supply_#{supply.id} > summary", /記錄\s+剩 17 瓶\s+▾\s+使用中：Aroma 500ml/
+    assert_select "details#history_supply_#{supply.id} > summary span[class~='group-open/hist:hidden']", 2, "the count and the brand line hide when open"
     assert_select "details#history_supply_#{supply.id} > summary", text: /24 瓶用掉/, count: 0
-    assert_select "details#history_supply_#{supply.id} > summary > span.shrink-0.whitespace-nowrap", "記錄"
+    assert_select "details#history_supply_#{supply.id} > summary > span > span.shrink-0.whitespace-nowrap", "記錄"
     assert_select "#history_supply_#{supply.id} > div > details[open]", 1
     assert_select "#history_supply_#{supply.id} > div > details[open] > summary", /Aroma 500ml\s+使用中/
     assert_select "#history_supply_#{supply.id} > div > details[open] > div", /購買 · \+24 瓶 · NT\$289 · Coupang.*用掉 7 · 剩 17 瓶/m

@@ -1,12 +1,21 @@
 <%# History, one box per purchase (Supplies::Brands#history): where it came from, a bar of how much is
     gone, and every −1 and count that took from it, newest first (six, then "Show N more"). Boxes still
     in stock are open, the one to use first on top, in the category's colour; used-up ones fold to one
-    grey line. Counts that changed nothing are listed last. Folded, the summary names the box in use.
+    grey line. Counts that changed nothing are listed last. Folded, the summary is two lines: History
+    with what's left in the box in use pinned at the right, then that box's brand (or, with none in
+    use, the last box or count); open, both step aside so nothing shows twice.
     An expiry date is written with its year ("expires Sep 14, 2029"): it is often years away %>
-<details id="<%= dom_id(supply, :history) %>" class="card-raised rounded-2xl bg-white">
-  <summary class="flex cursor-pointer list-none items-center justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden">
-    <span class="shrink-0 whitespace-nowrap font-bold"><%= t("supplies.show.history") %></span>
-    <span class="min-w-0 truncate text-sm text-gray-600"><%= supply_history_summary(supply, history) %> ▾</span>
+<details id="<%= dom_id(supply, :history) %>" class="group/hist card-raised rounded-2xl bg-white">
+  <% left = supply_history_left(supply, history) %>
+  <summary class="flex cursor-pointer list-none flex-col gap-1 p-4 [&::-webkit-details-marker]:hidden">
+    <span class="flex items-center justify-between gap-3">
+      <span class="shrink-0 whitespace-nowrap font-bold"><%= t("supplies.show.history") %></span>
+      <span class="flex shrink-0 items-center gap-1.5 text-sm">
+        <% if left %><span class="whitespace-nowrap font-bold group-open/hist:hidden"><%= left %></span><% end %>
+        <span class="text-gray-600">▾</span>
+      </span>
+    </span>
+    <span class="min-w-0 truncate text-sm text-gray-600 group-open/hist:hidden"><%= supply_history_summary(supply, history) %></span>
   </summary>
   <% if history.groups.any? || history.unchanged.any? %>
     <div class="flex flex-col gap-3 border-t border-gray-200 p-4">

@@ -472,6 +472,13 @@ module SuppliesHelper
     end
   end
 
+  # History folded, at the right of the title: what's left in the box in use, "20 bottles left"; nil
+  # when no box is in use (all used up, or no purchase yet)
+  def supply_history_left(supply, history)
+    group = history.groups.first
+    t("supplies.show.left_line", left: supply_count(supply, group.left)) if group && !group.finished?
+  end
+
   # "4 of 24 bottles used", or before any is used "2 bottles, none used yet"
   def supply_group_used_of(supply, group)
     return t("supplies.show.group_none_used", total: supply_count(supply, group.total)) if group.used.zero?

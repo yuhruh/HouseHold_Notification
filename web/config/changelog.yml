@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.34.5"
+  date: 2026-12-01
+  en:
+    - "A supply's History card, folded, shows how many are left in the box in use (\"20 bottles left\"), with the brand on the line below. Open it and those lines step aside for the boxes."
+  zh-TW:
+    - "日用品的「記錄」卡片收合時會顯示使用中那一批還剩幾個（「剩 20 瓶」），品牌在下一行；展開後這兩行會隱藏，直接顯示各批記錄。"
 - version: "1.34.4"
   date: 2026-12-01
   en:

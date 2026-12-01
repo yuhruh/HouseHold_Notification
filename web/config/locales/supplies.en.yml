@@ -370,7 +370,7 @@ en:
       last_ones:
         one: "the last one"
         other: "the last %{left}"
-      summary_using: "Using %{name} · %{used_of}"
+      summary_using: "Using %{name}"
       summary_finished: "%{name} · %{used_of}"
       group_in_use: "In use"
       group_in_stock: "In stock"

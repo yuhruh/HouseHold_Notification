@@ -25,6 +25,8 @@ class GasAccountTest < ActionDispatch::IntegrationTest
     sign_in_as users(:alex)
     get household_gas_account_path(@home)
     assert_response :success
+    assert_select "h1", /瓦斯費（欣桃）/
+    assert_select "nav a[href=?]", household_gas_account_path(@home), text: /瓦斯費（欣桃）/
     assert_select "select[name='gas_account[category_id]'] option[selected]", "瓦斯費"
     assert_select "nav[aria-label=?] a[aria-current=page][href=?]", "帳本設定項目", household_gas_account_path(@home)
 

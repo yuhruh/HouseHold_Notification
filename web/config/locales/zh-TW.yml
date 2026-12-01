@@ -852,6 +852,8 @@ zh-TW:
       synced: "由欣桃天然氣同步"
       auto_sync_taipower: "台電 Email"
       synced_taipower: "由台電 Email 補上資料"
+      auto_sync_water: "台水 Email"
+      synced_water: "由台水 Email 同步"
       past_records: "過去的記錄（%{count}）"
       past_hint: "同類別、同明細的較早記錄，由新到舊。"
       past_see_all: "在記錄頁看全部 ›"

@@ -456,12 +456,15 @@ module SuppliesHelper
     amount == amount.round ? amount.to_i : amount
   end
 
-  # History folded: the box in use, "Using Pantene Shampoo 700ml · 4 of 24 bottles used"; with
-  # none left, the one used up last; with no box, the latest count
+  # History folded: the box in use by its brand alone, "Using Pantene Shampoo" (a name written
+  # "brand, size" is cut at the first ", ", so it fits on a phone); with none left, the one used up
+  # last, "Pantene Shampoo, 700ml · 24 of 24 bottles used"; with no box, the latest count
   def supply_history_summary(supply, history)
     group = history.groups.first
-    if group
-      t(group.finished? ? "supplies.show.summary_finished" : "supplies.show.summary_using", name: supply_group_name(supply, group), used_of: supply_group_used_of(supply, group))
+    if group&.finished?
+      t("supplies.show.summary_finished", name: supply_group_name(supply, group), used_of: supply_group_used_of(supply, group))
+    elsif group
+      t("supplies.show.summary_using", name: supply_group_name(supply, group).split(", ", 2).first)
     elsif (count = history.unchanged.first)
       t("supplies.show.counted_line", left: supply_count(supply, count.level))
     else

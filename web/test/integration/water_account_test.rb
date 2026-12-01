@@ -112,4 +112,20 @@ class WaterAccountTest < ActionDispatch::IntegrationTest
     assert_equal household_water_account_path(@home), note.url
     assert_match(/台水/, note.title)
   end
+
+  test "a bill the 台水 email sync added says 台水, not 欣桃, on its page, in Activity and on To Pay" do
+    sign_in_as users(:alex)
+    bill = @home.records.create!(record_type: "expense", category: @water, details: "水費", period: Period.parse(2026, "9月-10月"),
+      amount_required: 550, due_on: @home.today + 3, external_ref: "twwater:12345678901:2026-10")
+    RecordEvent.log!(bill, :water_synced, user: nil)
+
+    get household_record_path(@home, bill)
+    assert_select "p", "由台水 Email 同步"
+    assert_select "p", text: "由欣桃天然氣同步", count: 0
+    assert_select "li", /由台水 Email 新增或補上資料.*台水 Email/m
+    assert_select "li", text: /已離開的成員/, count: 0
+
+    get household_pending_path(@home)
+    assert_select "##{ActionView::RecordIdentifier.dom_id(bill)} p", "由台水 Email 同步"
+  end
 end

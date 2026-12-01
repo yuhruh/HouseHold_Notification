@@ -26,7 +26,7 @@ en:
       general: "General"
   gas_accounts:
     show:
-      title: "Gas Account"
+      title: "Gas (ShinTao Gas)"
       intro: "Connect your ShinTao Gas customer number. Every working day at 11:30 the app checks it, adds new gas bills to Bills, and marks them paid once the gas company shows them paid."
       customer_code_hint: "10 digits, printed on your gas bill. Only this number is sent to ShinTao Gas."
       choose: "Choose a category"
@@ -66,7 +66,7 @@ en:
         needs_a_look: "More than one bill could be %{period} (NT$%{amount}). None was changed."
       delay_hint: "Paid at a convenience store or bank? It can take about 12 business days before ShinTao Gas shows it paid. You can still mark it paid yourself."
     update:
-      saved: "Gas account saved."
+      saved: "Gas settings saved."
     check:
       done:
         zero: "Checked with ShinTao Gas. Nothing new."
@@ -74,4 +74,4 @@ en:
         other: "Checked with ShinTao Gas: %{count} updates."
       failed: "Couldn't check with ShinTao Gas. See below."
     destroy:
-      disconnected: "Gas account disconnected. Its bills stay in Bills."
+      disconnected: "Gas disconnected. Its bills stay in Bills."

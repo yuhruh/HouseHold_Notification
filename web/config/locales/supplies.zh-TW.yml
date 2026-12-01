@@ -370,7 +370,7 @@ zh-TW:
       last_ones:
         one: "最後 %{left}"
         other: "最後 %{left}"
-      summary_using: "使用中：%{name} · %{used_of}"
+      summary_using: "使用中：%{name}"
       summary_finished: "%{name} · %{used_of}"
       group_in_use: "使用中"
       group_in_stock: "庫存中"

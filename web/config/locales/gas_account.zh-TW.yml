@@ -26,7 +26,7 @@ zh-TW:
       general: "一般"
   gas_accounts:
     show:
-      title: "瓦斯帳號"
+      title: "瓦斯費（欣桃）"
       intro: "連結欣桃天然氣的用戶編號。每個上班日 11:30 會自動查詢，新的瓦斯費會加到帳單，欣桃顯示已繳後會自動標示為已付款。"
       customer_code_hint: "瓦斯費單據上的 10 位數字。只有這個號碼會傳給欣桃天然氣。"
       choose: "選擇類別"
@@ -66,7 +66,7 @@ zh-TW:
         needs_a_look: "有不只一筆帳單可能是 %{period}（NT$%{amount}），都沒有更動。"
       delay_hint: "在超商或銀行繳費的話，欣桃天然氣約需 12 個營業日才會顯示已繳。你也可以自己先標示為已付款。"
     update:
-      saved: "瓦斯帳號已儲存。"
+      saved: "瓦斯費設定已儲存。"
     check:
       done:
         zero: "已向欣桃天然氣查詢，沒有新的變動。"
@@ -74,4 +74,4 @@ zh-TW:
         other: "已向欣桃天然氣查詢：%{count} 筆更新。"
       failed: "無法向欣桃天然氣查詢，請看下方說明。"
     destroy:
-      disconnected: "已取消連結瓦斯帳號，帳單仍保留。"
+      disconnected: "已取消連結欣桃天然氣，帳單仍保留。"

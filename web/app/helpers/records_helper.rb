@@ -10,6 +10,25 @@ module RecordsHelper
 
   def record_card_class(record) = CARD_CLASSES[record.status]
 
+  # The orange line on a bill a utility sync added or filled in, by where its external_ref came from:
+  # 台電 (taipower:…) and 台水 (twwater:…) emails, else 欣桃天然氣 (shintao:…)
+  def record_sync_label(record)
+    ref = record.external_ref
+    if ref.start_with?("taipower:") then t("records.show.synced_taipower")
+    elsif ref.start_with?("twwater:") then t("records.show.synced_water")
+    else t("records.show.synced")
+    end
+  end
+
+  # Who an Activity line came from when no person did it: the sync that logged it, or nil
+  def record_event_source(event)
+    case event.action
+    when /\Ataipower_/ then t("records.show.auto_sync_taipower")
+    when /\Awater_/ then t("records.show.auto_sync_water")
+    when /\Agas_/ then t("records.show.auto_sync")
+    end
+  end
+
   # A record type's name with its picture in front (icons/expense.png, maintenance.png, tax.png), sized to the
   # surrounding text
   def record_type_label(type)

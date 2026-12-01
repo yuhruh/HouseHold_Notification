@@ -19,7 +19,7 @@
 <% end %>
 <details id="<%= dom_id(supply, :price_history) %>" class="card-raised rounded-2xl bg-white">
   <summary class="flex cursor-pointer list-none items-center justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden">
-    <span class="font-bold"><%= t("supplies.show.price_history") %></span>
+    <span class="shrink-0 whitespace-nowrap font-bold"><%= t("supplies.show.price_history") %></span>
     <span class="min-w-0 truncate text-sm text-gray-600"><%= lowest ? t("supplies.show.lowest_price", prices: supply_unit_prices(lowest)) : t("supplies.show.no_history") %> ▾</span>
   </summary>
   <% if price_history.any? %>

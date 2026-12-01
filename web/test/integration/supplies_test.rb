@@ -543,7 +543,9 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     7.times { |i| travel(-6.days + i.minutes) { Supplies::RecordCount.used_one(supply, user: nil) } }
 
     get household_supply_path(@home, supply)
-    assert_select "details#history_supply_#{supply.id} > summary", /使用中：Aroma 500ml · 24 瓶用掉 7/
+    assert_select "details#history_supply_#{supply.id} > summary", /使用中：Aroma 500ml ▾/
+    assert_select "details#history_supply_#{supply.id} > summary", text: /24 瓶用掉/, count: 0
+    assert_select "details#history_supply_#{supply.id} > summary > span.shrink-0.whitespace-nowrap", "記錄"
     assert_select "#history_supply_#{supply.id} > div > details[open]", 1
     assert_select "#history_supply_#{supply.id} > div > details[open] > summary", /Aroma 500ml\s+使用中/
     assert_select "#history_supply_#{supply.id} > div > details[open] > div", /購買 · \+24 瓶 · NT\$289 · Coupang.*用掉 7 · 剩 17 瓶/m

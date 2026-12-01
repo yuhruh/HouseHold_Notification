@@ -3,6 +3,16 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.34.4"
+  date: 2026-12-01
+  en:
+    - "Water bills say they were filled in from a 台水 email, on the bill, on its card in Bills and in its Activity. They wrongly said 欣桃天然氣, and Activity named a former member."
+    - "Settings › Gas Account is now called \"Gas (ShinTao Gas)\", like Electricity (Taiwan Power Company) and Water (Taiwan Water). It works the same."
+    - "On a supply's page on a phone, the card titles (History, Where to buy, Price history) stay on one line, and folded History shows just the brand in use: \"Using ucc AROMA艾洛瑪黑咖啡\". Open it for how many are used."
+  zh-TW:
+    - "水費帳單會標示「由台水 Email 同步」，帳單頁、帳單清單的卡片和活動記錄都是。之前誤標成欣桃天然氣，活動記錄也誤寫成已離開的成員。"
+    - "設定 › 「瓦斯帳號」改名為「瓦斯費（欣桃）」，和「電費（台電）」、「水費（台水）」一致，用法不變。"
+    - "手機上的日用品頁面：卡片標題（記錄、去哪買、價格記錄）都在同一行顯示；收合的「記錄」只顯示使用中的品牌，例如「使用中：ucc AROMA艾洛瑪黑咖啡」，展開可看用掉幾瓶。"
 - version: "1.34.3"
   date: 2026-11-30
   en:

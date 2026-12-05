@@ -1,9 +1,10 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Record Payment › card discount › "What kind? (optional)": LINE Points, Pi 幣, 全支付…
-// Opening the discount, or picking a payment method, fills in that method's kind from its last bill with
-// a discount ("LINE Points · as last time with LINE Pay", with Change). Change shows the kinds used
-// before as chips: tap one to pick it, tap the picked one again for no kind. + Other… types a new one.
+// Record Payment › card discount › "Kind" (optional), one line: LINE Points, Pi 幣, 全支付…
+// Typing a discount, or picking a payment method while there is one, fills in that method's kind from its
+// last bill with a discount ("LINE Points · like last time", with Change). Change shows the kinds used
+// before as a row of chips you swipe: tap one to pick it, tap the picked one again for no kind. + Other…
+// types a new one.
 // The text field is the value sent; without JavaScript it's all that shows, with the kinds as suggestions
 export default class extends Controller {
   static targets = ["field", "filled", "filledName", "filledWhy", "chips", "chip", "otherRow", "otherButton"]

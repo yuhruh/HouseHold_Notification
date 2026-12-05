@@ -1,11 +1,13 @@
 <%# Payment details: what was paid, when and how. `mode`: :new (New Record, under the billing details),
     :pay (Record Payment / Mark Done: filled in for you) or :edit_payment (Edit Payment / Edit Done Details).
     Record Payment draws its outline and shadow in emerald (dark mode: the softer emerald-400, as card-raised
-    softens its mauve) %>
-<% field = "block w-full rounded-md border border-gray-400 px-3 py-2 shadow-sm focus:outline-blue-600" %>
-<% section = "card-raised space-y-4 rounded-xl bg-white p-4" %>
-<% heading = "text-lg font-semibold" %>
+    softens its mauve). Record Payment and Edit Payment are one compact card that fits a phone screen: the
+    bill on top, one-line tiles, the receipt, date and method, a one-line note %>
 <% doing = mode != :new && record.maintenance? %><%# Mark Done: maintenance is done (with what it cost), not paid %>
+<% compact = mode.in?(%i[pay edit_payment]) && !doing %>
+<% field = "block w-full rounded-md border border-gray-400 px-3 #{compact ? "py-1.5" : "py-2"} shadow-sm focus:outline-blue-600" %>
+<% section = compact ? "card-raised space-y-2 rounded-xl bg-white p-3 sm:space-y-4 sm:p-4" : "card-raised space-y-4 rounded-xl bg-white p-4" %>
+<% heading = "text-lg font-semibold" %>
 <section class="<%= section %> <%= "[--card-line:var(--color-emerald-700)] dark:[--card-line:var(--color-emerald-400)]" if mode == :pay %>" aria-labelledby="payment_heading">
   <% if doing %>
     <h2 id="payment_heading" class="flex items-center gap-2 <%= heading %>"><%= nav_label("details.png", t("records.form.done")) %></h2>
@@ -53,6 +55,14 @@
                 elsif record.amount_paid.blank? || record.amount_covered == record.amount_required then "full"
                 else "partial" end %>
     <% choice = "full" unless choice.in?(options) %>
+    <% if compact %>
+      <%# The bill this payment is for: read only here; Edit Details changes it %>
+      <div>
+        <p class="font-bold leading-snug"><%= record.title %> · <%= record.period %></p>
+        <p class="text-sm text-gray-700"><%= safe_join([ (t("records.form.no_amount_yet") unless record.amount_required), (t("records.index.due_on", date: l(record.due_on)) if record.due_on),
+              link_to(t("records.form.wrong_amount_short"), edit_household_record_path(Current.household, record), class: "font-semibold text-blue-800 underline") ].compact, " · ") %></p>
+      </div>
+    <% end %>
     <% if mode == :new %>
       <h2 id="payment_heading" class="flex items-center gap-2 <%= heading %>"><%= nav_label("details.png", t("records.form.payment")) %></h2>
       <%# Filled from a bill PDF that says it's paid by itself (定期付款): it stays Not Paid Yet until charged %>
@@ -68,87 +78,88 @@
       <input type="hidden" value="<%= amount_value(record.amount_required, record.currency) %>" data-paid-amount-target="due">
     <% end %>
     <fieldset class="space-y-2">
+      <%# Record Payment / Edit Payment: the tiles say it, so the question is for screen readers %>
       <%= tag.legend mode == :new ? Record.human_attribute_name(:amount_paid) : t("records.form.how_much"), id: ("payment_heading" unless mode == :new),
-            class: mode == :new ? "mb-2 block text-sm font-medium" : "mb-2 text-base font-bold" %>
-      <div class="grid gap-2 <%= options.size == 2 ? "grid-cols-2" : "sm:grid-cols-3" %>">
+            class: if mode == :new then "mb-2 block text-sm font-medium" elsif compact then "sr-only" else "mb-2 text-base font-bold" end %>
+      <%# Record Payment: what was filled in, in one short line (the payment method used last time for this bill) %>
+      <% if mode == :pay %>
+        <p class="text-xs font-semibold text-green-800"><%= record.payment_method ? t("records.form.prefilled_short", method: record.payment_method.name) : t("records.form.prefilled_short_no_method") %></p>
+      <% end %>
+      <%# Edit Payment's three tiles stay on one row, in smaller words %>
+      <div class="grid gap-2 <%= if options.size == 2 then "grid-cols-2" elsif compact then "grid-cols-3" else "sm:grid-cols-3" end %>">
         <% options.each do |option| %>
           <% hint = case option
                     when "none" then t("records.form.tile_none")
                     when "full" then (mode != :new && record.amount_required ? money(record.amount_required, record.currency) : t("records.form.tile_full"))
                     else t("records.form.tile_partial") end %>
-          <label class="flex min-h-14 cursor-pointer items-start gap-2 rounded-xl border-2 border-gray-300 bg-white px-3 py-2 has-checked:border-emerald-700 has-checked:bg-green-50">
-            <%= radio_button_tag :paid_choice, option, choice == option, id: "paid_choice_#{option}", class: "mt-1 h-4 w-4 shrink-0 accent-emerald-700",
+          <label class="flex cursor-pointer rounded-xl border-2 border-gray-300 bg-white py-2 has-checked:border-emerald-700 has-checked:bg-green-50 <%= if !compact then "min-h-14 items-start gap-2 px-3" elsif options.size == 3 then "min-h-11 items-center gap-1.5 px-2 text-sm leading-tight" else "min-h-11 items-center gap-2 px-3" end %>">
+            <%= radio_button_tag :paid_choice, option, choice == option, id: "paid_choice_#{option}", class: "#{"mt-1 " unless compact}h-4 w-4 shrink-0 accent-emerald-700",
                   data: { paid_amount_target: "choice", action: "paid-amount#choose" } %>
-            <span><span class="block font-bold leading-snug"><%= t("records.form.paid_choice.#{option}") %></span>
-              <span class="block text-xs text-gray-600"><%= hint %></span></span>
+            <% if compact %><%# the amount is said once, in the receipt %>
+              <span class="font-bold"><%= t("records.form.paid_choice.#{option}") %></span>
+            <% else %>
+              <span><span class="block font-bold leading-snug"><%= t("records.form.paid_choice.#{option}") %></span>
+                <span class="block text-xs text-gray-600"><%= hint %></span></span>
+            <% end %>
           </label>
         <% end %>
       </div>
-      <div data-paid-amount-target="paidField">
-        <%= form.number_field :amount_paid, value: amount_value(record.amount_paid, record.currency), min: 0, step: amount_step(record.currency), class: field,
-              "aria-label": Record.human_attribute_name(:amount_paid), "aria-describedby": "amount_paid_warning", data: { paid_amount_target: "paid", action: "input->paid-amount#check" } %>
-        <p id="amount_paid_warning" class="mt-1 text-sm font-medium text-red-700" role="alert" hidden data-paid-amount-target="warning"><%= t("records.form.paid_over_due") %></p>
-      </div>
-      <%# Card discount or bonus (optional): a link that opens a small receipt, Amount due − Card discount =
-          You paid. Closed or blank, the discount is 0. Without JavaScript the receipt shows, with its field %>
-      <div class="space-y-2" data-paid-amount-target="discountBox">
-        <button type="button" class="cursor-pointer text-sm font-semibold text-blue-800 underline" hidden
-                data-paid-amount-target="discountLink" data-action="paid-amount#openDiscount"><%= t("records.form.discount_link") %></button>
-        <div class="space-y-2 rounded-lg border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm" data-paid-amount-target="receipt">
-          <p class="flex items-center justify-between gap-2"><span><%= Record.human_attribute_name(:amount_required) %></span>
-            <strong data-paid-amount-target="receiptDue"><%= money(record.amount_required, record.currency) %></strong></p>
-          <div class="flex items-center justify-between gap-2">
-            <%= form.label :amount_discount, "− #{t("records.form.card_discount")}" %>
-            <span class="flex items-center gap-1">
-              <%= form.number_field :amount_discount, value: amount_value(record.amount_discount, record.currency), min: 0, step: amount_step(record.currency), placeholder: "0",
-                    class: "block w-28 rounded-md border border-gray-400 bg-white px-2 py-1.5 text-right shadow-sm focus:outline-blue-600", "aria-describedby": "amount_discount_warning",
-                    data: { paid_amount_target: "discount", action: "input->paid-amount#sync" } %>
-              <button type="button" class="cursor-pointer rounded-md px-2 py-1 text-lg leading-none text-gray-600 hover:bg-gray-200" hidden aria-label="<%= t("records.form.discount_remove") %>"
-                      data-paid-amount-target="discountClose" data-action="paid-amount#closeDiscount">✕</button>
-            </span>
-          </div>
-          <p id="amount_discount_warning" class="text-sm font-medium text-red-700" role="alert" hidden data-paid-amount-target="discountWarning"><%= t("records.form.discount_over_due") %></p>
-          <%# What kind (optional): filled in from the payment method's last one ("as last time with LINE Pay"),
-              Change shows the kinds used before as chips, + Other… types a new one. Without JavaScript only the
-              text field shows, with the kinds as suggestions %>
-          <% kinds = discount_kinds %>
-          <div class="space-y-1.5" data-controller="discount-kind" data-discount-kind-by-method-value="<%= last_discount_kinds.to_json %>"
-               data-discount-kind-why-value="<%= t("records.form.kind_why", method: "%{method}") %>"
-               data-action="paid-amount:opened@window->discount-kind#fill paid-amount:method@window->discount-kind#fill paid-amount:closed@window->discount-kind#clear">
-            <p class="text-sm font-semibold"><label for="record_discount_kind"><%= t("records.form.kind_label") %></label> <span class="font-normal text-gray-600"><%= t("records.form.kind_optional") %></span></p>
-            <div class="flex items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5" hidden data-discount-kind-target="filled">
-              <span class="min-w-0"><span class="font-semibold" data-discount-kind-target="filledName"></span>
-                <span class="text-gray-600" data-discount-kind-target="filledWhy"></span></span>
-              <button type="button" class="shrink-0 cursor-pointer text-sm font-semibold text-blue-800 underline" data-action="discount-kind#change"><%= t("records.form.kind_change") %></button>
-            </div>
-            <div class="space-y-1" hidden data-discount-kind-target="chips">
-              <div class="flex flex-wrap gap-1.5">
-                <% kinds.each do |kind| %>
-                  <button type="button" class="min-h-8 cursor-pointer rounded-full border-2 border-gray-400 bg-white px-3 text-sm font-semibold text-gray-900 aria-pressed:border-blue-800 aria-pressed:bg-blue-100 aria-pressed:text-blue-900"
-                          aria-pressed="false" data-discount-kind-target="chip" data-discount-kind-kind-param="<%= kind %>" data-action="discount-kind#pick"><%= kind %></button>
-                <% end %>
-                <button type="button" class="min-h-8 cursor-pointer rounded-full border-2 border-dashed border-blue-800 bg-white px-3 text-sm font-semibold text-blue-800" data-action="discount-kind#other"><%= t("records.form.kind_other") %></button>
-              </div>
-              <% if kinds.any? %><p class="text-xs text-gray-600"><%= t("records.form.kind_hint") %></p><% end %>
-            </div>
-            <div class="space-y-1" data-discount-kind-target="otherRow">
-              <div class="flex items-center gap-2">
-                <%= form.text_field :discount_kind, maxlength: 40, size: 8, list: "discount_kinds", placeholder: t("records.form.kind_placeholder"), autocomplete: "off",
-                      class: "block min-w-0 flex-1 rounded-md border border-gray-400 bg-white px-2 py-1.5 shadow-sm focus:outline-blue-600",
-                      data: { discount_kind_target: "field", action: "keydown.enter->discount-kind#ok:prevent" } %>
-                <button type="button" class="btn-press press-sm shrink-0 cursor-pointer rounded-xl bg-blue-200 px-3 py-1 text-sm font-medium text-gray-900" hidden data-discount-kind-target="otherButton" data-action="discount-kind#ok"><%= t("records.form.kind_ok") %></button>
-                <button type="button" class="shrink-0 cursor-pointer text-sm text-gray-700 underline" hidden data-discount-kind-target="otherButton" data-action="discount-kind#cancel"><%= t("records.form.kind_cancel") %></button>
-              </div>
-              <p class="text-xs text-gray-600" hidden data-discount-kind-target="otherButton"><%= t("records.form.kind_new_hint") %></p>
-              <datalist id="discount_kinds"><% kinds.each do |kind| %><option value="<%= kind %>"></option><% end %></datalist>
-            </div>
-          </div>
-          <div class="border-t-2 border-gray-700" hidden data-paid-amount-target="receiptTotal"></div>
-          <p class="flex items-center justify-between gap-2 text-base font-bold" hidden data-paid-amount-target="receiptTotal">
-            <span><%= t("records.form.you_paid") %></span><span data-paid-amount-target="receiptPaid"></span></p>
-          <p class="flex items-center justify-between gap-2 font-medium text-amber-900" hidden data-paid-amount-target="receiptLeft">
-            <span><%= t("records.show.status_line.partly_paid") %></span><span data-paid-amount-target="receiptLeftAmount"></span></p>
+      <%# The receipt, always there once a payment is chosen: Amount due − Card discount (optional, blank is 0) =
+          You paid. Paid in full shows the total; Partly paid types it here and shows what's left. "Kind" shows
+          once there's a discount %>
+      <div class="rounded-lg border border-gray-300 bg-gray-50 px-3 text-sm <%= compact ? "space-y-1.5 py-1.5 sm:space-y-2 sm:py-2" : "space-y-2 py-2" %>" data-paid-amount-target="discountBox">
+        <p class="flex items-center justify-between gap-2"><span><%= Record.human_attribute_name(:amount_required) %></span>
+          <strong data-paid-amount-target="receiptDue"><%= money(record.amount_required, record.currency) %></strong></p>
+        <div class="flex items-center justify-between gap-2">
+          <%= form.label :amount_discount, "− #{t("records.form.card_discount")}" %>
+          <%= form.number_field :amount_discount, value: amount_value(record.amount_discount, record.currency), min: 0, step: amount_step(record.currency), placeholder: "0",
+                class: "block w-28 rounded-md border border-gray-400 bg-white px-2 py-0.5 text-right shadow-sm focus:outline-blue-600", "aria-describedby": "amount_discount_warning",
+                data: { paid_amount_target: "discount", action: "input->paid-amount#sync" } %>
         </div>
+        <p id="amount_discount_warning" class="text-sm font-medium text-red-700" role="alert" hidden data-paid-amount-target="discountWarning"><%= t("records.form.discount_over_due") %></p>
+        <%# Kind (optional), on one line: filled in from the payment method's last one ("like last time"), Change
+            shows the kinds used before as chips in a row you swipe, + Other… types a new one. Without JavaScript
+            only the text field shows, with the kinds as suggestions %>
+        <% kinds = discount_kinds %>
+        <div class="flex min-w-0 items-center gap-2" hidden data-paid-amount-target="kindRow"
+             data-controller="discount-kind" data-discount-kind-by-method-value="<%= last_discount_kinds.to_json %>"
+             data-discount-kind-why-value="<%= t("records.form.kind_why") %>"
+             data-action="paid-amount:opened@window->discount-kind#fill paid-amount:method@window->discount-kind#fill paid-amount:closed@window->discount-kind#clear">
+          <label for="record_discount_kind" class="shrink-0 font-semibold"><%= t("records.form.kind_short") %></label>
+          <div class="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50 px-2 py-0.5" hidden data-discount-kind-target="filled">
+            <span class="min-w-0 truncate"><span class="font-semibold" data-discount-kind-target="filledName"></span>
+              <span class="text-gray-600" data-discount-kind-target="filledWhy"></span></span>
+            <button type="button" class="shrink-0 cursor-pointer text-xs font-semibold text-blue-800 underline" data-action="discount-kind#change"><%= t("records.form.kind_change") %></button>
+          </div>
+          <div class="-my-1 flex min-w-0 flex-1 flex-nowrap gap-1.5 overflow-x-auto py-1" hidden data-discount-kind-target="chips">
+            <% kinds.each do |kind| %>
+              <button type="button" class="min-h-8 shrink-0 cursor-pointer rounded-full border-2 border-gray-400 bg-white px-3 text-sm font-semibold whitespace-nowrap text-gray-900 aria-pressed:border-blue-800 aria-pressed:bg-blue-100 aria-pressed:text-blue-900"
+                      aria-pressed="false" data-discount-kind-target="chip" data-discount-kind-kind-param="<%= kind %>" data-action="discount-kind#pick"><%= kind %></button>
+            <% end %>
+            <button type="button" class="min-h-8 shrink-0 cursor-pointer rounded-full border-2 border-dashed border-blue-800 bg-white px-3 text-sm font-semibold whitespace-nowrap text-blue-800" data-action="discount-kind#other"><%= t("records.form.kind_other") %></button>
+          </div>
+          <div class="flex min-w-0 flex-1 items-center gap-2" data-discount-kind-target="otherRow">
+            <%= form.text_field :discount_kind, maxlength: 40, size: 8, list: "discount_kinds", placeholder: t("records.form.kind_placeholder"), autocomplete: "off",
+                  class: "block min-w-0 flex-1 rounded-md border border-gray-400 bg-white px-2 py-1 shadow-sm focus:outline-blue-600",
+                  data: { discount_kind_target: "field", action: "keydown.enter->discount-kind#ok:prevent" } %>
+            <button type="button" class="btn-press press-sm shrink-0 cursor-pointer rounded-xl bg-blue-200 px-3 py-1 text-sm font-medium text-gray-900" hidden data-discount-kind-target="otherButton" data-action="discount-kind#ok"><%= t("records.form.kind_ok") %></button>
+            <button type="button" class="shrink-0 cursor-pointer text-sm text-gray-700 underline" hidden data-discount-kind-target="otherButton" data-action="discount-kind#cancel"><%= t("records.form.kind_cancel") %></button>
+            <datalist id="discount_kinds"><% kinds.each do |kind| %><option value="<%= kind %>"></option><% end %></datalist>
+          </div>
+        </div>
+        <div class="border-t-2 border-gray-700"></div>
+        <%# Partly paid: what's left shows beside You paid, in amber %>
+        <div class="flex items-center justify-between gap-2 text-base font-bold">
+          <span class="flex min-w-0 flex-wrap items-baseline gap-x-2"><%= form.label :amount_paid, t("records.form.you_paid") %>
+            <span class="text-sm font-semibold text-amber-900" hidden data-paid-amount-target="receiptLeft"><%= t("records.form.left_to_pay_html", amount: tag.span(data: { paid_amount_target: "receiptLeftAmount" })) %></span></span>
+          <span hidden data-paid-amount-target="receiptPaid"></span>
+          <span data-paid-amount-target="paidField">
+            <%= form.number_field :amount_paid, value: amount_value(record.amount_paid, record.currency), min: 0, step: amount_step(record.currency),
+                  class: "block w-28 rounded-md border border-gray-400 bg-white px-2 py-0.5 text-right font-bold shadow-sm focus:outline-blue-600", "aria-describedby": "amount_paid_warning",
+                  data: { paid_amount_target: "paid", action: "input->paid-amount#check" } %>
+          </span>
+        </div>
+        <p id="amount_paid_warning" class="text-sm font-medium text-red-700" role="alert" hidden data-paid-amount-target="warning"><%= t("records.form.paid_over_due") %></p>
       </div>
     </fieldset>
     <% if mode == :new %><p class="text-sm text-gray-500"><%= t("records.form.amounts_hint") %></p><% end %>
@@ -156,21 +167,21 @@
     <%= tag.div class: "space-y-3", data: new_payment_method_data do %>
       <div class="grid grid-cols-2 gap-2">
         <div>
-          <%= form.label :paid_on, class: "block text-sm font-medium" %>
+          <%= form.label :paid_on, class: "block text-sm font-medium #{"leading-4" if compact}" %>
           <%= form.date_field :paid_on, class: field, data: { paid_amount_target: "paidOn" } %>
         </div>
         <div>
-          <%= form.label :payment_method_id, class: "block text-sm font-medium" %>
+          <%= form.label :payment_method_id, class: "block text-sm font-medium #{"leading-4" if compact}" %>
           <%= form.select :payment_method_id, payment_method_options(record, add: true), { include_blank: t("records.form.none"), selected: payment_method_choice(record) }, class: field,
                 data: { default_payment_target: "payment", new_payment_method_target: "menu", action: "new-payment-method#toggle paid-amount#methodChanged" } %>
         </div>
       </div>
       <%= render "payment_methods/inline_fields", method: @new_payment_method&.new_record? ? @new_payment_method : nil %>
     <% end %>
-    <% if mode == :pay %><p class="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-900"><%= t("records.form.prefilled") %></p><% end %>
-    <div>
-      <%= form.label :payment_note, class: "block text-sm font-medium" %>
-      <%= form.text_area :payment_note, rows: 3, maxlength: 2000, class: field %>
+    <%# Record Payment / Edit Payment: the label beside one line that grows as you type %>
+    <div class="<%= "flex items-center gap-2" if compact %>">
+      <%= form.label :payment_note, class: "block #{"shrink-0" if compact} text-sm font-medium" %>
+      <%= form.text_area :payment_note, rows: compact ? 1 : 3, maxlength: 2000, class: compact ? "#{field} field-sizing-content min-h-9 max-h-40" : field %>
     </div>
   <% end %>
 </section>

@@ -113,7 +113,7 @@ class RecordsTest < ActionDispatch::IntegrationTest
 
   def taipei_today = Time.current.in_time_zone("Asia/Taipei").to_date
 
-  test "Record Payment opens only the payment, filled in (paid in full, today, last payment method), with the bill as a summary" do
+  test "Record Payment opens only the payment, filled in (paid in full, today, last payment method), with the bill at the top of its card" do
     card = @home.payment_methods.create!(name: "Card", kind: "card")
     add(amount_required: 100, amount_paid: 100, paid_on: Date.new(2026, 3, 1), payment_method: card)
     record = add(amount_required: 580, due_on: taipei_today + 5)
@@ -123,7 +123,14 @@ class RecordsTest < ActionDispatch::IntegrationTest
     assert_select "h1", /記錄繳費/
     assert_select "#billing_heading", 0
     assert_select "select[name='record[category_id]'], input[name='record[due_on]']", 0, "the bill's own fields are on Edit Details"
-    assert_select "a[href=?]", edit_household_record_path(@home, record), text: "金額不對？編輯帳單資訊"
+    assert_select "section[aria-labelledby=payment_heading]" do
+      assert_select "p.font-bold", text: "#{record.title} · #{record.period}"
+      assert_select "a[href=?]", edit_household_record_path(@home, record), text: "金額不對？編輯"
+      assert_select "p", text: "已幫你填好：全額 · 今天 · 同上次用 Card"
+    end
+    assert_select "div.bg-gray-50.px-4", 0, "no separate bill box"
+    assert_select "h1", text: "記錄繳費", count: 2 # the phone's, on the Back line, and the computer's big one
+    assert_select "form > div.justify-between button[type=submit] + a", text: "取消"
     assert_select "input#paid_choice_full[checked]"
     assert_select "input#paid_choice_partial"
     assert_select "input#paid_choice_none", 0
@@ -142,10 +149,12 @@ class RecordsTest < ActionDispatch::IntegrationTest
     assert_equal "已儲存「水費」的繳費。", flash[:notice]
   end
 
-  test "a card discount: Record Payment offers it (closed), saves 550 due, 100 off, 450 paid as paid, and the bill page and list say so" do
+  test "a card discount: Record Payment always shows it, saves 550 due, 100 off, 450 paid as paid, and the bill page and list say so" do
     record = add(amount_required: 550, due_on: taipei_today + 5)
     get edit_household_record_path(@home, record, pay: 1)
-    assert_select "button[data-action='paid-amount#openDiscount']", text: "+ 刷卡有折抵或回饋？"
+    assert_select "[data-paid-amount-target=discountBox]:not([hidden])"
+    assert_select "button[data-action^='paid-amount#']", 0, "no link to open it, no ✕"
+    assert_select "[data-paid-amount-target=kindRow][hidden]"
     assert_select "input[name='record[amount_discount]'][placeholder='0']:not([value])"
     assert_select "label[for=record_amount_discount]", text: "− 刷卡折抵"
 
@@ -283,7 +292,7 @@ class RecordsTest < ActionDispatch::IntegrationTest
     record = add
     get edit_household_record_path(@home, record, pay: 1)
     assert_select "input[name='record[amount_required]']"
-    assert_select "p", text: "還沒填應繳金額"
+    assert_select "p", text: /還沒填應繳金額/
   end
 
   def filter(**attrs) = add(record_type: "maintenance", category: @ac, title: "濾網/濾芯更換", amount_required: 925, **attrs)

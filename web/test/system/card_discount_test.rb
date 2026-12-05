@@ -1,7 +1,8 @@
 require "test_helper"
 
-# Record Payment › "+ Card discount or bonus?": a small receipt, Amount due − Card discount = You paid.
-# Paid in full pays the rest; ✕ makes the discount 0 again; Partly paid shows what's left
+# Record Payment's receipt, always there: Amount due − Card discount = You paid. Paid in full pays the rest;
+# emptying the discount makes it 0 again; Partly paid types into You paid and shows what's left. The whole
+# form, Save included, fits a 390×664 phone screen (iPhone 15 in Safari) above the tab bar
 class CardDiscountTest < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 390, 900 ]
 
@@ -20,23 +21,26 @@ class CardDiscountTest < ActionDispatch::SystemTestCase
     assert_no_selector "input[type=password]", wait: 10
   end
 
-  test "a card discount is optional: open it, type 100, pay 450; ✕ takes it off; Partly paid shows what's left" do
+  test "a card discount is optional: always there, type 100, pay 450; empty it for 0; Partly paid types into You paid" do
     sign_in
     visit edit_household_record_path(@home, @record, pay: 1)
-    assert_no_selector "[data-paid-amount-target=receipt]" # closed until asked for
-    find("[data-paid-amount-target=discountLink]").click
+    assert_selector "#record_amount_discount" # always there, no link to open it
+    assert_selector "[data-paid-amount-target=receiptPaid]", text: "NT$550"
+    assert_no_selector "#record_amount_paid" # Paid in full: the total, not a box
+    assert_no_selector "[data-paid-amount-target=kindRow]" # no discount, no kind
     find("#record_amount_discount").fill_in(with: "100")
     assert_selector "[data-paid-amount-target=receiptPaid]", text: "NT$450"
+    assert_selector "[data-paid-amount-target=kindRow]"
     assert_equal "450", find("#record_amount_paid", visible: :all).value
 
-    find("[data-paid-amount-target=discountClose]").click
-    assert_no_selector "[data-paid-amount-target=receipt]"
+    find("#record_amount_discount").set("", clear: :backspace)
+    assert_selector "[data-paid-amount-target=receiptPaid]", text: "NT$550"
+    assert_no_selector "[data-paid-amount-target=kindRow]"
     assert_equal "550", find("#record_amount_paid", visible: :all).value
-    assert_equal "", find("#record_amount_discount", visible: :all).value
 
-    find("[data-paid-amount-target=discountLink]").click
     find("#record_amount_discount").fill_in(with: "100")
     find("#paid_choice_partial").click
+    assert_no_selector "[data-paid-amount-target=receiptPaid]"
     find("#record_amount_paid").fill_in(with: "200")
     assert_selector "[data-paid-amount-target=receiptLeftAmount]", text: "NT$250"
     find("#record_amount_paid").fill_in(with: "500")
@@ -62,10 +66,9 @@ class CardDiscountTest < ActionDispatch::SystemTestCase
       amount_discount: 50, discount_kind: "Pi 幣", paid_on: Date.new(2026, 7, 5), payment_method: card)
     sign_in
     visit edit_household_record_path(@home, @record, pay: 1) # LINE Pay: the last payment method for 水費
-    find("[data-paid-amount-target=discountLink]").click
     find("#record_amount_discount").fill_in(with: "100")
     assert_selector "[data-discount-kind-target=filled]", text: /LINE Points/
-    assert_selector "[data-discount-kind-target=filledWhy]", text: /LINE Pay/
+    assert_selector "[data-discount-kind-target=filledWhy]", text: "· like last time"
     assert_equal "LINE Points", find("#record_discount_kind", visible: :all).value
 
     find("#record_payment_method_id").select("Card")
@@ -86,5 +89,57 @@ class CardDiscountTest < ActionDispatch::SystemTestCase
     find("button[type=submit]", match: :first).click
     assert_no_selector "#record_amount_discount", wait: 10
     assert_equal [ BigDecimal("100"), "街口幣" ], @record.reload.values_at(:amount_discount, :discount_kind)
+  end
+
+  # Bottom of Save (and of the card) is above the tab bar; Save at the left edge, Cancel at the right
+  def assert_fits(state)
+    box = ->(css) { page.evaluate_script("(() => { const r = document.querySelector(#{css.to_json}).getBoundingClientRect(); return [r.left, r.right, r.bottom] })()") }
+    assert_equal [ 390, 664 ], page.evaluate_script("[window.innerWidth, window.innerHeight]")
+    tab_top = page.evaluate_script("document.getElementById('tab-bar').getBoundingClientRect().top")
+    save = box.("form > div.justify-between button[type=submit]")
+    cancel = box.("form > div.justify-between > a")
+    card = box.("section[aria-labelledby=payment_heading]")
+    assert_operator save[2], :<=, tab_top, "#{state}: Save Payment's bottom (#{save[2].round}) is under the tab bar (#{tab_top.round})"
+    assert_in_delta card[0], save[0], 6, "#{state}: Save at the left edge"
+    assert_in_delta card[1], cancel[1], 6, "#{state}: Cancel at the right edge"
+    page.save_screenshot(Rails.root.join("tmp/screenshots/fit_#{state.parameterize}.png").to_s) if ENV["FIT_SHOTS"]
+    puts "#{state}: Save bottom #{save[2].round}px, tab bar top #{tab_top.round}px, #{(tab_top - save[2]).round}px to spare"
+  end
+
+  test "Record Payment fits a 390×664 phone screen: no discount, a discount with its kind, Change, Partly paid; Edit Payment too" do
+    pay = @home.payment_methods.create!(name: "LINE Pay", kind: "other")
+    @home.records.create!(record_type: "expense", category: @record.category, period: Period.parse(2026, "6月-7月"), amount_required: 500, amount_paid: 400,
+      amount_discount: 100, discount_kind: "LINE Points", paid_on: Date.new(2026, 8, 5), payment_method: pay)
+    @home.records.create!(record_type: "expense", category: @record.category, period: Period.parse(2026, "4月-5月"), amount_required: 500, amount_paid: 450,
+      amount_discount: 50, discount_kind: "Pi 幣", paid_on: Date.new(2026, 6, 5), payment_method: pay)
+    @record.update!(due_on: Date.new(2026, 12, 21))
+    sign_in
+    # The page's own viewport, as Safari on an iPhone 15 shows it (a window can't be made this small)
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 664, deviceScaleFactor: 2, mobile: true)
+    visit edit_household_record_path(@home, @record, pay: 1)
+    assert_selector "#record_amount_discount"
+    assert_equal 0, page.evaluate_script("window.scrollY")
+    assert_fits("no discount")
+
+    find("#record_amount_discount").fill_in(with: "100")
+    assert_selector "[data-discount-kind-target=filled]", text: /LINE Points/
+    assert_fits("100 off, kind filled in")
+
+    find("[data-action='discount-kind#change']").click
+    assert_selector "button[data-discount-kind-target=chip]", text: "Pi 幣"
+    assert_fits("Change: the chips")
+
+    find("#record_amount_discount").set("", clear: :backspace)
+    find("#paid_choice_partial").click
+    find("#record_amount_paid").fill_in(with: "300")
+    assert_selector "[data-paid-amount-target=receiptLeftAmount]", text: "NT$250"
+    page.execute_script("window.scrollTo(0, 0)")
+    assert_fits("Partly paid 300")
+
+    find("button[type=submit]", match: :first).click
+    assert_no_selector "#record_amount_discount", wait: 10
+    visit edit_household_record_path(@home, @record, payment: 1)
+    assert_selector "#record_amount_paid"
+    assert_fits("Edit Payment, partly paid")
   end
 end

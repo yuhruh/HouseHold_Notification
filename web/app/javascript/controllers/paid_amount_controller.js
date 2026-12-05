@@ -6,22 +6,18 @@ import { Controller } from "@hotwired/stimulus"
 // and the form's save buttons are disabled until it's fixed. Whole-number currencies (TWD) take
 // amounts without cents: switching to one rounds the amounts and steps the fields by 1.
 //
-// Card discount or bonus (optional): "+ Card discount or bonus?" opens a small receipt, Amount due
-// − Card discount = You paid. Paid in full then pays the amount due less the discount; Partly paid
-// shows what's left. ✕ (or leaving it blank) makes the discount 0 again. Opening, closing and a new
-// payment method are announced (paid-amount:opened / closed / method) for its "What kind?" line.
+// The receipt, always there once a payment is chosen: Amount due − Card discount (optional, blank is 0)
+// = You paid. Paid in full shows the amount due less the discount; Partly paid types the amount into
+// You paid and shows what's left. A discount appearing (0 → more), going back to 0, and a new payment
+// method while there is one are announced (paid-amount:opened / closed / method) for its "Kind" line,
+// which shows only while there's a discount.
 export default class extends Controller {
   static targets = ["due", "paid", "paidField", "paidOn", "choice", "warning", "currency",
-    "discountBox", "discountLink", "discountClose", "discount", "discountWarning", "receipt", "receiptDue",
-    "receiptTotal", "receiptPaid", "receiptLeft", "receiptLeftAmount"]
+    "discountBox", "discount", "discountWarning", "kindRow", "receiptDue", "receiptPaid", "receiptLeft", "receiptLeftAmount"]
   static values = { whole: Array, currency: String, symbols: Object }
 
   connect() {
-    if (this.hasDiscountTarget) {
-      this.discountCloseTarget.hidden = false
-      this.receiptTotalTargets.forEach((el) => { el.hidden = false })
-      this.toggleReceipt(this.discountTarget.value !== "" && parseFloat(this.discountTarget.value) !== 0)
-    }
+    this.hadDiscount = this.discountAmount > 0
     this.show(false)
   }
 
@@ -53,19 +49,21 @@ export default class extends Controller {
     this.mark(this.paidTarget, this.warningTarget, over)
     if (this.hasDiscountTarget) this.mark(this.discountTarget, this.discountWarningTarget, discountOver)
     this.element.closest("form").querySelectorAll("input[type=submit], button[type=submit]").forEach((button) => { button.disabled = over || discountOver })
+    this.toggleKind()
     this.renderReceipt()
   }
 
   show(changed) {
     const choice = this.selected
     this.paidFieldTarget.hidden = choice !== "partial"
+    if (this.hasReceiptPaidTarget) this.receiptPaidTarget.hidden = choice === "partial"
     if (this.hasDiscountBoxTarget) this.discountBoxTarget.hidden = choice === "none"
     this.paidTarget.max = this.fullAmount
     if (changed) {
       if (choice === "none") {
         this.paidTarget.value = ""
         this.paidOnTarget.value = ""
-        if (this.hasDiscountTarget) this.closeDiscount()
+        if (this.hasDiscountTarget) this.discountTarget.value = ""
       } else {
         if (choice === "full") this.paidTarget.value = this.fullAmount
         if (choice === "partial") {
@@ -78,22 +76,20 @@ export default class extends Controller {
     this.check()
   }
 
-  openDiscount() {
-    this.toggleReceipt(true)
-    this.discountTarget.focus()
-    this.dispatch("opened", { detail: this.method })
-  }
-
-  closeDiscount() {
-    this.discountTarget.value = ""
-    this.toggleReceipt(false)
-    this.sync()
-    this.dispatch("closed")
-    if (this.selected !== "none") this.discountLinkTarget.focus()
-  }
-
   methodChanged() {
-    if (this.hasReceiptTarget && !this.receiptTarget.hidden) this.dispatch("method", { detail: this.method })
+    if (this.hasKindRowTarget && !this.kindRowTarget.hidden) this.dispatch("method", { detail: this.method })
+  }
+
+  // "Kind" shows while there's a discount; announced when one appears (to fill in the method's last kind)
+  // and when it goes back to 0 (no discount, no kind)
+  toggleKind() {
+    if (!this.hasKindRowTarget) return
+    const has = this.discountAmount > 0
+    this.kindRowTarget.hidden = !has
+    if (has === this.hadDiscount) return
+    this.hadDiscount = has
+    if (has) this.dispatch("opened", { detail: this.method })
+    else this.dispatch("closed")
   }
 
   // The chosen payment method: its id and name
@@ -103,17 +99,12 @@ export default class extends Controller {
     return { id: select?.value || "", name: option?.textContent.trim() || "" }
   }
 
-  toggleReceipt(open) {
-    this.receiptTarget.hidden = !open
-    this.discountLinkTarget.hidden = open
-  }
-
   renderReceipt() {
-    if (!this.hasReceiptTarget) return
+    if (!this.hasReceiptDueTarget) return
     const due = parseFloat(this.dueTarget.value)
     const paid = parseFloat(this.paidTarget.value)
     this.receiptDueTarget.textContent = this.format(due)
-    this.receiptPaidTarget.textContent = this.format(this.selected === "partial" ? paid : this.fullAmount)
+    this.receiptPaidTarget.textContent = this.format(this.selected === "partial" ? paid : parseFloat(this.fullAmount)) // "–" without an amount due
     const left = due - this.discountAmount - (isNaN(paid) ? 0 : paid)
     this.receiptLeftTarget.hidden = this.selected !== "partial" || isNaN(due) || !(left > 0)
     this.receiptLeftAmountTarget.textContent = this.format(left)

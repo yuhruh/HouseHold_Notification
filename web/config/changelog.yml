@@ -3,6 +3,16 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.35.1"
+  date: 2026-12-06
+  en:
+    - "Record Payment fits on one phone screen, Save Payment included: the bill sits at the top of the green card, the title moves up beside ‹ Back, and Payment Note is one line that grows as you type. Edit Payment looks the same."
+    - "The card discount is always there now, no link to open: leave it at 0 when there's none. \"Kind\" shows up once you type a discount, on one line; Change shows your kinds in a row you swipe. Partly Paid types the amount straight into \"You paid\"."
+    - "Save Payment stays on the left and Cancel moves to the right."
+  zh-TW:
+    - "記錄繳費在手機上一個畫面就看得完，連「儲存繳費」都在：帳單資訊放在綠色卡片最上面，標題移到「‹ 回到首頁」旁邊，繳費備註只有一行，打字時會自動變高。編輯繳費也一樣。"
+    - "刷卡折抵現在一直都在，不用再點開：沒有折抵就留 0。輸入折抵後才會出現一行「種類」；點「修改」會出現一排可以左右滑的種類。部分繳費直接在「實付」輸入金額。"
+    - "「儲存繳費」在左邊，「取消」移到右邊。"
 - version: "1.35.0"
   date: 2026-12-05
   en:

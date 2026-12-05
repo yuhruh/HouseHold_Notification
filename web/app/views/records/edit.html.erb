@@ -5,8 +5,16 @@
            when :edit_payment then t(task ? ".done_details_title" : ".payment_title")
            else t(task ? ".task_title" : ".title") end %>
 <% icon = case mode when :pay, :edit_payment then (task ? "maintenance.png" : "paid.png") else "edit.png" end %>
+<%# Record Payment / Edit Payment fit one phone screen: there the title sits at the end of the ‹ Back line,
+    and from sm up it's the big centred title as on every page %>
+<% compact = mode.in?(%i[pay edit_payment]) && !task %>
 <% content_for :title, title %>
-<div class="mx-auto w-full max-w-2xl space-y-6 py-4">
-  <%= page_title(icon, title) %>
+<% if compact %>
+  <% content_for :back_actions do %>
+    <h1 class="flex shrink-0 items-center gap-1.5 text-lg font-bold sm:hidden"><%= image_tag "icons/#{icon}", alt: "", class: "h-6 w-6 object-contain" %><span><%= title %></span></h1>
+  <% end %>
+<% end %>
+<div class="mx-auto w-full max-w-2xl <%= compact ? "space-y-2 pb-2 sm:space-y-6 sm:py-4" : "space-y-6 py-4" %>">
+  <% if compact %><div class="max-sm:hidden"><%= page_title(icon, title) %></div><% else %><%= page_title(icon, title) %><% end %>
   <%= render "form", record: @record, mode: %>
 </div>

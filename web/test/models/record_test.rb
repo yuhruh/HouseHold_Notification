@@ -113,4 +113,36 @@ class RecordTest < ActiveSupport::TestCase
     assert_includes record.errors.details[:import_key], { error: :blank }
     assert_includes record.errors.details[:paid_on], { error: :in_future }
   end
+
+  test "a card discount counts toward the bill: 550 due, 100 off, 450 paid is paid in full" do
+    today = Date.new(2026, 12, 5)
+    record = build(amount_required: 550, amount_paid: 450, amount_discount: 100, paid_on: today)
+    assert_equal :paid, record.status(today:)
+    record.save!
+    assert record.settled
+    assert_equal BigDecimal("550"), record.amount_covered
+    assert_equal BigDecimal("0"), record.amount_outstanding
+
+    record.update!(amount_paid: 200)
+    assert_equal :partial, record.status(today:)
+    assert_equal BigDecimal("250"), record.amount_outstanding, "550 − 100 off − 200 paid"
+    assert_not record.reload.settled
+  end
+
+  test "a discount of 0 or blank is no discount, and maintenance never has one" do
+    assert_nil build(amount_discount: 0).amount_discount
+    assert_nil build(amount_discount: "").amount_discount
+    ac = category("maintenance", "冷氣清洗")
+    record = build(category: ac, amount_required: 1500, amount_paid: 1500, amount_discount: 100, paid_on: Date.new(2026, 4, 1))
+    assert record.valid?
+    assert_nil record.amount_discount
+  end
+
+  test "Paid + Discount can't exceed Required" do
+    record = build(amount_required: 550, amount_paid: 500, amount_discount: 100, paid_on: Date.new(2026, 4, 1)).tap(&:validate)
+    assert_includes record.errors.details[:amount_discount], { error: :discount_exceeds_required }
+    assert_empty record.errors.details[:amount_paid]
+    assert_includes build(amount_required: 550, amount_discount: 600).tap(&:validate).errors.details[:amount_discount], { error: :discount_exceeds_required }
+    assert_includes build(amount_discount: -1).tap(&:validate).errors.details[:amount_discount], { error: :greater_than_or_equal_to, value: -1, count: 0 }
+  end
 end

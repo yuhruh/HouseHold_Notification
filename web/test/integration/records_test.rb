@@ -142,6 +142,48 @@ class RecordsTest < ActionDispatch::IntegrationTest
     assert_equal "已儲存「水費」的繳費。", flash[:notice]
   end
 
+  test "a card discount: Record Payment offers it (closed), saves 550 due, 100 off, 450 paid as paid, and the bill page and list say so" do
+    record = add(amount_required: 550, due_on: taipei_today + 5)
+    get edit_household_record_path(@home, record, pay: 1)
+    assert_select "button[data-action='paid-amount#openDiscount']", text: "+ 刷卡有折抵或回饋？"
+    assert_select "input[name='record[amount_discount]'][placeholder='0']:not([value])"
+    assert_select "label[for=record_amount_discount]", text: "− 刷卡折抵"
+
+    patch household_record_path(@home, record), params: { pay: 1, record: form_params(amount_required: "550", amount_paid: "450", amount_discount: "100",
+      paid_on: taipei_today.iso8601, lock_version: record.lock_version) }
+    record.reload
+    assert record.settled
+    assert_equal [ BigDecimal("450"), BigDecimal("100") ], [ record.amount_paid, record.amount_discount ]
+    assert_includes RecordEvent.where(record_id: record.id).sole.diff.keys, "amount_discount"
+
+    get household_record_path(@home, record)
+    assert_select "dt", text: "刷卡折抵"
+    assert_select "dd", text: "NT$100"
+    assert_match "實付 NT$450 + 刷卡折抵 NT$100", response.body
+    get edit_household_record_path(@home, record, payment: 1)
+    assert_select "input#paid_choice_full[checked]"
+    assert_select "input[name='record[amount_discount]'][value='100']"
+    get household_records_path(@home)
+    assert_select "li#record_#{record.id}", text: /NT\$450.*折抵 NT\$100/m
+
+    # No discount: left blank it's 0, and nothing about a discount shows
+    plain = add(period: Period.parse(2026, "3月-4月"), amount_required: 550)
+    patch household_record_path(@home, plain), params: { pay: 1, record: form_params(amount_required: "550", amount_paid: "550", amount_discount: "",
+      paid_on: taipei_today.iso8601, lock_version: plain.lock_version) }
+    assert plain.reload.settled
+    assert_nil plain.amount_discount
+    get household_record_path(@home, plain)
+    assert_select "dt", text: "刷卡折抵", count: 0
+  end
+
+  test "Edit Details on a bill paid with a discount: a new amount due keeps the discount and pays the rest" do
+    record = add(amount_required: 550, amount_paid: 450, amount_discount: 100, paid_on: Date.new(2026, 3, 1))
+    patch household_record_path(@home, record), params: { record: form_params(amount_required: "600", amount_paid: nil, lock_version: record.lock_version).except(:amount_paid) }
+    record.reload
+    assert_equal [ BigDecimal("600"), BigDecimal("500"), BigDecimal("100") ], [ record.amount_required, record.amount_paid, record.amount_discount ]
+    assert record.settled
+  end
+
   test "an empty Payment Note or Details isn't logged as a change" do
     record = add(amount_required: 580)
     patch household_record_path(@home, record), params: { pay: 1, record: form_params(amount_paid: "580", paid_on: taipei_today.iso8601, details: "", payment_note: "", lock_version: record.lock_version) }

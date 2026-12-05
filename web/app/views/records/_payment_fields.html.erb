@@ -45,12 +45,12 @@
       <%= form.text_area :payment_note, rows: 2, maxlength: 2000, class: field %>
     </div>
   <% else %>
-    <%# Amount paid: Not paid yet / Paid in full (copies the amount due) / Partly paid (up to the amount due),
+    <%# Amount paid: Not paid yet / Paid in full (copies the amount due, less any card discount) / Partly paid (up to the amount due),
         as big radio tiles; Record Payment leaves out Not paid yet. Choosing a payment fills an empty paid
         date with today. Without JavaScript the plain fields show %>
     <% options = mode == :pay ? %w[full partial] : %w[none full partial] %>
     <% choice = if record.paid_on.blank? && record.amount_paid.to_d.zero? then "none"
-                elsif record.amount_paid.blank? || record.amount_paid == record.amount_required then "full"
+                elsif record.amount_paid.blank? || record.amount_covered == record.amount_required then "full"
                 else "partial" end %>
     <% choice = "full" unless choice.in?(options) %>
     <% if mode == :new %>
@@ -88,6 +88,32 @@
         <%= form.number_field :amount_paid, value: amount_value(record.amount_paid, record.currency), min: 0, step: amount_step(record.currency), class: field,
               "aria-label": Record.human_attribute_name(:amount_paid), "aria-describedby": "amount_paid_warning", data: { paid_amount_target: "paid", action: "input->paid-amount#check" } %>
         <p id="amount_paid_warning" class="mt-1 text-sm font-medium text-red-700" role="alert" hidden data-paid-amount-target="warning"><%= t("records.form.paid_over_due") %></p>
+      </div>
+      <%# Card discount or bonus (optional): a link that opens a small receipt, Amount due − Card discount =
+          You paid. Closed or blank, the discount is 0. Without JavaScript the receipt shows, with its field %>
+      <div class="space-y-2" data-paid-amount-target="discountBox">
+        <button type="button" class="cursor-pointer text-sm font-semibold text-blue-800 underline" hidden
+                data-paid-amount-target="discountLink" data-action="paid-amount#openDiscount"><%= t("records.form.discount_link") %></button>
+        <div class="space-y-2 rounded-lg border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm" data-paid-amount-target="receipt">
+          <p class="flex items-center justify-between gap-2"><span><%= Record.human_attribute_name(:amount_required) %></span>
+            <strong data-paid-amount-target="receiptDue"><%= money(record.amount_required, record.currency) %></strong></p>
+          <div class="flex items-center justify-between gap-2">
+            <%= form.label :amount_discount, "− #{t("records.form.card_discount")}" %>
+            <span class="flex items-center gap-1">
+              <%= form.number_field :amount_discount, value: amount_value(record.amount_discount, record.currency), min: 0, step: amount_step(record.currency), placeholder: "0",
+                    class: "block w-28 rounded-md border border-gray-400 bg-white px-2 py-1.5 text-right shadow-sm focus:outline-blue-600", "aria-describedby": "amount_discount_warning",
+                    data: { paid_amount_target: "discount", action: "input->paid-amount#sync" } %>
+              <button type="button" class="cursor-pointer rounded-md px-2 py-1 text-lg leading-none text-gray-600 hover:bg-gray-200" hidden aria-label="<%= t("records.form.discount_remove") %>"
+                      data-paid-amount-target="discountClose" data-action="paid-amount#closeDiscount">✕</button>
+            </span>
+          </div>
+          <p id="amount_discount_warning" class="text-sm font-medium text-red-700" role="alert" hidden data-paid-amount-target="discountWarning"><%= t("records.form.discount_over_due") %></p>
+          <div class="border-t-2 border-gray-700" hidden data-paid-amount-target="receiptTotal"></div>
+          <p class="flex items-center justify-between gap-2 text-base font-bold" hidden data-paid-amount-target="receiptTotal">
+            <span><%= t("records.form.you_paid") %></span><span data-paid-amount-target="receiptPaid"></span></p>
+          <p class="flex items-center justify-between gap-2 font-medium text-amber-900" hidden data-paid-amount-target="receiptLeft">
+            <span><%= t("records.show.status_line.partly_paid") %></span><span data-paid-amount-target="receiptLeftAmount"></span></p>
+        </div>
       </div>
     </fieldset>
     <% if mode == :new %><p class="text-sm text-gray-500"><%= t("records.form.amounts_hint") %></p><% end %>

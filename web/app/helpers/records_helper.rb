@@ -62,7 +62,7 @@ module RecordsHelper
       case status
       when :paid
         [ t("#{scope}.paid_on", date: l(record.paid_on)),
-          [ (money(record.amount_paid, record.currency) if record.amount_paid), record.payment_method&.name ].compact.join(" · ") ]
+          [ paid_with_discount(record), record.payment_method&.name ].compact.join(" · ") ]
       when :overdue
         [ [ Reminders::Wording.relative("bill", record.due_on, today).upcase_first, left_text ].compact.join(" · "),
           t("#{scope}.was_due", date: l(record.due_on)) ]
@@ -73,6 +73,13 @@ module RecordsHelper
           [ due_text, left_text ].compact.join(" · ") ]
       end
     { headline:, detail: detail.presence, **STATUS_LINE_LOOKS[status] }
+  end
+
+  # "NT$450", or with a card discount "NT$450 + NT$100 card discount" (nil when nothing is paid)
+  def paid_with_discount(record)
+    return unless record.amount_paid
+    paid = money(record.amount_paid, record.currency)
+    record.amount_discount ? t("records.show.status_line.paid_with_discount", paid:, discount: money(record.amount_discount, record.currency)) : paid
   end
 
   # Maintenance is a task, not a bill: done (with what it cost) or not done yet, with its expected cost

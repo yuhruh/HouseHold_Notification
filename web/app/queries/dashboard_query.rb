@@ -3,13 +3,17 @@
 # date. Mode "paid" counts the full amount in the month of paid_on; mode "period" splits it across
 # the billing period with Spend::Allocator. TWD and USD are never added together. Year "all" (or
 # nil) covers every year, and the monthly charts then have one bucket per year instead of per month.
+# A card discount lowers spend (it's what you paid), but charts that compare bills (the utility trend,
+# billing cycles, the box plot) use the bill: Amount Paid + Discount, so a discount isn't a cheap month.
 class DashboardQuery
   MODES = %w[paid period].freeze
   ALL = "all"
   UTILITIES = %w[水費 電費 瓦斯費].freeze
   BOX_MIN = 5
 
-  Piece = Data.define(:record, :year, :month, :amount)
+  # amount: the spend counted (Amount Paid, or its share of the month); bill: the same with the card
+  # discount added back
+  Piece = Data.define(:record, :year, :month, :amount, :bill)
 
   attr_reader :household, :mode, :year, :currency, :record_type
 
@@ -47,7 +51,8 @@ class DashboardQuery
     end
   end
 
-  def total(**filters) = pieces(**filters).sum(&:amount)
+  # basis: :amount (spend) or :bill (before card discounts)
+  def total(basis: :amount, **filters) = pieces(**filters).sum(&basis)
 
   # Monthly (or yearly, for all years) spend stacked by type: {record_type => [one sum per bucket]}
   def monthly_by_type
@@ -60,20 +65,28 @@ class DashboardQuery
     @utility_categories ||= household.categories.where(record_type: "expense", name_zh: UTILITIES).to_a.sort_by { |c| UTILITIES.index(c.name_zh) }
   end
 
-  # Utility lines: {category => [one sum per bucket]} for the 水/電/瓦斯 categories that exist
+  # Utility lines: {category => [one sum per bucket]} for the 水/電/瓦斯 categories that exist, by the
+  # bill (before card discounts)
   def utility_trend
-    utility_categories.index_with { |c| buckets.map { |b| total(**bucket_filter(b), category_id: c.id, record_type: nil) } }
+    utility_categories.index_with { |c| buckets.map { |b| total(basis: :bill, **bucket_filter(b), category_id: c.id, record_type: nil) } }
+  end
+
+  # The card discounts in each utility point: {category => [discount sum per bucket]}
+  def utility_discounts
+    utility_categories.index_with do |c|
+      buckets.map { |b| pieces(**bucket_filter(b), category_id: c.id, record_type: nil).sum { |p| p.bill - p.amount } }
+    end
   end
 
   Cycle = Data.define(:period, :amount, :records)
 
   # Bills by billing cycle for one category, every year, this currency: one Cycle per billing period
-  # with its paid bills' amount_paid summed (not split across months), oldest first. With gaps: true a
+  # with its paid bills summed by the bill (Amount Paid + Discount, not split across months), oldest first. With gaps: true a
   # Cycle with no amount fills each run of months no bill covers, so the timeline shows it missing
   def cycles(category, gaps: false)
     list = household.records.where(currency:, category:).where.not(paid_on: nil).where.not(amount_paid: nil)
       .order(:period_year, :period_start_month, :id).group_by(&:period)
-      .map { |period, records| Cycle.new(period:, amount: records.sum { |r| r.amount_paid.to_d }, records:) }
+      .map { |period, records| Cycle.new(period:, amount: records.sum(&:amount_covered), records:) }
     return list unless gaps
 
     list.each_with_object([]) do |cycle, out|
@@ -95,15 +108,21 @@ class DashboardQuery
     pieces.group_by { |p| p.record.payment_method }.transform_values { |list| list.sum(&:amount) }.sort_by { |_, v| -v }
   end
 
-  # One point per record (full amount_paid, not split), per category, for records counted this year
+  # One point per record (the whole bill, Amount Paid + Discount, not split), per category, for records
+  # counted this year
   def box_groups
     records = pieces.map(&:record).uniq
     records.group_by(&:category).sort_by { |c, _| [ c.record_type, c.position, c.id ] }.map do |category, list|
-      values = list.map(&:amount_paid)
+      values = list.map(&:amount_covered)
       stats = list.size >= BOX_MIN ? Stats.box(values) : nil
-      outliers = stats ? list.select { |r| stats[:outliers].include?(r.amount_paid.to_d) } : list
-      { category:, records: list.sort_by(&:amount_paid), stats:, outliers: }
+      outliers = stats ? list.select { |r| stats[:outliers].include?(r.amount_covered) } : list
+      { category:, records: list.sort_by(&:amount_covered), stats:, outliers: }
     end
+  end
+
+  # Bills counted this year (same type filter) that had a card discount, newest payment first
+  def discounted_records
+    pieces.map(&:record).uniq.select(&:amount_discount).sort_by { |r| [ r.paid_on, r.id ] }.reverse
   end
 
   def years
@@ -118,9 +137,10 @@ class DashboardQuery
     { unpaid: unsettled.count, overdue: unsettled.where(due_on: ...today).count }
   end
 
-  # Drill-down rows: each record with the amount it contributes under the same filters
-  def drilldown(**filters)
-    pieces(**filters).group_by(&:record).map { |record, list| [ record, list.sum(&:amount) ] }
+  # Drill-down rows: each record with the amount it contributes under the same filters (basis: :bill
+  # for a utility trend point)
+  def drilldown(basis: :amount, **filters)
+    pieces(**filters).group_by(&:record).map { |record, list| [ record, list.sum(&basis) ] }
       .sort_by { |record, _| [ record.paid_on, record.id ] }
   end
 
@@ -133,10 +153,12 @@ class DashboardQuery
   def all_pieces
     @all_pieces ||= paid_records.flat_map do |record|
       if mode == "paid"
-        [ Piece.new(record:, year: record.paid_on.year, month: record.paid_on.month, amount: record.amount_paid.to_d) ]
+        [ Piece.new(record:, year: record.paid_on.year, month: record.paid_on.month, amount: record.amount_paid.to_d, bill: record.amount_covered) ]
       else
-        Spend::Allocator.call(record.period, record.amount_paid, record.currency).map do |part|
-          Piece.new(record:, year: part.year, month: part.month, amount: part.amount)
+        paid = Spend::Allocator.call(record.period, record.amount_paid, record.currency)
+        bill = record.amount_discount ? Spend::Allocator.call(record.period, record.amount_covered, record.currency) : paid
+        paid.zip(bill).map do |part, bill_part|
+          Piece.new(record:, year: part.year, month: part.month, amount: part.amount, bill: bill_part.amount)
         end
       end
     end

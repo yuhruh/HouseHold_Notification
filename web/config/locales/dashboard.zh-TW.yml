@@ -12,6 +12,12 @@ zh-TW:
       switch_to: "改為%{mode}"
       spend: "%{year} 已繳"
       spend_all: "全部年度已繳"
+      discounts: "%{year} 年刷卡折抵"
+      discounts_all: "全部年度刷卡折抵"
+      discounts_sum:
+        one: "折抵 %{amount} · %{count} 筆"
+        other: "折抵 %{amount} · %{count} 筆"
+      discount_note: "刷卡折抵 %{discount} · 實付 %{paid}"
       show_paid: "列出這個金額的記錄"
       all_years: "全部年度"
       monthly: "每月支出（依類型）"

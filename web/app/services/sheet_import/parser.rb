@@ -10,7 +10,7 @@ module SheetImport
     STALE_CHAIN_DAYS = 30
 
     Row = Struct.new(:line, :id, :done_in_sheet, :record_type, :period, :item, :category, :details,
-                     :required, :paid, :currency, :finished_on, :note, :next_due_on, :status,
+                     :required, :paid, :discount, :currency, :finished_on, :note, :next_due_on, :status,
                      :errors, :warnings, keyword_init: true) do
       def error(message) = errors << message
       def warn(message) = warnings << message
@@ -85,6 +85,7 @@ module SheetImport
         details: find.("detailed", "details", "detail"),
         required: find.("required"),
         paid: find.("paid"),
+        discount: find.("discount", "折抵"), # optional: a card discount (exports since 2026-12)
         finished: find.("finished date", "finished")
       }
       columns[:item] = find.("item", "項目") || (columns[:month] && names[columns[:month] + 1].to_s.empty? ? columns[:month] + 1 : nil)
@@ -111,7 +112,7 @@ module SheetImport
       end
       row.error("Item is blank") if row.item.empty?
 
-      parse_amounts(row, cell.(:required), cell.(:paid))
+      parse_amounts(row, cell.(:required), cell.(:paid), cell.(:discount))
       parse_finished(row, cell.(:finished))
       row.category = CategorySuggester.suggest(row.item, row.record_type) unless row.item.empty?
       if row.category&.detail_required && row.details.blank?
@@ -122,9 +123,9 @@ module SheetImport
       row
     end
 
-    def parse_amounts(row, required_text, paid_text)
+    def parse_amounts(row, required_text, paid_text, discount_text = "")
       currencies = []
-      { required: required_text, paid: paid_text }.each do |field, text|
+      { required: required_text, paid: paid_text, discount: discount_text }.each do |field, text|
         amount, currency = AmountParser.parse(text)
         row[field] = amount
         currencies << currency if currency
@@ -136,7 +137,8 @@ module SheetImport
       else
         row.currency = currencies.first || "TWD"
       end
-      row.warn("TWD amount has cents") if row.currency == "TWD" && [ row.required, row.paid ].compact.any? { |a| a.frac.nonzero? }
+      row.discount = nil if row.discount&.zero?
+      row.warn("TWD amount has cents") if row.currency == "TWD" && [ row.required, row.paid, row.discount ].compact.any? { |a| a.frac.nonzero? }
     end
 
     def parse_finished(row, text)
@@ -155,9 +157,14 @@ module SheetImport
 
     # PRD §1 status rules / Import mapping "✅ done column". The app's ✅ is derived, never trusted.
     def apply_done_rule(row)
-      required, paid, finished = row.required, row.paid, row.finished_on
-      row.error("Paid #{fmt(paid)} is more than Required #{fmt(required)}") if required && paid && paid > required
-      row.error("Paid is filled but Finished Date is empty") if paid&.positive? && finished.nil?
+      required, finished = row.required, row.finished_on
+      row.discount = nil if row.record_type == :maintenance # a task's cost has no card discount
+      # A card discount counts toward the bill: Paid + Discount = Required is paid in full
+      paid = row.paid && row.paid + row.discount.to_d
+      if required && paid && paid > required
+        row.error(row.discount ? "Paid #{fmt(row.paid)} + Discount #{fmt(row.discount)} is more than Required #{fmt(required)}" : "Paid #{fmt(paid)} is more than Required #{fmt(required)}")
+      end
+      row.error("Paid is filled but Finished Date is empty") if row.paid&.positive? && finished.nil?
 
       if row.record_type == :maintenance
         row.status = finished && (required.nil? || paid == required) ? :paid : (finished && paid ? :partial : :unpaid)

@@ -96,10 +96,11 @@ module Imports
     def field_changes(record, sheet)
       app = SheetRow.from_record(record, item: record.import_snapshot&.dig("item") || record.title)
       base = record.import_snapshot || app
-      SheetRow::FIELDS.filter_map do |field|
-        next if sheet[field] == base[field] && base.key?(field)
+      SheetRow::ALL_FIELDS.filter_map do |field|
+        known = base.key?(field) || SheetRow::OPTIONAL.include?(field) # an optional field left out is blank
+        next if sheet[field] == base[field] && known
         { "field" => field, "base" => base[field], "app" => app[field], "sheet" => sheet[field],
-          "conflict" => base.key?(field) && app[field] != base[field] && app[field] != sheet[field] }
+          "conflict" => known && app[field] != base[field] && app[field] != sheet[field] }
       end
     end
 

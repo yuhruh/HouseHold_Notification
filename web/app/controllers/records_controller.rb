@@ -89,12 +89,15 @@ class RecordsController < ApplicationController
   def update
     authorize @record
     mode = form_mode # before saving: once the bill is paid it no longer counts as paying
-    paid_in_full = @record.amount_paid.present? && @record.amount_paid == @record.amount_required
+    paid_in_full = @record.amount_paid.present? && @record.amount_covered == @record.amount_required
     assign(@record)
     @new_payment_method = inline_payment_method(:record)
     if mode == :details
       # Edit Details on a bill paid in full: the payment follows a corrected amount due, as Paid in full does
-      @record.amount_paid = @record.amount_required if paid_in_full && !@record.maintenance? && @record.amount_required.present? && @record.amount_required_changed?
+      # (less its card discount, while the discount still fits)
+      if paid_in_full && !@record.maintenance? && @record.amount_required.present? && @record.amount_required_changed?
+        @record.amount_paid = [ @record.amount_required - @record.amount_discount.to_d, 0 ].max
+      end
     elsif @record.maintenance? && (mode == :pay || @record.paid_on)
       # Maintenance done: the cost entered is what it cost (blank = nothing), not a part payment
       @record.amount_required = @record.amount_paid
@@ -145,7 +148,7 @@ class RecordsController < ApplicationController
 
   def assign(record)
     record.assign_attributes(params.expect(record: %i[category_id title details period_year period_start_month period_end_month
-      currency amount_required amount_paid payable_from due_on paid_on payment_method_id payment_note next_due_on reminder_frequency
+      currency amount_required amount_paid amount_discount payable_from due_on paid_on payment_method_id payment_note next_due_on reminder_frequency
       reminder_starts_on bill_number lock_version]))
     # Another household's category is only rejected by validation; its type isn't read either
     category = record.category if record.category&.household_id == Current.household.id
@@ -164,7 +167,7 @@ class RecordsController < ApplicationController
   # Paid in full (maintenance: done, at its expected cost), today, with the payment method last used for
   # this category; nothing is saved until Save
   def prefill_payment
-    @record.amount_paid = @record.amount_required if @record.amount_required
+    @record.amount_paid = [ @record.amount_required - @record.amount_discount.to_d, 0 ].max if @record.amount_required
     @record.paid_on = Date.current
     @record.payment_method_id ||= helpers.last_payment_methods[@record.category_id.to_s]
   end

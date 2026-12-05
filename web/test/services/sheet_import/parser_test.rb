@@ -91,4 +91,19 @@ class SheetImport::ParserTest < ActiveSupport::TestCase
     assert rows[1].errors.any? { |e| e.include?("Finished Date is empty") }
     assert rows[2].errors.any? { |e| e.include?("車牌號碼") }
   end
+
+  test "an optional Discount column counts toward Required: Paid + Discount = Required is paid" do
+    csv = <<~CSV
+      ID,✅,Type,year,month,Item,Detailed,Required,Paid,Discount,Finished Date,Note
+      1,TRUE,Expense,2026,10月-11月,水費,,550,450,100,2026/12/5,
+      2,FALSE,Expense,2026,8月-9月,水費,,610,400,100,2026/10/6,
+      3,TRUE,Expense,2026,6月-7月,水費,,540,540,0,2026/8/6,
+      4,FALSE,Expense,2026,4月-5月,水費,,500,450,100,2026/6/6,
+    CSV
+    rows = SheetImport::Parser.new(csv, today: Date.new(2026, 12, 5)).call.rows.index_by(&:id)
+    assert_equal [ :paid, BigDecimal("100"), [] ], [ rows["1"].status, rows["1"].discount, rows["1"].warnings ]
+    assert_equal :partial, rows["2"].status
+    assert_equal [ :paid, nil ], [ rows["3"].status, rows["3"].discount ], "a Discount of 0 is no discount"
+    assert_equal [ "Paid 450 + Discount 100 is more than Required 500" ], rows["4"].errors
+  end
 end

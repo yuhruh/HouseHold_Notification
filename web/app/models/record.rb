@@ -19,12 +19,14 @@ class Record < ApplicationRecord
   # A field left empty in the form is stored as nil, as the sheet import does. external_ref is set
   # when the 欣桃天然氣 sync created or adopted the bill: "shintao:<用戶編號>:<限繳日>"
   normalizes :details, :payment_note, :bill_number, :external_ref, with: ->(text) { text.presence }
+  # A card discount of 0 is no discount: stored as nil, so it's never shown
+  normalizes :amount_discount, with: ->(amount) { amount.zero? ? nil : amount }
 
   validates :title, presence: true, length: { maximum: 100 }
   validates :details, length: { maximum: 200 }
   validates :payment_note, length: { maximum: 2000 }
   validates :currency, inclusion: { in: Household::CURRENCIES }
-  validates :amount_required, :amount_paid, numericality: { greater_than_or_equal_to: 0, less_than: MAX_AMOUNT }, allow_nil: true
+  validates :amount_required, :amount_paid, :amount_discount, numericality: { greater_than_or_equal_to: 0, less_than: MAX_AMOUNT }, allow_nil: true
   validates :period_year, numericality: { only_integer: true, in: 2000..2100 }
   validates :period_start_month, :period_end_month, numericality: { only_integer: true, in: 1..12 }
   validate :period_end_year_follows_rule
@@ -58,20 +60,31 @@ class Record < ApplicationRecord
   def status(today: Date.current)
     if paid_by_rule? then :paid
     elsif due_on && due_on < today then :overdue
-    elsif paid_on && amount_paid && amount_required && amount_paid < amount_required then :partial
+    elsif paid_on && amount_paid && amount_required && amount_covered < amount_required then :partial
     else :unpaid
     end
   end
 
-  # Rule 1: Expense/Tax need Paid = Required with a paid date; Maintenance needs a finished date
-  # and either no Required or Paid = Required.
+  # Rule 1: Expense/Tax need Paid + Discount = Required with a paid date; Maintenance needs a finished
+  # date and either no Required or Paid = Required.
   def paid_by_rule?
     return false unless paid_on
     if maintenance?
       amount_required.nil? || amount_paid == amount_required
     else
-      amount_required.present? && amount_paid == amount_required
+      amount_required.present? && amount_paid.present? && amount_covered == amount_required
     end
+  end
+
+  # What the payment covers of the bill: Amount Paid plus the card discount (nil when nothing is paid).
+  # Totals add up Amount Paid; charts that compare bills (utility trend, cycles, box plot) use this
+  def amount_covered
+    amount_paid && amount_paid + amount_discount.to_d
+  end
+
+  # What's still to pay: Amount Due less what's paid and the discount (nil without an amount due)
+  def amount_outstanding
+    amount_required && amount_required - amount_paid.to_d - amount_discount.to_d
   end
 
   private
@@ -87,6 +100,8 @@ class Record < ApplicationRecord
     # A recurring bill's next one comes from its template (To Pay › Scheduled, then the daily job):
     # a next due date here would list it twice and offer a Done that makes an unlinked duplicate
     self.next_due_on = nil if recurring_template_id
+    # Maintenance has a cost, not a bill: no card discount
+    self.amount_discount = nil if maintenance?
   end
 
   def period_end_year_follows_rule
@@ -115,7 +130,9 @@ class Record < ApplicationRecord
   # PRD §1 validations: a payment needs a date, Paid ≤ Required, and a paid date needs the amounts
   def amounts_consistent
     errors.add(:paid_on, :required_for_payment) if amount_paid&.positive? && paid_on.nil?
-    errors.add(:amount_paid, :exceeds_required) if amount_paid && amount_required && amount_paid > amount_required
+    if amount_required && amount_paid.to_d + amount_discount.to_d > amount_required
+      errors.add(amount_discount ? :amount_discount : :amount_paid, amount_discount ? :discount_exceeds_required : :exceeds_required)
+    end
     return unless paid_on
 
     errors.add(:amount_required, :required_with_paid_on) if !maintenance? && amount_required.nil?

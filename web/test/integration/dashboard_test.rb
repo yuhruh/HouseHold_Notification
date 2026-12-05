@@ -52,4 +52,28 @@ class DashboardTest < ActionDispatch::IntegrationTest
     get household_dashboard_path(@home)
     assert_response :not_found
   end
+
+  test "card discounts: a folded line under the totals lists the discounted bills; the utility trend marks them" do
+    water = @home.categories.find_by!(name_zh: "水費")
+    year = Date.current.year
+    discounted = @home.records.create!(record_type: "expense", category: water, period: Period.parse(year, "3月-4月"),
+      amount_required: 550, amount_paid: 450, amount_discount: 100, paid_on: Date.new(year, 5, 5))
+    sign_in_as users(:alex)
+    get household_dashboard_path(@home)
+    assert_select "details#card_discounts:not([open]) summary", text: /#{year} 年刷卡折抵.*折抵 NT\$100 · 1 筆/m
+    assert_select "details#card_discounts a[href=?]", household_record_path(@home, discounted), text: /NT\$550 → NT\$450.*折抵 NT\$100/m
+    option = JSON.parse(css_select("[data-controller=chart]")[1]["data-chart-option-value"])
+    # By billing period (the trend's default) the 550 bill is 275 in March and 275 in April, 50 off each
+    points = option["series"].find { |s| s["name"] == water.name }["data"]
+    assert_equal [ nil, nil, "emptyCircle", "emptyCircle", nil ], points.first(5).map { |p| p["symbol"] }
+    point = points[3]
+    assert_equal [ 275.0, "刷卡折抵 NT$50 · 實付 NT$225" ], point.values_at("value", "note")
+    assert_equal "bill", point.dig("filters", "basis")
+
+    get drilldown_household_dashboard_path(@home, **point["filters"].symbolize_keys)
+    assert_select "#drilldown-total", "NT$275"
+
+    get household_dashboard_path(@home, year: year - 1)
+    assert_select "details#card_discounts", 0
+  end
 end

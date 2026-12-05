@@ -10,7 +10,9 @@ class Dashboards::DrilldownsController < ApplicationController
     filters = params.permit(:month, :category_id, :payment_method_id).to_h.symbolize_keys.compact_blank
     @month = filters[:month]
     @box = params[:box].present?
-    @rows = @query.drilldown(**filters)
+    # A utility trend point adds up bills before card discounts (basis=bill), like the chart
+    @bill = params[:basis] == "bill"
+    @rows = @query.drilldown(basis: @bill ? :bill : :amount, **filters)
     @group = @box ? @query.box_groups.find { |g| g[:category].id == filters[:category_id].to_i } : nil
     @total = @rows.sum { |_, amount| amount }
   end

@@ -6,16 +6,19 @@
       <% box = @group[:stats][:box] %>
       <p class="text-sm text-gray-600"><%= t(".quartiles", q1: money(box[1], @query.currency), median: money(box[2], @query.currency), q3: money(box[3], @query.currency)) %></p>
     <% end %>
-    <% rows = @box ? @rows.sort_by { |r, _| r.amount_paid } : @rows %>
+    <% rows = @box ? @rows.sort_by { |r, _| r.amount_covered } : @rows %>
     <%# One card per record on a phone, a table from sm up. A bill split across periods shows its share here,
-        with the full amount under it, so the rows add up to the total %>
+        with the full amount under it, so the rows add up to the total. The box plot and a utility trend
+        point count the bill before its card discount (`full`); a discount shows as "NT$100 off" %>
     <ul class="space-y-2 sm:hidden">
       <% rows.each do |record, amount| %>
-        <% shown = @box ? record.amount_paid : amount %>
+        <% full = @box || @bill ? record.amount_covered : record.amount_paid %>
+        <% shown = @box ? full : amount %>
         <li class="card-raised-sm space-y-1 rounded-xl bg-white px-3 py-2.5">
           <div class="flex items-baseline gap-2"><%= link_to record.title, household_record_path(Current.household, record), data: { turbo_frame: "_top" }, class: "min-w-0 flex-1 break-words font-semibold text-blue-700 underline" %>
             <span class="whitespace-nowrap text-right"><span class="block font-bold"><%= money(shown, record.currency) %></span>
-              <% if shown != record.amount_paid %><span class="block text-xs text-gray-500"><%= t(".of_full", amount: money(record.amount_paid, record.currency)) %></span><% end %></span></div>
+              <% if shown != full %><span class="block text-xs text-gray-500"><%= t(".of_full", amount: money(full, record.currency)) %></span><% end %>
+              <% if record.amount_discount %><span class="block text-xs font-semibold text-blue-800"><%= t("records.index.discount_off", amount: money(record.amount_discount, record.currency)) %></span><% end %></span></div>
           <p class="text-xs text-gray-600"><%= safe_join([ record.period.to_s, "#{t("records.index.paid_on")} #{l(record.paid_on)}", record.payment_method&.name ].compact_blank, " · ") %></p>
           <% if record.details.present? %><p class="line-clamp-2 text-xs text-gray-500"><%= record.details %></p><% end %>
         </li>
@@ -28,15 +31,17 @@
       <table class="w-full text-sm border-separate border-spacing-0 rounded-lg border-2 border-zinc-500">
         <thead class="text-left [&_th]:border-b [&_th]:border-gray-400"><tr>
           <th class="py-1 pr-2"><%= t("records.index.period") %></th><th class="py-1 pr-2"><%= t("records.index.item") %></th>
-          <th class="py-1 pr-2 text-right"><%= t("records.index.paid") %></th>
+          <th class="py-1 pr-2 text-right"><%= @bill ? Record.human_attribute_name(:amount_required) : t("records.index.paid") %></th>
           <th class="py-1 pr-2"><%= t("records.index.paid_on") %></th><th class="py-1 pr-2"><%= Record.human_attribute_name(:payment_method) %></th></tr></thead>
         <tbody>
           <% rows.each do |record, amount| %>
-            <% shown = @box ? record.amount_paid : amount %>
+            <% full = @box || @bill ? record.amount_covered : record.amount_paid %>
+            <% shown = @box ? full : amount %>
             <tr class="align-top"><td class="whitespace-nowrap py-1 pr-2"><%= record.period %></td>
               <td class="py-1 pr-2"><%= link_to record.title, household_record_path(Current.household, record), data: { turbo_frame: "_top" }, class: "text-blue-700 underline" %><span class="block text-xs text-gray-500"><%= record.details %></span></td>
               <td class="whitespace-nowrap py-1 pr-2 text-right font-medium"><%= money(shown, record.currency) %>
-                <% if shown != record.amount_paid %><span class="block text-xs font-normal text-gray-500"><%= t(".of_full", amount: money(record.amount_paid, record.currency)) %></span><% end %></td>
+                <% if shown != full %><span class="block text-xs font-normal text-gray-500"><%= t(".of_full", amount: money(full, record.currency)) %></span><% end %>
+                <% if record.amount_discount %><span class="block text-xs font-semibold text-blue-800"><%= t("records.index.discount_off", amount: money(record.amount_discount, record.currency)) %></span><% end %></td>
               <td class="whitespace-nowrap py-1 pr-2"><%= l(record.paid_on) %></td>
               <td class="py-1 pr-2"><%= record.payment_method&.name %></td></tr>
           <% end %>

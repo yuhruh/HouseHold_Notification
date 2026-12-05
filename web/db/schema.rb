@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -481,6 +481,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_090000) do
     t.date "payable_from"
     t.string "bill_number"
     t.string "external_ref"
+    t.decimal "amount_discount", precision: 12, scale: 2
     t.index ["category_id"], name: "index_records_on_category_id"
     t.index ["created_by_id"], name: "index_records_on_created_by_id"
     t.index ["household_id", "bill_number"], name: "index_records_on_household_id_and_bill_number", where: "(bill_number IS NOT NULL)"

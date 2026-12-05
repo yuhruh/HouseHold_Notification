@@ -131,7 +131,7 @@ module Utilities
 
     def mark_paid(record, bill)
       record.paid_on ||= (bill.paid_on if bill.respond_to?(:paid_on)) || @today
-      record.amount_paid = record.amount_required
+      record.amount_paid = record.amount_required - record.amount_discount.to_d
       record.payment_method ||= @account.payment_method
       record.payment_note = [ record.payment_note, @note ].compact.join("\n") unless record.payment_note.to_s.include?(@note)
     end

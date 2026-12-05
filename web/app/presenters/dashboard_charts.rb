@@ -19,10 +19,18 @@ class DashboardCharts
     base(legend: true).merge(xAxis: { type: "category", data: labels }, yAxis: { type: "value" }, series:)
   end
 
+  # The bill before card discounts; a point with a discount is a hollow ring, and its tooltip says how
+  # much came off and what was paid
   def utilities
+    discounts = @utility.utility_discounts
     series = @utility.utility_trend.map do |category, values|
-      { name: category.name, type: "line", smooth: true,
-        data: values.zip(@utility.buckets).map { |v, b| point(v, @utility, **@utility.bucket_filter(b), category_id: category.id, record_type: nil) } }
+      data = values.zip(@utility.buckets, discounts[category]).map do |v, b, off|
+        dot = point(v, @utility, **@utility.bucket_filter(b), category_id: category.id, record_type: nil, basis: "bill")
+        next dot unless off.positive?
+        dot.merge(symbol: "emptyCircle", symbolSize: 11,
+          note: I18n.t("dashboards.show.discount_note", discount: money(off), paid: money(v - off)))
+      end
+      { name: category.name, type: "line", smooth: true, data: }
     end
     base(legend: true).merge(xAxis: { type: "category", data: labels(@utility) }, yAxis: { type: "value" }, series:)
   end
@@ -48,7 +56,7 @@ class DashboardCharts
       { value: g[:stats][:box].map { |v| v.to_f.round(2) }, filters: drill(@q, category_id: g[:category].id, box: 1) }
     end
     # Outliers of a box are red; bills of categories too small for a box are plain grey points
-    point = ->(r, i, color) { { value: [ i, r.amount_paid.to_f ], record_id: r.id, name: r.title, itemStyle: { color: } } }
+    point = ->(r, i, color) { { value: [ i, r.amount_covered.to_f ], record_id: r.id, name: r.title, itemStyle: { color: } } }
     points = groups.each_with_index.flat_map do |g, i|
       g[:outliers].map { |r| point.(r, i, g[:stats] ? "#dc2626" : "#6b7280") }
     end
@@ -126,6 +134,8 @@ class DashboardCharts
     return I18n.t("dashboards.show.full_year") if start_month == 1 && end_month == 12
     start_month == end_month ? "#{start_month}月" : "#{start_month}月-#{end_month}月"
   end
+
+  def money(amount) = ApplicationController.helpers.money(amount, @utility.currency)
 
   def point(value, query, **filters) = { value: value.to_f.round(2), filters: drill(query, **filters) }
 

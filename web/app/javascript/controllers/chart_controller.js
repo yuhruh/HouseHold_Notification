@@ -11,7 +11,8 @@ export default class extends Controller {
     const theme = document.documentElement.dataset.theme
     const dark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches)
     this.chart = echarts.init(this.element, dark ? "dark" : null, { renderer: "canvas" })
-    this.chart.setOption(dark ? { backgroundColor: "transparent", ...this.optionValue } : this.optionValue)
+    const option = this.withNotes(this.optionValue)
+    this.chart.setOption(dark ? { backgroundColor: "transparent", ...option } : option)
     this.fitLabels()
     this.chart.on("click", (params) => this.drill(params))
     this.resize = () => { this.fitLabels(); this.chart.resize() }
@@ -24,6 +25,22 @@ export default class extends Controller {
     if (!label?.rotate) return
     const narrow = window.innerWidth < 500
     this.chart.setOption({ xAxis: { axisLabel: narrow ? { fontSize: 9, rotate: 50 } : { fontSize: 12, rotate: label.rotate } } })
+  }
+
+  // Points may carry a `note` (a utility bill's card discount): the axis tooltip adds it under the value
+  withNotes(option) {
+    if (!option.series?.some((s) => s.data?.some((d) => d?.note))) return option
+    const escape = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+    const formatter = (items) => {
+      const list = Array.isArray(items) ? items : [items]
+      const lines = list.map((item) => {
+        const value = Array.isArray(item.value) ? item.value[1] : item.value
+        const note = item.data?.note ? `<br><span style="padding-left:14px;color:#1e40af">${escape(item.data.note)}</span>` : ""
+        return `${item.marker}${escape(item.seriesName)}: <b>${Number(value).toLocaleString()}</b>${note}`
+      })
+      return [escape(list[0]?.axisValueLabel ?? list[0]?.name ?? ""), ...lines].join("<br>")
+    }
+    return { ...option, tooltip: { ...option.tooltip, formatter } }
   }
 
   disconnect() {

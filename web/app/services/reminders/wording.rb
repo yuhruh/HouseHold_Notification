@@ -32,7 +32,7 @@ module Reminders
 
     def outstanding(record)
       return unless record.amount_required
-      FORMATTER.money(record.amount_required - (record.amount_paid || 0), record.currency)
+      FORMATTER.money(record.amount_outstanding, record.currency)
     end
   end
 end

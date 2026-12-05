@@ -12,6 +12,12 @@ en:
       switch_to: "Show %{mode}"
       spend: "Paid In %{year}"
       spend_all: "Paid, All Years"
+      discounts: "Card Discounts In %{year}"
+      discounts_all: "Card Discounts, All Years"
+      discounts_sum:
+        one: "%{amount} off · 1 bill"
+        other: "%{amount} off · %{count} bills"
+      discount_note: "%{discount} card discount · paid %{paid}"
       show_paid: "Show the records behind this amount"
       all_years: "All Years"
       monthly: "Monthly Spending By Type"

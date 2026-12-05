@@ -27,7 +27,7 @@ class Records::CsvExportTest < ActiveSupport::TestCase
       currency: "USD", amount_required: 12.5, amount_paid: 12.5, paid_on: Date.new(2026, 1, 3))
     row = CSV.parse(Records::CsvExport.new([ record ]).to_csv)[2]
     assert_equal [ "app-#{record.record_no}", "TRUE", "Expense", "2025", "12月-1月", "水費" ], row.first(6)
-    assert_equal [ "US$12.5", "US$12.5", "2026/1/3" ], row[7, 3]
+    assert_equal [ "US$12.5", "US$12.5", nil, "2026/1/3" ], row[7, 4]
   end
 
   test "records entered in the app round-trip by their app- ID instead of being imported twice" do
@@ -45,12 +45,31 @@ class Records::CsvExportTest < ActiveSupport::TestCase
     assert_equal 1, @home.records.count
   end
 
+  test "a bill paid with a card discount exports Discount, keeps Paid as the total and re-imports as paid in full" do
+    water = @home.categories.find_by!(name_zh: "水費")
+    record = @home.records.create!(record_type: "expense", category: water, period: Period.parse(2026, "10月-11月"),
+      amount_required: 550, amount_paid: 450, amount_discount: 100, paid_on: Date.new(2026, 10, 5))
+    csv = Records::CsvExport.new([ record ]).to_csv
+    rows = CSV.parse(csv)
+    assert_equal [ "Total", "450" ], rows[0][1, 2]
+    assert_equal [ "Required", "Paid", "Discount" ], rows[1][7, 3]
+    assert_equal [ "TRUE", "550", "450", "100" ], [ rows[2][1], *rows[2][7, 3] ]
+    assert_equal "unchanged", import(csv).rows.sole["kind"]
+
+    # The sheet takes the discount off: the update says so, and the bill is then partly paid
+    preview = import(csv.sub(",450,100,", ",450,,"))
+    assert_equal [ [ "amount_discount", "100.0", nil ] ], preview.rows.sole["fields"].map { |f| f.values_at("field", "base", "sheet") }
+    Imports::Commit.call(preview, user: @user)
+    assert_nil record.reload.amount_discount
+    assert_not record.settled
+  end
+
   test "a cell a spreadsheet would run as a formula is quoted, and imports back unchanged" do
     water = @home.categories.find_by!(name_zh: "水費")
     record = @home.records.create!(record_type: "expense", category: water, period: Period.parse(2026, "3月"), amount_required: 600, details: "=HYPERLINK(1)", payment_note: "+886")
     csv = Records::CsvExport.new([ record ]).to_csv
     row = CSV.parse(csv)[2]
-    assert_equal [ "'=HYPERLINK(1)", "'+886" ], [ row[6], row[10] ]
+    assert_equal [ "'=HYPERLINK(1)", "'+886" ], [ row[6], row[11] ]
     assert_equal "unchanged", import("\uFEFF#{csv}").rows.sole["kind"]
   end
 end

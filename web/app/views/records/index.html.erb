@@ -128,8 +128,10 @@
             <span class="flex flex-col items-end gap-1 lg:contents">
               <span><%= record_status_badge(record) %></span>
               <span class="text-sm lg:text-right">
-                <% if owing %><span class="font-medium text-red-700" data-outstanding><%= t(".outstanding") %> <%= money(record.amount_required - (record.amount_paid || 0), record.currency) %></span>
-                <% elsif amount_text %><span class="<%= 'text-gray-600' unless record.settled %>"><%= amount_text %></span><% end %>
+                <% if owing %><span class="font-medium text-red-700" data-outstanding><%= t(".outstanding") %> <%= money(record.amount_outstanding, record.currency) %></span>
+                <% elsif amount_text %><span class="<%= 'text-gray-600' unless record.settled %>"><%= amount_text %></span>
+                  <% if record.settled && record.amount_discount %><span class="block text-xs font-semibold text-blue-800 lg:text-right"><%= t(".discount_off", amount: money(record.amount_discount, record.currency)) %></span><% end %>
+                <% end %>
               </span>
             </span>
           <% end %>

@@ -44,7 +44,7 @@ module SheetImport
       category = category_for(household, row)
       household.records.new(
         record_type: row.record_type.to_s, category:, title: category.name_zh, details: row.details,
-        period: row.period, currency: row.currency, amount_required: row.required, amount_paid: row.paid,
+        period: row.period, currency: row.currency, amount_required: row.required, amount_paid: row.paid, amount_discount: row.discount,
         paid_on: row.finished_on, payment_note: row.note, next_due_on: row.next_due_on,
         import_key: @new_ids.fetch(row.line, row.id), imported_at: Time.current
       )

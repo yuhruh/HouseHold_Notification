@@ -101,4 +101,26 @@ class DashboardQueryTest < ActiveSupport::TestCase
     assert_equal "#f59e0b", yoy[:series].last[:itemStyle][:color], "the newest year is orange"
     assert_equal [ "+17%", "+16%", "+22%" ], charts.cycle_yoy_table(q.cycles(@water))[:rows].last.last, "each cycle's latest two years: 9月-10月 is 2025 vs 2024"
   end
+
+  test "a card discount: spend counts what was paid, the utility trend, cycles and box plot count the bill" do
+    @home.records.create!(record_type: "expense", category: @water, period: Period.parse(2026, "9月-10月"),
+      amount_required: 550, amount_paid: 450, amount_discount: 100, paid_on: Date.new(2026, 11, 5), payment_method: @card)
+    q = query("paid")
+    assert_equal BigDecimal("450"), q.total(month: 11, category_id: @water.id)
+    assert_equal BigDecimal("450"), q.total(month: 11, payment_method_id: @card.id)
+    assert_equal BigDecimal("550"), q.utility_trend[@water][10]
+    assert_equal BigDecimal("100"), q.utility_discounts[@water][10]
+    assert_equal BigDecimal("0"), q.utility_discounts[@water][3]
+    assert_equal BigDecimal("550"), q.cycles(@water).last.amount
+    assert_includes q.box_groups.find { |g| g[:category] == @water }[:records].map(&:amount_covered), BigDecimal("550")
+    assert_equal [ [ BigDecimal("550") ] ], q.drilldown(basis: :bill, month: 11, category_id: @water.id).map { |_, amount| [ amount ] }
+
+    discounted = q.discounted_records
+    assert_equal [ BigDecimal("100") ], discounted.map(&:amount_discount)
+    assert_empty query("paid", year: 2025).discounted_records
+
+    period = query("period")
+    assert_equal BigDecimal("225"), period.total(month: 9, category_id: @water.id), "450 paid split over Sep–Oct"
+    assert_equal BigDecimal("275"), period.utility_trend[@water][8], "the 550 bill split over Sep–Oct"
+  end
 end

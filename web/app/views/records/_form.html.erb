@@ -32,7 +32,7 @@
   <% end %>
 
   <% doing = mode != :new && task %>
-  <div class="space-y-4" <% unless mode == :details || doing %>data-controller="paid-amount" data-paid-amount-whole-value="<%= Household::WHOLE_CURRENCIES.to_json %>"<% end %>>
+  <div class="space-y-4" <% unless mode == :details || doing %>data-controller="paid-amount" data-paid-amount-whole-value="<%= Household::WHOLE_CURRENCIES.to_json %>" data-paid-amount-currency-value="<%= record.currency %>" data-paid-amount-symbols-value="<%= Household::CURRENCIES.to_h { |c| [ c, Supplies::Currency[c].symbol ] }.to_json %>"<% end %>>
     <% if mode.in?(%i[new details]) %>
       <section class="<%= section %>" aria-labelledby="billing_heading" data-controller="due-reminder">
         <h2 id="billing_heading" class="flex items-center gap-2 <%= heading %>"><%= nav_label("details.png", t(task && mode == :details ? "records.form.task" : "records.form.billing")) %></h2>

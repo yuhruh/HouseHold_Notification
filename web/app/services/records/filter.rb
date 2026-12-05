@@ -54,7 +54,7 @@ module Records
     def summary
       scope.group(:record_type, :currency).order(:record_type, :currency).pluck(
         :record_type, :currency, Arel.sql("COALESCE(SUM(amount_required), 0)"), Arel.sql("COALESCE(SUM(amount_paid), 0)"),
-        Arel.sql("COALESCE(SUM(CASE WHEN settled = false AND amount_required IS NOT NULL THEN amount_required - COALESCE(amount_paid, 0) ELSE 0 END), 0)")
+        Arel.sql("COALESCE(SUM(CASE WHEN settled = false AND amount_required IS NOT NULL THEN amount_required - COALESCE(amount_paid, 0) - COALESCE(amount_discount, 0) ELSE 0 END), 0)")
       ).map { |row| Total.new(*row) }
     end
 
@@ -101,7 +101,7 @@ module Records
       return unsettled.where(due_on: ...@today) if status == "overdue"
 
       not_overdue = unsettled.where("due_on IS NULL OR due_on >= ?", @today)
-      partial = "paid_on IS NOT NULL AND amount_paid IS NOT NULL AND amount_required IS NOT NULL AND amount_paid < amount_required"
+      partial = "paid_on IS NOT NULL AND amount_paid IS NOT NULL AND amount_required IS NOT NULL AND amount_paid + COALESCE(amount_discount, 0) < amount_required"
       status == "partial" ? not_overdue.where(partial) : not_overdue.where.not(partial)
     end
   end

@@ -24,7 +24,7 @@
           <%# Not paid yet: Record Payment (Mark Done) opens the payment form, filled in. Amber like "Not paid
               yet", not green: on this page green means paid %>
           <% unless @record.settled %>
-            <%= link_to edit_household_record_path(Current.household, @record, pay: 1), class: press.sub("bg-white", "bg-amber-100") + " text-amber-900" do %><%= image_tag(task ? "icons/maintenance.png" : "icons/paid.png", alt: "", class: "h-4 w-4 object-contain") %><span><%= task ? t(".mark_done") : t(".record_payment") %></span><% end %>
+            <%= link_to edit_household_record_path(Current.household, @record, pay: 1), class: press.sub("bg-white", "bg-amber-100") + " text-amber-900", data: { tip: ("record_payment" unless task) } do %><%= image_tag(task ? "icons/maintenance.png" : "icons/paid.png", alt: "", class: "h-4 w-4 object-contain") %><span><%= task ? t(".mark_done") : t(".record_payment") %></span><% end %>
           <% end %>
           <% if paid_any %>
             <%= link_to edit_household_record_path(Current.household, @record, payment: 1), class: small do %><%= image_tag "icons/edit.png", alt: "", class: "h-4 w-4 object-contain" %><span><%= task ? t(".edit_done") : t(".edit_payment") %></span><% end %>

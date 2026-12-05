@@ -33,7 +33,7 @@
 
   <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:flex">
     <%= link_to drilldown_household_dashboard_path(Current.household, mode: q.mode, year: q.year_param, currency: q.currency, record_type: q.record_type),
-          class: "btn-press rounded-xl bg-white p-3 lg:flex lg:items-baseline lg:gap-2 lg:px-3.5 lg:py-2 hover:bg-green-100", title: t(".show_paid"), data: { turbo_frame: "drilldown" } do %><p class="text-sm text-gray-600"><%= q.all_years? ? t(".spend_all") : t(".spend", year: q.year) %></p><p class="text-xl font-semibold lg:text-lg"><%= money(q.total, q.currency) %></p><% end %>
+          class: "btn-press rounded-xl bg-white p-3 lg:flex lg:items-baseline lg:gap-2 lg:px-3.5 lg:py-2 hover:bg-green-100", title: t(".show_paid"), data: { turbo_frame: "drilldown", tip: "analysis" } do %><p class="text-sm text-gray-600"><%= q.all_years? ? t(".spend_all") : t(".spend", year: q.year) %></p><p class="text-xl font-semibold lg:text-lg"><%= money(q.total, q.currency) %></p><% end %>
     <%= link_to household_records_path(Current.household, status: "unpaid"), class: "btn-press rounded-xl bg-white p-3 lg:flex lg:items-baseline lg:gap-2 lg:px-3.5 lg:py-2 hover:bg-red-100" do %><p class="text-sm text-gray-600"><%= t("records.status.unpaid") %></p><p class="text-xl font-semibold lg:text-lg text-red-700"><%= @counts[:unpaid] %></p><% end %>
     <%= link_to household_records_path(Current.household, status: "overdue"), class: "btn-press rounded-xl bg-white p-3 lg:flex lg:items-baseline lg:gap-2 lg:px-3.5 lg:py-2 hover:bg-amber-100" do %><p class="text-sm text-gray-600"><%= t("records.status.overdue") %></p><p class="text-xl font-semibold lg:text-lg text-red-700"><%= @counts[:overdue] %></p><% end %>
   </div>

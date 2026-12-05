@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -982,6 +982,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_140000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "supply_palette", default: "earthy", null: false
+    t.string "seen_tips", default: [], null: false, array: true
     t.index ["email_address"], name: "index_users_on_email_address", unique: true, where: "(email_address IS NOT NULL)"
     t.index ["unconfirmed_email"], name: "index_users_on_unconfirmed_email"
     t.check_constraint "supply_palette::text = ANY (ARRAY['earthy'::character varying, 'clear'::character varying]::text[])", name: "users_supply_palette"

@@ -11,6 +11,7 @@ Rails.application.routes.draw do
   # My Account and re-auth (PRD §13, §15)
   resource :account, only: %i[show update]
   resource :avatar, only: %i[update destroy]
+  resources :tips, only: :update # a first-time tip was shown (Current.user.seen_tips)
   get "avatars/:user_id" => "avatars#show", as: :user_avatar
   namespace :account do
     resource :email, only: %i[update destroy] do

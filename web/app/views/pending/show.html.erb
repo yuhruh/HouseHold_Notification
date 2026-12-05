@@ -22,7 +22,7 @@
     <% end %>
   <% end %>
   <% if sections.all? { |_, list| list.empty? } %>
-    <p class="text-gray-600"><%= t(".empty") %></p>
+    <% if Current.household.records.none? %><%= render "records/empty_hint" %><% else %><p class="text-gray-600"><%= t(".empty") %></p><% end %>
   <% end %>
   <div class="grid items-start gap-6 lg:gap-4 <%= { 2 => "lg:grid-cols-2", 3 => "lg:grid-cols-2 xl:grid-cols-3" }[columns.size] %>">
     <% columns.each do |column| %>

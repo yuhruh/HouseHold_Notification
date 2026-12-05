@@ -101,7 +101,9 @@
   <% end %>
   </div>
 
-  <% if records.empty? %>
+  <% if records.empty? && !@filter.active? && Current.household.records.none? %>
+    <%= render "records/empty_hint", note: t(".empty") %>
+  <% elsif records.empty? %>
     <p class="text-gray-600"><%= @filter.active? ? t(".no_match") : t(".empty") %></p>
   <% else %>
     <%# One row per record: item, period, due or paid date, amount, status; columns from lg, stacked on a phone %>

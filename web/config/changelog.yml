@@ -3,6 +3,18 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.36.0"
+  date: 2026-12-06
+  en:
+    - "On a phone, New opens \"What do you want to add?\" with two big cards, Bill and Supply, always in the same places (the one for the page you're on is tinted). Scan barcode, Receipt and Log a purchase are small shortcuts under them."
+    - "Tips: the first time you reach a spot, one tip points at it, once: where to add a bill, Used 1 on Supplies, Record Payment on an unpaid bill, the total on Expense Analysis. Got it, or tap anywhere, and it won't show by itself again, on any device."
+    - "A ? in the header, beside the bell, shows the page's tips again any time (it says \"Tips\" when you point at it)."
+    - "Bills with no bills yet say how to add the first one: tap New, then Bill."
+  zh-TW:
+    - "手機上點「新增」會出現「你要新增什麼？」，兩張大卡片：帳單和日用品，位置固定不動（目前這一頁的那張會上色）。掃描條碼、發票和記錄購買是下方的小捷徑。"
+    - "提示：第一次來到某個地方時，會有一個提示指給你看，只出現一次：在哪裡新增帳單、日用品的「用掉 1」、未繳帳單的「記錄繳費」、支出分析的總額。點「知道了」或點旁邊任何地方就關掉，之後在任何裝置都不會自己再跳出來。"
+    - "頁首鈴鐺旁多了一個「?」，隨時可以再看這一頁的提示（滑鼠移上去會顯示「提示」）。"
+    - "還沒有任何帳單時，帳單頁會告訴你怎麼新增第一筆：點「新增」，再點「帳單」。"
 - version: "1.35.1"
   date: 2026-12-06
   en:

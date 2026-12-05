@@ -1,0 +1,29 @@
+zh-TW:
+  tips:
+    help: "這一頁的提示"
+    help_short: "提示"
+    next: "下一步"
+    got_it: "知道了"
+    step: "%{n} / %{total}"
+    new:
+      title: "在這裡新增帳單"
+      body: "點「新增」，再點「帳單」。日用品和發票也在這裡。"
+    bills:
+      title: "待繳帳單"
+      body: "紅色數字是到期的帳單數。點一筆帳單就能記錄繳費。"
+    used_one:
+      title: "用完一個了？"
+      body: "每用完一個就點「用掉 1」。快用完時會移到「該補貨」。"
+    record_payment:
+      title: "繳了嗎？"
+      body: "點「記錄繳費」，會幫你填好今天和上次用的付款方式。"
+    analysis:
+      title: "錢花到哪裡"
+      body: "點總額，就能看到是哪些帳單。"
+    new_sheet:
+      title: "兩種東西"
+      body: "帳單：要繳的錢，像水費、稅金。日用品：家裡常備的東西，像衛生紙。"
+    empty_bills:
+      title: "還沒有帳單"
+      body: "新增第一筆：點「新增」，再點「帳單」。"
+      hint: "水費、電費、稅金…有到期日的都可以。"

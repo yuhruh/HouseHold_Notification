@@ -24,7 +24,11 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body data-controller="app-update supplies-view" data-supplies-view-list-value="<%= household_supplies_path(Current.household) if Current.household %>" data-app-update-url-value="<%= app_version_path %>" data-app-update-version-value="<%= AppVersion.current %>"
+  <%# Tips (TipsHelper, tips_controller): on every household page, for the ? in the header, the New sheet's
+      note and the page's first-time tips %>
+  <% tips = authenticated? && Current.household ? { controller: " tips", list: page_tips.to_json, url: tip_path("KEY"),
+           strings: { next: t("tips.next"), got_it: t("tips.got_it"), step: t("tips.step", n: "%{n}", total: "%{total}") }.to_json } : nil %>
+  <body data-controller="app-update supplies-view<%= tips&.dig(:controller) %>"<% if tips %> data-tips-list-value="<%= tips[:list] %>" data-tips-url-value="<%= tips[:url] %>" data-tips-strings-value="<%= tips[:strings] %>"<% end %> data-supplies-view-list-value="<%= household_supplies_path(Current.household) if Current.household %>" data-app-update-url-value="<%= app_version_path %>" data-app-update-version-value="<%= AppVersion.current %>"
         data-app-update-build-value="<%= AppVersion.build %>" data-app-update-strings-value="<%= t("app_update").slice(:updated, :updated_short, :ready, :checking, :latest, :updating, :failed).to_json %>">
     <% if authenticated? %>
       <%= render "layouts/header" %>

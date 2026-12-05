@@ -5,6 +5,9 @@ class User < ApplicationRecord
   DISPLAY_NAME_MAX = 60
   # What supply category colours look like to this person, in every household: muted or brighter
   SUPPLY_PALETTES = %w[earthy clear].freeze
+  # First-time tips (TipsHelper#page_tips), each shown by itself once: New (add a bill here), the New
+  # sheet's Bill / Supply, −1 on Supplies, Record Payment on an unpaid bill, Analysis's total
+  TIPS = %w[new new_sheet used_one record_payment analysis].freeze
 
   # Google-only users have no password, so presence isn't validated
   has_secure_password validations: false
@@ -81,5 +84,14 @@ class User < ApplicationRecord
   def home_household
     (last_household if last_household_id && memberships.exists?(household_id: last_household_id)) ||
       households.order("memberships.created_at").first
+  end
+
+  def seen_tip?(key) = seen_tips.include?(key)
+
+  # Appended in SQL, so two tips closed at once on two devices both stay seen
+  def see_tip!(key)
+    return if seen_tip?(key)
+    self.class.where(id:).where.not("? = ANY(seen_tips)", key).update_all([ "seen_tips = array_append(seen_tips, ?)", key ])
+    seen_tips << key
   end
 end

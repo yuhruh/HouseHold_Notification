@@ -1,6 +1,9 @@
 <% password_digest = BCrypt::Password.create("password123") %>
+<%# Every first-time tip already seen, so tests aren't covered by one (test/system/tips_test.rb resets them) %>
+<% seen_tips = "{#{User::TIPS.join(",")}}" %>
 
 alex:
+  seen_tips: "<%= seen_tips %>"
   email_address: alex@example.com
   email_confirmed_at: <%= 1.month.ago.to_fs(:db) %>
   password_digest: <%= password_digest %>
@@ -8,18 +11,21 @@ alex:
   time_zone: Asia/Taipei
 
 google_only:
+  seen_tips: "<%= seen_tips %>"
   email_address: sam@example.com
   email_confirmed_at: <%= 1.month.ago.to_fs(:db) %>
   display_name: Sam
   time_zone: Asia/Taipei
 
 pending:
+  seen_tips: "<%= seen_tips %>"
   unconfirmed_email: pending@example.com
   password_digest: <%= password_digest %>
   time_zone: Asia/Taipei
   created_at: <%= 1.day.ago.to_fs(:db) %>
 
 newbie:
+  seen_tips: "<%= seen_tips %>"
   email_address: newbie@example.com
   email_confirmed_at: <%= 1.day.ago.to_fs(:db) %>
   password_digest: <%= password_digest %>

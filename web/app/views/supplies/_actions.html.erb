@@ -19,7 +19,7 @@
     <% batched = brands.list.any?(&:several_batches?) %>
     <% if (brands.several? || batched) && !used_up %>
       <details class="group" data-controller="dropdown" data-action="toggle->dropdown#reveal">
-        <summary aria-label="<%= t("supplies.actions.used_one_label", button: supply_used_one(supply), item: supply.name) %>" class="<%= minus %> block list-none group-open:bg-gray-200 [&::-webkit-details-marker]:hidden">
+        <summary data-tip="used_one" aria-label="<%= t("supplies.actions.used_one_label", button: supply_used_one(supply), item: supply.name) %>" class="<%= minus %> block list-none group-open:bg-gray-200 [&::-webkit-details-marker]:hidden">
           <%= supply_used_one(supply) %>
         </summary>
         <div data-dropdown-target="panel" class="pointer-events-none absolute z-10 pb-28 <%= place %>">
@@ -54,7 +54,7 @@
     <% else %>
       <%= button_to household_supply_counts_path(Current.household, supply), params: { used_one: 1 }, disabled: used_up,
             form: { data: { turbo_stream: true } }, "aria-label": t("supplies.actions.used_one_label", button: supply_used_one(supply), item: supply.name),
-            class: "#{minus} disabled:cursor-not-allowed disabled:opacity-50" do %>
+            class: "#{minus} disabled:cursor-not-allowed disabled:opacity-50", data: { tip: ("used_one" unless used_up) } do %>
         <%= supply_used_one(supply) %>
       <% end %>
     <% end %>

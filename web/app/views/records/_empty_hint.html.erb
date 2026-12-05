@@ -1,0 +1,10 @@
+<%# Bills (To Pay and All) for a household with no bills at all yet: says how to add the first one
+    (New, then Bill) to those who can; `note` is the page's own sentence, under it %>
+<div class="card-raised mx-auto max-w-md space-y-1.5 rounded-2xl bg-white p-6 text-center" data-empty-hint>
+  <p class="text-lg font-bold"><%= t("tips.empty_bills.title") %></p>
+  <% if Current.membership&.can_write? %>
+    <p><%= t("tips.empty_bills.body") %></p>
+    <p class="text-sm text-gray-600"><%= t("tips.empty_bills.hint") %></p>
+  <% end %>
+  <% if local_assigns[:note] %><p class="pt-1 text-sm text-gray-600"><%= note %></p><% end %>
+</div>

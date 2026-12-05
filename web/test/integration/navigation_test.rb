@@ -83,7 +83,7 @@ class NavigationTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "phone: the tab bar has Bills, Analysis, Supplies and New (an Add new sheet, Scan first); the header menus leave them out" do
+  test "phone: the tab bar has Bills, Analysis, Supplies and New (Bill and Supply cards, then shortcuts); the header menus leave them out" do
     sign_in_as users(:alex)
     get household_records_path(@home)
 
@@ -92,14 +92,28 @@ class NavigationTest < ActionDispatch::IntegrationTest
       assert_select "a[href=?]", household_dashboard_path(@home)
       assert_select "a[href=?]", household_supplies_path(@home), text: /日用品/
       assert_select "button[aria-haspopup=dialog] .btn-new"
-      assert_select "dialog[aria-label=新增]" do
-        assert_select "a:first-of-type[href=?]", scan_household_supplies_path(@home)
-        assert_select "a[href=?]", new_household_supply_path(@home)
-        assert_select "a[href=?]", restock_household_supplies_path(@home)
-        assert_select "a[href=?]", new_household_record_path(@home)
+      assert_select "dialog[aria-label=你要新增什麼？]" do
+        assert_select "h2", "你要新增什麼？"
+        # Bill first and tinted on Bills, Supply beside it, always in those places
+        assert_select "a[data-new-card=record].bg-blue-100[href=?]", new_household_record_path(@home), text: /帳單/
+        assert_select "a[data-new-card=supply].bg-white[href=?]", new_household_supply_path(@home), text: /日用品/
+        assert_select "a[href=?]", scan_household_supplies_path(@home), text: /掃描條碼/
+        assert_select "a[href=?]", scan_household_supplies_path(@home, mode: "receipt"), text: /發票/
+        assert_select "a[href=?]", restock_household_supplies_path(@home), text: /記錄購買/
       end
     end
     assert_select "header details a[href=?]", household_pending_path(@home), 0
+  end
+
+  test "on Supplies the New sheet tints Supply; the cards keep their places" do
+    sign_in_as users(:alex)
+    get household_supplies_path(@home)
+
+    assert_select "dialog [data-new-card]" do |cards|
+      assert_equal %w[record supply], cards.map { it["data-new-card"] }
+    end
+    assert_select "a[data-new-card=supply].bg-lime-100"
+    assert_select "a[data-new-card=record].bg-white"
   end
 
   test "the red count is the unpaid bills due today or earlier" do

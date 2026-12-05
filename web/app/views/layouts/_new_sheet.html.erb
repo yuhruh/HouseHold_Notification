@@ -1,0 +1,32 @@
+<%# Tab bar › New on a phone: "What do you want to add?" Bill and Supply as two big cards, always in the
+    same places, the one for the page you're on tinted (Supply on Supplies, Bill elsewhere); Scan barcode,
+    Receipt and Log a purchase as small shortcuts under them. The first time it opens, a note says which
+    is which (tips#dismiss: seen once per person) %>
+<% supplies = current == :supplies %>
+<% unless Current.user.seen_tip?("new_sheet") %>
+  <div data-tip-note class="mb-3 flex items-start justify-between gap-3 rounded-xl border-2 border-blue-300 bg-blue-50 px-3 py-2 text-sm text-blue-950">
+    <span><strong class="block"><%= t("tips.new_sheet.title") %></strong><%= t("tips.new_sheet.body") %></span>
+    <button type="button" data-action="tips#dismiss" data-tips-key-param="new_sheet"
+            class="btn-press press-sm shrink-0 cursor-pointer rounded-xl bg-blue-200 px-3 py-1 text-sm font-bold text-gray-900"><%= t("tips.got_it") %></button>
+  </div>
+<% end %>
+<div class="grid grid-cols-2 gap-3">
+  <% [ [ :record, "new_entry.png", new_household_record_path(household), !supplies, "bg-blue-100" ],
+       [ :supply, "add.png", new_household_supply_path(household), supplies, "bg-lime-100" ] ].each do |key, icon, path, here, tint| %>
+    <%= link_to path, class: "btn-press flex min-h-32 flex-col items-start gap-1 rounded-2xl p-3 text-left text-gray-900 #{here ? tint : 'bg-white'}", data: { new_card: key } do %>
+      <%= image_tag "icons/#{icon}", alt: "", class: "h-8 w-8 object-contain" %>
+      <span class="text-lg font-bold"><%= t("layouts.new_menu.card_#{key}") %></span>
+      <span class="text-xs text-gray-700"><%= t("layouts.new_menu.card_#{key}_hint") %></span>
+    <% end %>
+  <% end %>
+</div>
+<p class="mb-1.5 mt-4 text-xs font-bold text-gray-600"><%= t("layouts.new_menu.shortcuts") %></p>
+<div class="flex flex-wrap gap-2">
+  <% [ [ "import.png", scan_household_supplies_path(household), :scan, nil ],
+       [ "payment.png", scan_household_supplies_path(household, mode: "receipt"), :receipt, nil ],
+       [ "expense.png", restock_household_supplies_path(household), :purchase, modal_link_data ] ].each do |icon, path, key, data| %>
+    <%= link_to path, class: "inline-flex min-h-10 items-center gap-1.5 rounded-full border-2 border-(--card-line) bg-white px-3 text-sm font-semibold text-gray-900 hover:bg-gray-50", data: do %>
+      <%= image_tag "icons/#{icon}", alt: "", class: "h-5 w-5 object-contain" %><span><%= t("layouts.new_menu.short_#{key}") %></span>
+    <% end %>
+  <% end %>
+</div>

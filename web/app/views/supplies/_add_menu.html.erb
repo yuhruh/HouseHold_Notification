@@ -6,6 +6,6 @@
     <%= nav_label("add.png", label) %><span aria-hidden="true">▾</span>
   </summary>
   <div class="card-raised absolute top-full z-30 mt-2 flex w-72 flex-col gap-0.5 rounded-2xl bg-white p-2 text-left text-sm text-gray-900 <%= panel %>">
-    <%= render "layouts/new_items", household: Current.household, current: :supplies, large: false, only: %i[supply scan receipt purchase] %>
+    <%= render "layouts/new_items", household: Current.household, current: :supplies, only: %i[supply scan receipt purchase] %>
   </div>
 </details>

@@ -1,0 +1,29 @@
+en:
+  tips:
+    help: "Tips for this page"
+    help_short: "Tips"
+    next: "Next"
+    got_it: "Got it"
+    step: "%{n} of %{total}"
+    new:
+      title: "Add a bill here"
+      body: "Tap New, then Bill. Supplies and receipts are here too."
+    bills:
+      title: "Bills to pay"
+      body: "The red number is how many are due. Tap a bill to record its payment."
+    used_one:
+      title: "Used one up?"
+      body: "Tap Used 1 each time. When it runs low, it moves to To Buy."
+    record_payment:
+      title: "Paid it?"
+      body: "Tap Record Payment. It fills in today and the payment method you used last time."
+    analysis:
+      title: "Where the money went"
+      body: "Tap the total to see the bills behind it."
+    new_sheet:
+      title: "Two kinds of things"
+      body: "Bill: anything you pay, like water or tax. Supply: things you keep at home, like tissues."
+    empty_bills:
+      title: "No bills yet"
+      body: "Add your first one: tap New, then Bill."
+      hint: "Water, electricity, tax… anything with a due date."

@@ -18,7 +18,7 @@
           <div class="flex items-baseline gap-2"><%= link_to record.title, household_record_path(Current.household, record), data: { turbo_frame: "_top" }, class: "min-w-0 flex-1 break-words font-semibold text-blue-700 underline" %>
             <span class="whitespace-nowrap text-right"><span class="block font-bold"><%= money(shown, record.currency) %></span>
               <% if shown != full %><span class="block text-xs text-gray-500"><%= t(".of_full", amount: money(full, record.currency)) %></span><% end %>
-              <% if record.amount_discount %><span class="block text-xs font-semibold text-blue-800"><%= t("records.index.discount_off", amount: money(record.amount_discount, record.currency)) %></span><% end %></span></div>
+              <% if record.amount_discount %><span class="block text-xs font-semibold text-blue-800"><%= discount_off(record) %></span><% end %></span></div>
           <p class="text-xs text-gray-600"><%= safe_join([ record.period.to_s, "#{t("records.index.paid_on")} #{l(record.paid_on)}", record.payment_method&.name ].compact_blank, " · ") %></p>
           <% if record.details.present? %><p class="line-clamp-2 text-xs text-gray-500"><%= record.details %></p><% end %>
         </li>
@@ -41,7 +41,7 @@
               <td class="py-1 pr-2"><%= link_to record.title, household_record_path(Current.household, record), data: { turbo_frame: "_top" }, class: "text-blue-700 underline" %><span class="block text-xs text-gray-500"><%= record.details %></span></td>
               <td class="whitespace-nowrap py-1 pr-2 text-right font-medium"><%= money(shown, record.currency) %>
                 <% if shown != full %><span class="block text-xs font-normal text-gray-500"><%= t(".of_full", amount: money(full, record.currency)) %></span><% end %>
-                <% if record.amount_discount %><span class="block text-xs font-semibold text-blue-800"><%= t("records.index.discount_off", amount: money(record.amount_discount, record.currency)) %></span><% end %></td>
+                <% if record.amount_discount %><span class="block text-xs font-semibold text-blue-800"><%= discount_off(record) %></span><% end %></td>
               <td class="whitespace-nowrap py-1 pr-2"><%= l(record.paid_on) %></td>
               <td class="py-1 pr-2"><%= record.payment_method&.name %></td></tr>
           <% end %>

@@ -27,7 +27,7 @@ class Records::CsvExportTest < ActiveSupport::TestCase
       currency: "USD", amount_required: 12.5, amount_paid: 12.5, paid_on: Date.new(2026, 1, 3))
     row = CSV.parse(Records::CsvExport.new([ record ]).to_csv)[2]
     assert_equal [ "app-#{record.record_no}", "TRUE", "Expense", "2025", "12月-1月", "水費" ], row.first(6)
-    assert_equal [ "US$12.5", "US$12.5", nil, "2026/1/3" ], row[7, 4]
+    assert_equal [ "US$12.5", "US$12.5", nil, nil, "2026/1/3" ], row[7, 5]
   end
 
   test "records entered in the app round-trip by their app- ID instead of being imported twice" do
@@ -52,7 +52,7 @@ class Records::CsvExportTest < ActiveSupport::TestCase
     csv = Records::CsvExport.new([ record ]).to_csv
     rows = CSV.parse(csv)
     assert_equal [ "Total", "450" ], rows[0][1, 2]
-    assert_equal [ "Required", "Paid", "Discount" ], rows[1][7, 3]
+    assert_equal [ "Required", "Paid", "Discount", "Discount Kind" ], rows[1][7, 4]
     assert_equal [ "TRUE", "550", "450", "100" ], [ rows[2][1], *rows[2][7, 3] ]
     assert_equal "unchanged", import(csv).rows.sole["kind"]
 
@@ -69,7 +69,21 @@ class Records::CsvExportTest < ActiveSupport::TestCase
     record = @home.records.create!(record_type: "expense", category: water, period: Period.parse(2026, "3月"), amount_required: 600, details: "=HYPERLINK(1)", payment_note: "+886")
     csv = Records::CsvExport.new([ record ]).to_csv
     row = CSV.parse(csv)[2]
-    assert_equal [ "'=HYPERLINK(1)", "'+886" ], [ row[6], row[11] ]
+    assert_equal [ "'=HYPERLINK(1)", "'+886" ], [ row[6], row[12] ]
     assert_equal "unchanged", import("\uFEFF#{csv}").rows.sole["kind"]
+  end
+
+  test "a discount kind exports in Discount Kind and round-trips; a sheet can change it" do
+    water = @home.categories.find_by!(name_zh: "水費")
+    record = @home.records.create!(record_type: "expense", category: water, period: Period.parse(2026, "10月-11月"),
+      amount_required: 550, amount_paid: 450, amount_discount: 100, discount_kind: "LINE Points", paid_on: Date.new(2026, 10, 5))
+    csv = Records::CsvExport.new([ record ]).to_csv
+    assert_equal [ "100", "LINE Points" ], CSV.parse(csv)[2][9, 2]
+    assert_equal "unchanged", import(csv).rows.sole["kind"]
+
+    preview = import(csv.sub(",LINE Points,", ",Pi 幣,"))
+    assert_equal [ [ "discount_kind", "LINE Points", "Pi 幣" ] ], preview.rows.sole["fields"].map { |f| f.values_at("field", "base", "sheet") }
+    Imports::Commit.call(preview, user: @user)
+    assert_equal "Pi 幣", record.reload.discount_kind
   end
 end

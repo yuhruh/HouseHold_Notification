@@ -176,6 +176,34 @@ class RecordsTest < ActionDispatch::IntegrationTest
     assert_select "dt", text: "刷卡折抵", count: 0
   end
 
+  test "a discount kind: Record Payment offers the kinds used before and each payment method's last one; pages name it" do
+    pay = @home.payment_methods.create!(name: "LINE Pay", kind: "other")
+    card = @home.payment_methods.create!(name: "Card", kind: "card")
+    add(period: Period.parse(2025, "1月-2月"), amount_required: 500, amount_paid: 400, amount_discount: 100, discount_kind: "Pi 幣", paid_on: Date.new(2026, 1, 5), payment_method: card)
+    add(period: Period.parse(2025, "3月-4月"), amount_required: 500, amount_paid: 400, amount_discount: 100, discount_kind: "LINE Points", paid_on: Date.new(2026, 2, 5), payment_method: pay)
+    add(period: Period.parse(2025, "5月-6月"), amount_required: 500, amount_paid: 400, amount_discount: 100, discount_kind: "LINE Points", paid_on: Date.new(2026, 3, 5), payment_method: pay)
+    record = add(amount_required: 550)
+
+    get edit_household_record_path(@home, record, pay: 1)
+    assert_select "[data-controller=discount-kind]" do |box|
+      assert_equal({ pay.id.to_s => "LINE Points", card.id.to_s => "Pi 幣" }, JSON.parse(box.first["data-discount-kind-by-method-value"]))
+    end
+    assert_select "button[data-discount-kind-target=chip]" do |chips|
+      assert_equal [ "LINE Points", "Pi 幣" ], chips.map { it.text.strip }, "most used first"
+    end
+    assert_select "input[name='record[discount_kind]'][list=discount_kinds]"
+    assert_select "datalist#discount_kinds option[value='LINE Points']"
+
+    patch household_record_path(@home, record), params: { pay: 1, record: form_params(amount_required: "550", amount_paid: "450", amount_discount: "100",
+      discount_kind: "line points", payment_method_id: pay.id, paid_on: taipei_today.iso8601, lock_version: record.lock_version) }
+    assert_equal "LINE Points", record.reload.discount_kind, "typed in another case, it takes the spelling already used"
+    get household_record_path(@home, record)
+    assert_select "dd", text: "NT$100 · LINE Points"
+    assert_match "實付 NT$450 + LINE Points 折抵 NT$100", response.body
+    get household_records_path(@home)
+    assert_select "li#record_#{record.id}", text: /LINE Points 折抵 NT\$100/
+  end
+
   test "Edit Details on a bill paid with a discount: a new amount due keeps the discount and pays the rest" do
     record = add(amount_required: 550, amount_paid: 450, amount_discount: 100, paid_on: Date.new(2026, 3, 1))
     patch household_record_path(@home, record), params: { record: form_params(amount_required: "600", amount_paid: nil, lock_version: record.lock_version).except(:amount_paid) }

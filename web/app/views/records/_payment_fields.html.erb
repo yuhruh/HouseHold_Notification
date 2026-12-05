@@ -108,6 +108,41 @@
             </span>
           </div>
           <p id="amount_discount_warning" class="text-sm font-medium text-red-700" role="alert" hidden data-paid-amount-target="discountWarning"><%= t("records.form.discount_over_due") %></p>
+          <%# What kind (optional): filled in from the payment method's last one ("as last time with LINE Pay"),
+              Change shows the kinds used before as chips, + Other… types a new one. Without JavaScript only the
+              text field shows, with the kinds as suggestions %>
+          <% kinds = discount_kinds %>
+          <div class="space-y-1.5" data-controller="discount-kind" data-discount-kind-by-method-value="<%= last_discount_kinds.to_json %>"
+               data-discount-kind-why-value="<%= t("records.form.kind_why", method: "%{method}") %>"
+               data-action="paid-amount:opened@window->discount-kind#fill paid-amount:method@window->discount-kind#fill paid-amount:closed@window->discount-kind#clear">
+            <p class="text-sm font-semibold"><label for="record_discount_kind"><%= t("records.form.kind_label") %></label> <span class="font-normal text-gray-600"><%= t("records.form.kind_optional") %></span></p>
+            <div class="flex items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5" hidden data-discount-kind-target="filled">
+              <span class="min-w-0"><span class="font-semibold" data-discount-kind-target="filledName"></span>
+                <span class="text-gray-600" data-discount-kind-target="filledWhy"></span></span>
+              <button type="button" class="shrink-0 cursor-pointer text-sm font-semibold text-blue-800 underline" data-action="discount-kind#change"><%= t("records.form.kind_change") %></button>
+            </div>
+            <div class="space-y-1" hidden data-discount-kind-target="chips">
+              <div class="flex flex-wrap gap-1.5">
+                <% kinds.each do |kind| %>
+                  <button type="button" class="min-h-8 cursor-pointer rounded-full border-2 border-gray-400 bg-white px-3 text-sm font-semibold text-gray-900 aria-pressed:border-blue-800 aria-pressed:bg-blue-100 aria-pressed:text-blue-900"
+                          aria-pressed="false" data-discount-kind-target="chip" data-discount-kind-kind-param="<%= kind %>" data-action="discount-kind#pick"><%= kind %></button>
+                <% end %>
+                <button type="button" class="min-h-8 cursor-pointer rounded-full border-2 border-dashed border-blue-800 bg-white px-3 text-sm font-semibold text-blue-800" data-action="discount-kind#other"><%= t("records.form.kind_other") %></button>
+              </div>
+              <% if kinds.any? %><p class="text-xs text-gray-600"><%= t("records.form.kind_hint") %></p><% end %>
+            </div>
+            <div class="space-y-1" data-discount-kind-target="otherRow">
+              <div class="flex items-center gap-2">
+                <%= form.text_field :discount_kind, maxlength: 40, size: 8, list: "discount_kinds", placeholder: t("records.form.kind_placeholder"), autocomplete: "off",
+                      class: "block min-w-0 flex-1 rounded-md border border-gray-400 bg-white px-2 py-1.5 shadow-sm focus:outline-blue-600",
+                      data: { discount_kind_target: "field", action: "keydown.enter->discount-kind#ok:prevent" } %>
+                <button type="button" class="btn-press press-sm shrink-0 cursor-pointer rounded-xl bg-blue-200 px-3 py-1 text-sm font-medium text-gray-900" hidden data-discount-kind-target="otherButton" data-action="discount-kind#ok"><%= t("records.form.kind_ok") %></button>
+                <button type="button" class="shrink-0 cursor-pointer text-sm text-gray-700 underline" hidden data-discount-kind-target="otherButton" data-action="discount-kind#cancel"><%= t("records.form.kind_cancel") %></button>
+              </div>
+              <p class="text-xs text-gray-600" hidden data-discount-kind-target="otherButton"><%= t("records.form.kind_new_hint") %></p>
+              <datalist id="discount_kinds"><% kinds.each do |kind| %><option value="<%= kind %>"></option><% end %></datalist>
+            </div>
+          </div>
           <div class="border-t-2 border-gray-700" hidden data-paid-amount-target="receiptTotal"></div>
           <p class="flex items-center justify-between gap-2 text-base font-bold" hidden data-paid-amount-target="receiptTotal">
             <span><%= t("records.form.you_paid") %></span><span data-paid-amount-target="receiptPaid"></span></p>
@@ -127,7 +162,7 @@
         <div>
           <%= form.label :payment_method_id, class: "block text-sm font-medium" %>
           <%= form.select :payment_method_id, payment_method_options(record, add: true), { include_blank: t("records.form.none"), selected: payment_method_choice(record) }, class: field,
-                data: { default_payment_target: "payment", new_payment_method_target: "menu", action: "new-payment-method#toggle" } %>
+                data: { default_payment_target: "payment", new_payment_method_target: "menu", action: "new-payment-method#toggle paid-amount#methodChanged" } %>
         </div>
       </div>
       <%= render "payment_methods/inline_fields", method: @new_payment_method&.new_record? ? @new_payment_method : nil %>

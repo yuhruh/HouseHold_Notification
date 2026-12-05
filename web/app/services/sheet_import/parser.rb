@@ -10,7 +10,7 @@ module SheetImport
     STALE_CHAIN_DAYS = 30
 
     Row = Struct.new(:line, :id, :done_in_sheet, :record_type, :period, :item, :category, :details,
-                     :required, :paid, :discount, :currency, :finished_on, :note, :next_due_on, :status,
+                     :required, :paid, :discount, :discount_kind, :currency, :finished_on, :note, :next_due_on, :status,
                      :errors, :warnings, keyword_init: true) do
       def error(message) = errors << message
       def warn(message) = warnings << message
@@ -86,6 +86,7 @@ module SheetImport
         required: find.("required"),
         paid: find.("paid"),
         discount: find.("discount", "折抵"), # optional: a card discount (exports since 2026-12)
+        discount_kind: find.("discount kind", "折抵種類"), # optional: LINE Points, Pi 幣…
         finished: find.("finished date", "finished")
       }
       columns[:item] = find.("item", "項目") || (columns[:month] && names[columns[:month] + 1].to_s.empty? ? columns[:month] + 1 : nil)
@@ -100,7 +101,7 @@ module SheetImport
     def parse_row(cells, line, columns)
       cell = ->(key) { columns[key] ? cells[columns[key]].to_s.strip.sub(/\A'(?=[=+\-@])/, "") : "" }
       row = Row.new(line: line, errors: [], warnings: [], id: cell.(:id), item: cell.(:item),
-                    details: cell.(:details).presence, note: cell.(:note).presence,
+                    details: cell.(:details).presence, note: cell.(:note).presence, discount_kind: cell.(:discount_kind).squish.presence,
                     done_in_sheet: DONE_VALUES.include?(cell.(:done).downcase))
 
       row.error("ID is blank") if row.id.empty?
@@ -159,6 +160,7 @@ module SheetImport
     def apply_done_rule(row)
       required, finished = row.required, row.finished_on
       row.discount = nil if row.record_type == :maintenance # a task's cost has no card discount
+      row.discount_kind = nil unless row.discount
       # A card discount counts toward the bill: Paid + Discount = Required is paid in full
       paid = row.paid && row.paid + row.discount.to_d
       if required && paid && paid > required

@@ -3,9 +3,9 @@ require "csv"
 module Records
   # CSV in the 記錄 tab's layout (PRD → Sheet cutover), so an export re-imports unchanged: the Total
   # row above the header, then ID, ✅, Type, year, month, Item, Detailed, Required, Paid, Discount
-  # (a card discount; the Total adds up Paid only), Finished Date, Note. Records entered in the app have no sheet ID and export as "app-<record_no>".
+  # (a card discount; the Total adds up Paid only), Discount Kind, Finished Date, Note. Records entered in the app have no sheet ID and export as "app-<record_no>".
   class CsvExport
-    HEADER = [ "ID", "✅", "Type", "year", "month", "Item", "Detailed", "Required", "Paid", "Discount", "Finished Date", "Note" ].freeze
+    HEADER = [ "ID", "✅", "Type", "year", "month", "Item", "Detailed", "Required", "Paid", "Discount", "Discount Kind", "Finished Date", "Note" ].freeze
     FORMULA = /\A[=+\-@\t\r]/
 
     def initialize(records)
@@ -30,7 +30,7 @@ module Records
       [
         record.import_key || self.class.app_key(record), record.settled ? "TRUE" : "FALSE", record.record_type.capitalize,
         record.period_year, month(record), text(record.import_snapshot&.dig("item") || record.title), text(record.details),
-        amount(record.amount_required, record.currency), amount(record.amount_paid, record.currency), amount(record.amount_discount, record.currency),
+        amount(record.amount_required, record.currency), amount(record.amount_paid, record.currency), amount(record.amount_discount, record.currency), text(record.discount_kind),
         record.paid_on&.strftime("%Y/%-m/%-d"), text(record.payment_note)
       ]
     end

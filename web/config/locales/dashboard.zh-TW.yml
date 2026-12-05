@@ -18,6 +18,10 @@ zh-TW:
         one: "折抵 %{amount} · %{count} 筆"
         other: "折抵 %{amount} · %{count} 筆"
       discount_note: "刷卡折抵 %{discount} · 實付 %{paid}"
+      no_kind: "不分類"
+      kind_sum:
+        one: "%{amount} · %{count} 筆"
+        other: "%{amount} · %{count} 筆"
       show_paid: "列出這個金額的記錄"
       all_years: "全部年度"
       monthly: "每月支出（依類型）"

@@ -8,7 +8,8 @@ import { Controller } from "@hotwired/stimulus"
 //
 // Card discount or bonus (optional): "+ Card discount or bonus?" opens a small receipt, Amount due
 // − Card discount = You paid. Paid in full then pays the amount due less the discount; Partly paid
-// shows what's left. ✕ (or leaving it blank) makes the discount 0 again.
+// shows what's left. ✕ (or leaving it blank) makes the discount 0 again. Opening, closing and a new
+// payment method are announced (paid-amount:opened / closed / method) for its "What kind?" line.
 export default class extends Controller {
   static targets = ["due", "paid", "paidField", "paidOn", "choice", "warning", "currency",
     "discountBox", "discountLink", "discountClose", "discount", "discountWarning", "receipt", "receiptDue",
@@ -80,13 +81,26 @@ export default class extends Controller {
   openDiscount() {
     this.toggleReceipt(true)
     this.discountTarget.focus()
+    this.dispatch("opened", { detail: this.method })
   }
 
   closeDiscount() {
     this.discountTarget.value = ""
     this.toggleReceipt(false)
     this.sync()
+    this.dispatch("closed")
     if (this.selected !== "none") this.discountLinkTarget.focus()
+  }
+
+  methodChanged() {
+    if (this.hasReceiptTarget && !this.receiptTarget.hidden) this.dispatch("method", { detail: this.method })
+  }
+
+  // The chosen payment method: its id and name
+  get method() {
+    const select = this.element.querySelector("select[name='record[payment_method_id]']")
+    const option = select?.selectedOptions[0]
+    return { id: select?.value || "", name: option?.textContent.trim() || "" }
   }
 
   toggleReceipt(open) {

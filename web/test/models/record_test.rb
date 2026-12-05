@@ -145,4 +145,14 @@ class RecordTest < ActiveSupport::TestCase
     assert_includes build(amount_required: 550, amount_discount: 600).tap(&:validate).errors.details[:amount_discount], { error: :discount_exceeds_required }
     assert_includes build(amount_discount: -1).tap(&:validate).errors.details[:amount_discount], { error: :greater_than_or_equal_to, value: -1, count: 0 }
   end
+
+  test "a discount kind is optional, belongs to a discount, and takes the spelling already used" do
+    paid = { amount_required: 550, amount_paid: 450, amount_discount: 100, paid_on: Date.new(2026, 4, 1) }
+    build(**paid, discount_kind: "  LINE   Points ").save!
+    assert_equal "LINE Points", build(**paid, discount_kind: "line points").tap(&:validate).discount_kind
+    assert_equal "Pi 幣", build(**paid, discount_kind: "Pi 幣").tap(&:validate).discount_kind
+    assert_nil build(**paid, discount_kind: " ").tap(&:validate).discount_kind
+    assert_nil build(**paid.except(:amount_discount).merge(amount_paid: 550), discount_kind: "LINE Points").tap(&:validate).discount_kind, "no discount, no kind"
+    assert_not build(**paid, discount_kind: "x" * 41).valid?
+  end
 end

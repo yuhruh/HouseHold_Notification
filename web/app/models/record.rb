@@ -19,12 +19,14 @@ class Record < ApplicationRecord
   # A field left empty in the form is stored as nil, as the sheet import does. external_ref is set
   # when the 欣桃天然氣 sync created or adopted the bill: "shintao:<用戶編號>:<限繳日>"
   normalizes :details, :payment_note, :bill_number, :external_ref, with: ->(text) { text.presence }
+  normalizes :discount_kind, with: ->(text) { text.squish.presence }
   # A card discount of 0 is no discount: stored as nil, so it's never shown
   normalizes :amount_discount, with: ->(amount) { amount.zero? ? nil : amount }
 
   validates :title, presence: true, length: { maximum: 100 }
   validates :details, length: { maximum: 200 }
   validates :payment_note, length: { maximum: 2000 }
+  validates :discount_kind, length: { maximum: 40 }
   validates :currency, inclusion: { in: Household::CURRENCIES }
   validates :amount_required, :amount_paid, :amount_discount, numericality: { greater_than_or_equal_to: 0, less_than: MAX_AMOUNT }, allow_nil: true
   validates :period_year, numericality: { only_integer: true, in: 2000..2100 }
@@ -102,6 +104,12 @@ class Record < ApplicationRecord
     self.next_due_on = nil if recurring_template_id
     # Maintenance has a cost, not a bill: no card discount
     self.amount_discount = nil if maintenance?
+    # A kind belongs to a discount; typed in another case it takes the spelling already used ("line points"
+    # → "LINE Points"), so it adds up as one
+    self.discount_kind = nil unless amount_discount
+    if discount_kind && household
+      self.discount_kind = household.records.where.not(id:).where("LOWER(discount_kind) = ?", discount_kind.downcase).pick(:discount_kind) || discount_kind
+    end
   end
 
   def period_end_year_follows_rule

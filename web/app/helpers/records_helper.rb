@@ -79,7 +79,17 @@ module RecordsHelper
   def paid_with_discount(record)
     return unless record.amount_paid
     paid = money(record.amount_paid, record.currency)
-    record.amount_discount ? t("records.show.status_line.paid_with_discount", paid:, discount: money(record.amount_discount, record.currency)) : paid
+    return paid unless record.amount_discount
+    discount = money(record.amount_discount, record.currency)
+    if record.discount_kind then t("records.show.status_line.paid_with_discount_kind", paid:, discount:, kind: record.discount_kind)
+    else t("records.show.status_line.paid_with_discount", paid:, discount:)
+    end
+  end
+
+  # "NT$100 off" or "NT$100 off · LINE Points" (中文: "LINE Points 折抵 NT$100"), for a record with a discount
+  def discount_off(record)
+    amount = money(record.amount_discount, record.currency)
+    record.discount_kind ? t("records.index.discount_off_kind", amount:, kind: record.discount_kind) : t("records.index.discount_off", amount:)
   end
 
   # Maintenance is a task, not a bill: done (with what it cost) or not done yet, with its expected cost
@@ -128,6 +138,20 @@ module RecordsHelper
     active = Current.household.payment_methods.active.pluck(:id).to_set
     Current.household.records.where.not(payment_method_id: nil).order(Arel.sql("paid_on DESC NULLS LAST"), id: :desc)
       .pluck(:category_id, :payment_method_id).each_with_object({}) { |(category, pm), map| map[category.to_s] ||= pm if active.include?(pm) }
+  end
+
+  # The discount kinds this household has used (LINE Points, Pi 幣…), most used first, then most recent
+  def discount_kinds(limit: 8)
+    Current.household.records.where.not(discount_kind: nil).group(:discount_kind)
+      .order(Arel.sql("COUNT(*) DESC, MAX(paid_on) DESC NULLS LAST")).limit(limit).pluck(:discount_kind)
+  end
+
+  # Each payment method's kind from its latest bill with a discount ("" when that one had no kind), so
+  # Record Payment can fill it in: {"payment_method_id" => "LINE Points"}
+  def last_discount_kinds
+    Current.household.records.where.not(amount_discount: nil).where.not(payment_method_id: nil)
+      .order(Arel.sql("paid_on DESC NULLS LAST"), id: :desc).pluck(:payment_method_id, :discount_kind)
+      .each_with_object({}) { |(pm, kind), map| map[pm.to_s] = kind.to_s unless map.key?(pm.to_s) }
   end
 
   # Page numbers to link: the first, the last and two either side of the current one; nil = a gap

@@ -9,10 +9,12 @@
     - "Record Payment can take a card discount or bonus: tap \"+ Card discount or bonus?\" under Paid In Full and type it in, and a small receipt shows Amount Due − Card discount = You paid (NT$550 − NT$100 = NT$450). The bill counts as paid in full. With no discount, leave it closed: it's 0."
     - "A bill paid with a discount shows it on its page (Card Discount NT$100) and in Bills (\"NT$100 off\" under what you paid). Totals, spending and the export add up what you paid; the export also has a Discount column, so it imports back as paid in full."
     - "Expense Analysis: a \"Card Discounts In 2026\" line under the totals adds up the year's discounts; tap it to see the bills. The water, electricity and gas chart counts the whole bill, so a discount doesn't look like a cheap month: those points are hollow rings that say how much came off."
+    - "A discount can say what kind it was (LINE Points, Pi 幣, 全支付…), if you like: it fills in what you used last time with that payment method, Change shows the kinds you've used to tap, and + Other… adds a new one. Bills, the bill page and the export name it, and Card Discounts adds up each kind."
   zh-TW:
     - "記錄繳費可以填刷卡折抵或回饋：在「全額已繳」下方點「+ 刷卡有折抵或回饋？」輸入金額，會出現一張小收據：應繳 − 刷卡折抵 = 實付（NT$550 − NT$100 = NT$450），帳單算全額繳清。沒有折抵就不用打開，當作 0。"
     - "有折抵的帳單會在帳單頁顯示（刷卡折抵 NT$100），帳單清單在實付金額下方顯示「折抵 NT$100」。合計、花費和匯出都以實付金額計算；匯出檔多了 Discount 欄，匯入回來仍是全額繳清。"
     - "支出分析：合計下方多一行「2026 年刷卡折抵」，加總當年的折抵，點開可看是哪幾筆帳單。水電瓦斯圖表以整張帳單金額計算，折抵不會看起來像那個月比較便宜；有折抵的點是空心圓，會顯示折抵了多少。"
+    - "折抵可以註明是哪一種（LINE Points、Pi 幣、全支付…），也可以不填：會自動帶入上次用同一個付款方式時的種類，點「修改」可從用過的種類中選，「+ 其他…」可新增。帳單清單、帳單頁和匯出都會顯示種類，「刷卡折抵」也會分種類加總。"
 - version: "1.34.5"
   date: 2026-12-01
   en:

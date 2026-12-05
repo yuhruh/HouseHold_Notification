@@ -76,4 +76,20 @@ class DashboardTest < ActionDispatch::IntegrationTest
     get household_dashboard_path(@home, year: year - 1)
     assert_select "details#card_discounts", 0
   end
+
+  test "card discounts with kinds: the open line adds up each kind first, then tags each bill" do
+    water = @home.categories.find_by!(name_zh: "水費")
+    year = Date.current.year
+    [ [ "1月", 100, "LINE Points" ], [ "2月", 50, "LINE Points" ], [ "3月", 80, "Pi 幣" ], [ "4月", 20, nil ] ].each_with_index do |(months, off, kind), i|
+      @home.records.create!(record_type: "expense", category: water, period: Period.parse(year, months),
+        amount_required: 500, amount_paid: 500 - off, amount_discount: off, discount_kind: kind, paid_on: Date.new(year, 5, i + 1))
+    end
+    sign_in_as users(:alex)
+    get household_dashboard_path(@home)
+    assert_select "details#card_discounts dl dt" do |kinds|
+      assert_equal [ "LINE Points", "Pi 幣", "不分類" ], kinds.map { it.text.strip }
+    end
+    assert_select "details#card_discounts dl dd", text: "NT$150 · 2 筆"
+    assert_select "details#card_discounts li span.rounded-md", text: "Pi 幣"
+  end
 end

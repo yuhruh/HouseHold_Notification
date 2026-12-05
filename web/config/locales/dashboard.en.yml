@@ -18,6 +18,10 @@ en:
         one: "%{amount} off · 1 bill"
         other: "%{amount} off · %{count} bills"
       discount_note: "%{discount} card discount · paid %{paid}"
+      no_kind: "No kind"
+      kind_sum:
+        one: "%{amount} · 1 bill"
+        other: "%{amount} · %{count} bills"
       show_paid: "Show the records behind this amount"
       all_years: "All Years"
       monthly: "Monthly Spending By Type"

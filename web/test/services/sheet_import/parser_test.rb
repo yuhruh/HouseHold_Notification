@@ -106,4 +106,15 @@ class SheetImport::ParserTest < ActiveSupport::TestCase
     assert_equal [ :paid, nil ], [ rows["3"].status, rows["3"].discount ], "a Discount of 0 is no discount"
     assert_equal [ "Paid 450 + Discount 100 is more than Required 500" ], rows["4"].errors
   end
+
+  test "an optional Discount Kind column is read with the discount, and dropped without one" do
+    csv = <<~CSV
+      ID,✅,Type,year,month,Item,Detailed,Required,Paid,Discount,Discount Kind,Finished Date,Note
+      1,TRUE,Expense,2026,10月-11月,水費,,550,450,100, LINE  Points ,2026/12/5,
+      2,TRUE,Expense,2026,8月-9月,水費,,610,610,,Pi 幣,2026/10/6,
+    CSV
+    rows = SheetImport::Parser.new(csv, today: Date.new(2026, 12, 5)).call.rows.index_by(&:id)
+    assert_equal "LINE Points", rows["1"].discount_kind
+    assert_nil rows["2"].discount_kind
+  end
 end

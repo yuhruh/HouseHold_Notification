@@ -149,7 +149,8 @@ Home Screen.
   **Scan barcode**, **Receipt / invoice** and **Restock**. On a phone it is a sheet from the bottom;
   from 640px it is a 520px card (near the bottom on an upright tablet, in the middle of the screen
   from 1024px). It closes on Cancel or a tap outside it. On a wider screen the header's **+ New ▾**
-  menu adds a bill, a supply item or a purchase, or scans a barcode or receipt.
+  menu has the same choices in the same words and order, each with its one-line hint: Bill and
+  Supply on top (the current page's in blue), then **Other ways to add supplies**.
 - **Tips:** the first time someone reaches a spot, one tip points at it, once (where to add a bill,
   Used 1 on Supplies, Record Payment on an unpaid bill, the total on Expense Analysis, the New
   sheet). **Got it** or a tap anywhere saves it on the account, so it doesn't come back on any device.
@@ -308,10 +309,9 @@ Home Screen.
 - **New item** can include **I already bought these** (date, how many, price, store, expiry), so an
   item bought a while ago has a usage rate from the first day. **Also add to Ledger** on any purchase
   creates a paid expense in the 日用品 category.
-- **Add**: **+ New ▾** in the header (Scan product barcode, Add a receipt, Supply item, Log a
-  purchase… and Bill / record) and **New** in the tab bar (Supply, then **Other ways to add
-  supplies**: Scan barcode, Receipt / invoice, Restock) are the places to add. **Log a purchase** /
-  **Restock** asks **What did you buy?**, the Buy soon items first.
+- **Add**: **New** in the tab bar, or **+ New ▾** in the header on a wide screen, is the place to
+  add: **Supply**, then **Other ways to add supplies**: Scan barcode, Receipt / invoice and
+  **Restock**, which asks **What did you buy?**, the Buy soon items first.
 - **Scanning**, read in the browser (camera, a photo, a pasted screenshot or the typed number):
   - a **product barcode** (EAN-13/JAN, EAN-8, UPC) goes to the item it was saved with (the
     Restock form, product filled in), or is looked up in Open Food / Beauty / Products Facts and,
@@ -491,7 +491,7 @@ In short:
 6. **Turn on notifications:** your menu → **My Account**, tick **Push** and tap **Enable
    notifications**. Choose your reminder time there too. On Android, set Chrome's battery use to
    Unrestricted so pushes arrive on time.
-7. **Add bills:** **New → Bill** (or **+ New ▾ → Bill / record**), and **Fill In From the Bill** to
+7. **Add bills:** **New → Bill**, and **Fill In From the Bill** to
    fill it from the barcodes, a bill PDF or a photo.
 8. **Every day:** check **Bills › To Pay** (and **Coming Up** for later), tap **Record Payment** after
    paying (with a **Card discount** if the card took some off), and add photos for receipts.

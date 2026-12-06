@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.37.1"
+  date: 2026-12-06
+  en:
+    - "On a wide computer screen, the + New ▾ menu in the header now uses the same words and order as New on a phone or tablet: Bill and Supply on top (the one for the page you're on in blue), then \"Other ways to add supplies\" in a light green box: Scan barcode, Receipt / invoice and Restock. Each choice has a short line saying what it's for. Add your first supply, on an empty Supplies page, matches too."
+  zh-TW:
+    - "在寬螢幕電腦上，頁首的「新增 ▾」選單改成和手機、平板上的「新增」一樣的名稱和順序：「帳單」和「日用品」在最上面（目前這一頁的那個是藍色），下面淺綠色框是「其他新增日用品的方式」：掃描條碼、發票／電子發票、補貨。每個選項下面都有一行小字說明用途。空白日用品頁的「新增第一項日用品」也一樣。"
 - version: "1.37.0"
   date: 2026-12-06
   en:

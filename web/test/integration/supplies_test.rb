@@ -19,10 +19,10 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "main div.text-center details summary", /新增第一項日用品/
     assert_select "main div.text-center details" do
       assert_select "a", 4
-      assert_select "a:first-child[href=?]", new_household_supply_path(@home), text: /日用品項目/
-      assert_select "a[href=?]", scan_household_supplies_path(@home), text: /掃描商品條碼/
-      assert_select "a[href=?]", scan_household_supplies_path(@home, mode: "receipt"), text: /新增發票/
-      assert_select "a[href=?]", restock_household_supplies_path(@home), text: /記錄購買/
+      assert_select "a:first-child.bg-blue-100[href=?]", new_household_supply_path(@home), text: /日用品/
+      assert_select "[data-new-shortcuts] a[href=?]", scan_household_supplies_path(@home), text: /掃描條碼/
+      assert_select "[data-new-shortcuts] a[href=?]", scan_household_supplies_path(@home, mode: "receipt"), text: /發票／電子發票/
+      assert_select "[data-new-shortcuts] a[href=?]", restock_household_supplies_path(@home), text: /補貨/
       assert_select "a[href=?]", new_household_record_path(@home), 0
     end
 

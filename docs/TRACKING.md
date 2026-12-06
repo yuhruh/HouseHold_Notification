@@ -158,7 +158,8 @@ M1 code complete 2026-10-19 (PRs #5–#7). Exit criterion "all auth/role/deletio
 | Card discount on Record Payment (`records.amount_discount`), kind (`records.discount_kind`), Card Discounts on Expense Analysis, Discount columns in the export | ☑ | 1.35.0, 2026-12-05 (1e50d5a, deee1b9); migrations `AddAmountDiscountToRecords`, `AddDiscountKindToRecords` |
 | Record Payment fits one phone screen; discount always shown | ☑ | 1.35.1, 2026-12-06 (869b6b4) |
 | New opens Bill and Supply cards; first-time tips (`users.seen_tips`) and a ? for each page's tips; empty Bills hint | ☑ | 1.36.0, 2026-12-06 (94282ac); migration `AddSeenTipsToUsers` |
-| New as a 520px card on a computer or tablet; "Other ways to add supplies" (Scan barcode, Receipt / invoice, Restock) | ☑ | 1.36.1, 2026-12-06 (e8c7156). The header's + New ▾ menu still says Log a purchase… / Add a receipt: matching it is open |
+| New as a 520px card on a computer or tablet; "Other ways to add supplies" (Scan barcode, Receipt / invoice, Restock) | ☑ | 1.36.1, 2026-12-06 (e8c7156) |
+| The header's + New ▾ menu in New's words and order, with a hint under each choice | ☑ | 1.37.1, 2026-12-06. Mock-ups on the design canvas, page "Header + New ▾ wording" (M3 picked) |
 
 ## Pending decisions
 

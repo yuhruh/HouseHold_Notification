@@ -21,7 +21,16 @@ class NavigationTest < ActionDispatch::IntegrationTest
     assert_select "header nav > a[href=?]", household_supplies_path(@home), text: /日用品/
     assert_select "header details summary.btn-new", /新增/
     assert_select "header details a[href=?]", new_household_record_path(@home), 1
-    assert_select "header details a:first-child.bg-blue-100[href=?]", new_household_record_path(@home), 1, "on Bills, Bill / record comes first"
+    assert_select "header details a[data-new-item]", 5
+    assert_select "header details > div > a[data-new-item]", 2, "Bill and Supply on top"
+    assert_select "header details a[data-new-item=record].bg-blue-100[href=?]", new_household_record_path(@home), 1, "on Bills, Bill is tinted"
+    assert_select "header details a[data-new-item=record]", text: /帳單.*水費、電費、稅金/m
+    assert_select "header details [data-new-shortcuts]", text: /其他新增日用品的方式/ do
+      assert_select "a[data-new-item]", 3
+      assert_select "a[href=?]", scan_household_supplies_path(@home), text: /掃描條碼.*用條碼找到日用品/m
+      assert_select "a[href=?]", scan_household_supplies_path(@home, mode: "receipt"), text: /發票／電子發票/
+      assert_select "a[href=?]", restock_household_supplies_path(@home), text: /補貨.*記下買了什麼/m
+    end
     get household_pending_path(@home)
     assert_select "header nav > a.bg-blue-100[href=?]", household_pending_path(@home)
     get household_dashboard_path(@home)
@@ -29,7 +38,8 @@ class NavigationTest < ActionDispatch::IntegrationTest
     assert_select "header nav > a.bg-blue-100[href=?]", household_pending_path(@home), 0
     get household_supplies_path(@home)
     assert_select "header nav > a.bg-blue-100[aria-current=page][href=?]", household_supplies_path(@home)
-    assert_select "header details a:first-child.bg-blue-100[href=?]", new_household_supply_path(@home), 1, "on Supplies, Supply item comes first"
+    assert_select "header details a[data-new-item=supply].bg-blue-100[href=?]", new_household_supply_path(@home), 1, "on Supplies, Supply is tinted"
+    assert_select "header details a[data-new-item]:first-child[href=?]", new_household_record_path(@home), 1, "Bill stays on top"
   end
 
   test "Bills is one page: To Pay, Coming Up and All tabs under the title, each with its count" do

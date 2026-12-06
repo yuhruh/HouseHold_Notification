@@ -1390,10 +1390,10 @@ the Expiring and category filter switches, the ~monthly estimate, cards on a pho
 Total, Inventory:, Favorite beside Edit item, Where to buy, History and Price history folded; Add an old
 price), Which one did you use? (fix a −1 from History), New item (after a scan: It's one of my items), Edit (dialog on a computer; the item's
 barcodes with Remove; Archive item, Combine another item into this one, Delete item), Which item
-joins …? (same category first), Log a purchase (picker, Buy soon first; "Which item is this?" for a scanned
+joins …? (same category first), Restock › What did you buy? (picker, Buy soon first; "Which item is this?" for a scanned
 barcode), Restock (Product or brand), Scan, Receipt review. The header's **+ New ▾** menu (from
-1550px) offers Scan product barcode, Add a receipt, Supply item, Log a purchase… and Bill / record.
-Under 1550px the tab bar's **New** asks **What do you want to add?**: Bill and Supply as two cards
+1550px) has New's choices in its words and order, each with its card's one-line hint: Bill and
+Supply (the current page's tinted), then Other ways to add supplies (1.37.1). Under 1550px the tab bar's **New** asks **What do you want to add?**: Bill and Supply as two cards
 (the current page's tinted), then **Other ways to add supplies** (Scan barcode, Receipt / invoice,
 Restock) in a light green box; a bottom sheet on a phone, a 520px card from 640px (near the bottom,
 in the middle of the screen from 1024px), closed by Cancel or a tap outside it (1.36.0, 1.36.1).

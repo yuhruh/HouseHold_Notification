@@ -24,6 +24,16 @@ module Supplies
       count
     end
 
+    # A −1 put on the wrong brand or box, moved to the one picked (a Brands::Choice). The count stays
+    # the same; only which box it took from changes
+    def self.move(count, choice)
+      supply = count.supply
+      SupplyCount.transaction do
+        count.update!(used_product: choice.key, used_purchase: choice.purchase, used_no_purchase: choice.purchase.nil?)
+        StockChanged.call(supply)
+      end
+    end
+
     def self.undo(count)
       supply = count.supply
       SupplyCount.transaction do

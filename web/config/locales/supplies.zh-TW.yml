@@ -259,6 +259,21 @@ zh-TW:
       counted: "已更新數量 · 剩 %{left}"
       undone: "已復原 · 剩 %{left}"
       undo: "復原"
+    fix:
+      open: "修正這一筆：%{line}"
+      title: "%{date} %{time} · 用掉 1"
+      question: "用掉的是哪一個？"
+      this_line: "目前記在這"
+      left_then: "當天剩 %{left}"
+      no_purchase: "沒有購買記錄"
+      only_one: "當天只有這一盒還有剩，沒有別的可以改。"
+      save: "儲存"
+      remove: "其實沒用掉：刪除這一筆"
+      moved: "已把 %{date} 的「用掉 1」改到 %{name}"
+      unchanged: "沒有變更"
+      removed: "已刪除 · 剩 %{left}"
+      gone: "那一盒當天已經沒有剩了，請重新選。"
+      not_latest: "只有最新的一筆可以刪除，但仍可以改到別的盒子。"
     alerts:
       title:
         one: "%{household}：1 項日用品需要注意"

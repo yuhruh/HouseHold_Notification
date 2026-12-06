@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.37.0"
+  date: 2026-12-06
+  en:
+    - "Tapped Used 1 on the wrong brand and missed the 8-second Undo? Tap that line in the item's History (each Used 1 line has a ›): \"Which one did you use?\" lists the boxes that had some left that day. Pick the right one and Save: the line moves there and each box's numbers follow, while the item's count stays the same. Works for older lines too."
+    - "On your newest change, the same window also has \"Didn't use one: remove this line\"."
+  zh-TW:
+    - "按「用掉 1」按錯品牌，又錯過 8 秒的「復原」？在品項的記錄裡點那一行（每行「用掉 1」右邊有 ›）：「用掉的是哪一個？」會列出當天還有剩的每一盒，選對的那一盒按「儲存」，那一行就會移過去，各盒的數量跟著更新，品項的總數不變。舊的記錄也可以改。"
+    - "最新的一筆還可以按「其實沒用掉：刪除這一筆」。"
 - version: "1.36.1"
   date: 2026-12-06
   en:

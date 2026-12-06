@@ -3,10 +3,12 @@
     in stock are open, the one to use first on top, in the category's colour; used-up ones fold to one
     grey line. Counts that changed nothing are listed last. Folded, the summary is two lines: History
     with what's left in the box in use pinned at the right, then that box's brand (or, with none in
-    use, the last box or count); open, both step aside so nothing shows twice.
+    use, the last box or count); open, both step aside so nothing shows twice. `open`: after a fix
+    (supplies/counts#update), so you see the line where it went. A −1 line opens its fix (history_change).
     An expiry date is written with its year ("expires Sep 14, 2029"): it is often years away %>
-<details id="<%= dom_id(supply, :history) %>" class="group/hist card-raised rounded-2xl bg-white">
+<details id="<%= dom_id(supply, :history) %>" class="group/hist card-raised rounded-2xl bg-white" <%= "open" if local_assigns[:open] %>>
   <% left = supply_history_left(supply, history) %>
+  <% fix = supply.archived_at.nil? && policy(supply).update? %>
   <summary class="flex cursor-pointer list-none flex-col gap-1 p-4 [&::-webkit-details-marker]:hidden">
     <span class="flex items-center justify-between gap-3">
       <span class="shrink-0 whitespace-nowrap font-bold"><%= t("supplies.show.history") %></span>
@@ -52,13 +54,13 @@
           </div>
           <% if group.changes.any? %>
             <ul class="divide-y divide-gray-100 bg-white px-3.5">
-              <% group.changes.first(6).each do |change| %><%= render "supplies/history_change", supply: supply, group: group, change: change %><% end %>
+              <% group.changes.first(6).each do |change| %><%= render "supplies/history_change", supply: supply, group: group, change: change, fix: fix %><% end %>
             </ul>
             <% if group.changes.size > 6 %>
               <details class="bg-white">
                 <summary class="flex min-h-10 cursor-pointer list-none items-center justify-center border-t border-gray-100 text-sm font-semibold text-blue-700 [&::-webkit-details-marker]:hidden"><%= t("supplies.show.show_more", count: group.changes.size - 6) %> ▾</summary>
                 <ul class="divide-y divide-gray-100 border-t border-gray-100 px-3.5">
-                  <% group.changes.drop(6).each do |change| %><%= render "supplies/history_change", supply: supply, group: group, change: change %><% end %>
+                  <% group.changes.drop(6).each do |change| %><%= render "supplies/history_change", supply: supply, group: group, change: change, fix: fix %><% end %>
                 </ul>
               </details>
             <% end %>

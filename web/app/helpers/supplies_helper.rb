@@ -531,6 +531,15 @@ module SuppliesHelper
     end
   end
 
+  # History › fix a −1, under each box: "Bought Nov 21 · expires Dec 31, 2027 · 3 packs left that day"
+  def supply_fix_choice_note(supply, choice)
+    purchase = choice.purchase
+    parts = purchase ? [ t("supplies.show.bought_on", date: l(purchase.purchased_on, format: :supply_day)),
+                         (t("supplies.show.expires", date: l(purchase.expires_on, format: :supply_date)) if purchase.expires_on) ]
+                     : [ t("supplies.fix.no_purchase") ]
+    (parts.compact + [ t("supplies.fix.left_then", left: supply_count(supply, choice.left)) ]).join(" · ")
+  end
+
   # A History line under its box, what happened then what this box had left: "Used 1 · 20 bottles
   # left", "Restocked 6 · 7 packs left", "Found 2 · 9 packs left", "On hand: 5 rolls"; "Counted 4
   # when buying more" for a purchase's count, with its badge; the one that took the last of it says so

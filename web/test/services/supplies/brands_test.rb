@@ -256,4 +256,27 @@ class Supplies::BrandsTest < ActiveSupport::TestCase
     assert_equal [ 1, 2 ], lux.batches.map(&:left)
     assert_not brands.several_batches?, "several brands: the batches show under each brand"
   end
+
+  test "fixing a −1: only the boxes with some left just before it, the one it took from marked; moving it keeps the count" do
+    old_brand_used_up
+    plain = @supply.counts.find_by!(counted_at: Date.new(2026, 10, 15).in_time_zone.change(hour: 10))
+    choices = brands.choices_for(plain)
+    assert_equal [ LUX ], choices.map(&:key), "Pantene was used up on Oct 13"
+    assert choices.first.current
+
+    first = @supply.counts.where(used_product: PANTENE).order(:counted_at).first
+    choices = brands.choices_for(first)
+    assert_equal [ PANTENE, LUX ], choices.map(&:key), "the one to use first on top"
+    assert_equal [ true, false ], choices.map(&:current)
+    assert_equal [ 4, 24 ], choices.map(&:left)
+    assert_not brands.latest?(first)
+
+    Supplies::RecordCount.move(first, choices.last)
+    assert_equal 22, @supply.reload.level
+    assert_equal LUX, first.reload.used_product
+    moved = ->(group) { group.changes.any? { it.event.is_a?(SupplyCount) && it.event.id == first.id } }
+    lux, pantene = brands.history.groups.partition { it.key == LUX }.map(&:first)
+    assert moved.(lux), "the line now sits under Lux"
+    assert_not moved.(pantene)
+  end
 end

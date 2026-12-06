@@ -154,6 +154,26 @@ module Supplies
                   unchanged: events.reject { it.is_a?(SupplyPurchase) || changed.include?(it) }.reverse)
     end
 
+    # A −1 tapped on the wrong brand or box (History › tap the line): the boxes that had some left just
+    # before it, the one to use first on top, with the id −1 sends (Batch#id) and how many each had;
+    # `current` marks the one it took from. Moving it keeps the item's count, so every number after it
+    # stays right; only that box's share changes
+    Choice = Data.define(:id, :key, :purchase, :left, :current)
+
+    def choices_for(count)
+      index = events.index { it.is_a?(SupplyCount) && it.id == count.id } or return []
+      log = Hash.new { |all, lot| all[lot] = [] }.compare_by_identity
+      replay(events.first(index + 1), log:)
+      took = log.find { |_, changes| changes.any? { |event, amount| event.equal?(events[index]) && amount.negative? } }&.first
+      lot_id = ->(lot) { lot&.purchase ? lot.purchase.id.to_s : (NO_PURCHASE if lot) }
+      use_first(replay(events.first(index))).select { it.left.positive? }.map do |lot|
+        Choice.new(id: lot_id.(lot), key: lot.key, purchase: lot.purchase, left: lot.left, current: lot_id.(lot) == lot_id.(took))
+      end
+    end
+
+    # Nothing was bought or counted after it: removing it shifts no number after it
+    def latest?(count) = events.last.is_a?(SupplyCount) && events.last.id == count.id
+
     # Every product this item was bought as: the names a brand-by-brand count may use
     def keys = @supply.purchases.reject(&:new_record?).map { self.class.key(it.product_name) }.uniq
 

@@ -35,7 +35,7 @@
 
   <%= render "supplies/where_to_buy", supply: @supply, where: @where_to_buy %>
 
-  <%= render "supplies/history", supply: @supply, history: @history %>
+  <%= render "supplies/history", supply: @supply, history: @history, open: params[:history] == "open" %>
   <%= render "supplies/price_history", supply: @supply, price_history: @price_history %>
   <div id="supply_toast"></div>
 </div>

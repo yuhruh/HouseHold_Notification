@@ -259,6 +259,21 @@ en:
       counted: "Count saved · %{left} left"
       undone: "Undone · %{left} left"
       undo: "Undo"
+    fix:
+      open: "Fix this line: %{line}"
+      title: "%{date}, %{time} · Used 1"
+      question: "Which one did you use?"
+      this_line: "On it now"
+      left_then: "%{left} left that day"
+      no_purchase: "No purchase logged"
+      only_one: "Only this box had some left that day, so there's no other one to move it to."
+      save: "Save"
+      remove: "Didn't use one: remove this line"
+      moved: "Moved the %{date} Used 1 to %{name}"
+      unchanged: "Nothing changed"
+      removed: "Removed · %{left} left"
+      gone: "That box had nothing left that day any more. Pick again."
+      not_latest: "Only the newest change can be removed. You can still move it to another box."
     alerts:
       title:
         one: "%{household}: 1 supply needs attention"

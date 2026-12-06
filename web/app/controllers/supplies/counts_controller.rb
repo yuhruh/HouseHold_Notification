@@ -3,6 +3,7 @@
 # stock, −1 comes with the brand picked (`product`) and the count with a number for each brand
 # (`supply_count[brands]`); the item's count is still one number (Supplies::Brands). On the item
 # page a brand restocked before it ran out has a −1 per batch (`batch`: the purchase's id).
+# A −1 on the wrong brand can be fixed later from History (edit / update: move it, or remove the newest).
 class Supplies::CountsController < ApplicationController
   include HouseholdScoped
   before_action :set_supply
@@ -36,9 +37,63 @@ class Supplies::CountsController < ApplicationController
     end
   end
 
+  # History › tap a "Used 1" line: which one did you use? The boxes that had some left that day, and
+  # Remove when nothing was bought or counted after it (removing an older one would shift every
+  # number after it). A dialog on every screen (the "modal" frame), its own page without JavaScript
+  def edit
+    authorize @supply, :update?
+    set_fix
+  end
+
+  # Saves the box picked, or removes the line. From the dialog the item page updates in place (History
+  # stays open) with a toast saying what changed; without JavaScript, back to the item page
+  def update
+    authorize @supply, :update?
+    set_fix
+    if params[:remove].present?
+      return fix_done(t("supplies.fix.not_latest"), error: true) unless @removable
+
+      Supplies::RecordCount.undo(@count)
+      return fix_done(:removed)
+    end
+
+    choice = @choices.find { it.id == params[:lot].to_s }
+    return fix_done(t("supplies.fix.gone"), error: true) unless choice
+    return fix_done(t("supplies.fix.unchanged")) if choice.current
+
+    Supplies::RecordCount.move(@count, choice)
+    fix_done(t("supplies.fix.moved", name: choice.key.presence || @supply.name, date: l(@count.at.to_date, format: :supply_day)))
+  end
+
   helper_method :toast_text
 
   private
+
+  # Only a −1 can be moved to another box
+  def set_fix
+    @count = @supply.counts.find(params[:id])
+    raise ActiveRecord::RecordNotFound unless @count.used_one?
+
+    brands = @supply.brands
+    @choices = brands.choices_for(@count)
+    @removable = brands.latest?(@count)
+  end
+
+  # `text`, or :removed ("Removed · 5 packs left", once the count is gone)
+  def fix_done(text, error: false)
+    @supply.reload
+    @forecast = @supply.forecast
+    @toast = :fixed
+    @fix_error = error
+    @fix_text = text == :removed ? t("supplies.fix.removed", left: helpers.supply_left(@supply, @forecast)) : text
+    respond_to do |format|
+      format.turbo_stream { render :update, status: (error ? :unprocessable_content : :ok) }
+      format.html do
+        redirect_to household_supply_path(Current.household, @supply, history: "open", anchor: helpers.dom_id(@supply, :history)),
+                    (error ? :alert : :notice) => @fix_text, status: :see_other
+      end
+    end
+  end
 
   def set_supply
     @supply = Current.household.supplies.active.includes(:purchases, :counts).find(params[:supply_id])
@@ -98,6 +153,7 @@ class Supplies::CountsController < ApplicationController
       else t("supplies.toast.used_one", left:)
       end
     when :counted then t("supplies.toast.counted", left:)
+    when :fixed then @fix_text
     else t("supplies.toast.undone", left:)
     end
   end

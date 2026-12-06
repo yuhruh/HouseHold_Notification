@@ -1,10 +1,25 @@
 <%# One line under a History box: the day and what happened, in words ("Used 3", "Restocked 6",
     "Found 2", each with what the box had left). Only a purchase's own count ("Counted 4 when buying
-    more") keeps a badge: how many it took (−2) or added (+3) %>
-<li class="flex items-center gap-2.5 py-2 text-sm">
-  <span class="<%= supply_day_column %> shrink-0 whitespace-nowrap font-semibold"><%= l(change.event.at.to_date, format: :supply_day) %></span>
-  <% if change.event.is_a?(SupplyPurchase) %>
-    <span class="inline-flex h-6 min-w-9 shrink-0 items-center justify-center rounded-lg border-[1.5px] px-1 font-extrabold <%= change.amount.negative? ? "border-slate-500 bg-slate-100 text-slate-800" : "border-gray-300 text-gray-700" %>"><%= supply_change_amount(change) %></span>
-  <% end %>
-  <span><%= supply_change_line(supply, group, change) %></span>
-</li>
+    more") keeps a badge: how many it took (−2) or added (+3).
+    With `fix` (owners and co-owners), a −1 line is a link with a › that opens "Which one did you use?"
+    (supplies/counts#edit) in a dialog, to move it to another box or remove it %>
+<% event = change.event %>
+<% day = tag.span(l(event.at.to_date, format: :supply_day), class: "#{supply_day_column} shrink-0 whitespace-nowrap font-semibold") %>
+<% line = supply_change_line(supply, group, change) %>
+<% if local_assigns[:fix] && event.is_a?(SupplyCount) && event.used_one? && change.amount.negative? %>
+  <li class="text-sm">
+    <%= link_to edit_household_supply_count_path(Current.household, supply, event), data: { turbo_frame: "modal", fix_line: event.id },
+          "aria-label": t("supplies.fix.open", line: "#{l(event.at.to_date, format: :supply_day)} #{line}"),
+          class: "-mx-2 flex min-h-10 items-center gap-2.5 rounded-lg px-2 py-2 text-gray-900 hover:bg-gray-50" do %>
+      <%= day %><span class="flex-1"><%= line %></span><span aria-hidden="true" class="text-lg leading-none text-gray-400">›</span>
+    <% end %>
+  </li>
+<% else %>
+  <li class="flex items-center gap-2.5 py-2 text-sm">
+    <%= day %>
+    <% if event.is_a?(SupplyPurchase) %>
+      <span class="inline-flex h-6 min-w-9 shrink-0 items-center justify-center rounded-lg border-[1.5px] px-1 font-extrabold <%= change.amount.negative? ? "border-slate-500 bg-slate-100 text-slate-800" : "border-gray-300 text-gray-700" %>"><%= supply_change_amount(change) %></span>
+    <% end %>
+    <span><%= line %></span>
+  </li>
+<% end %>

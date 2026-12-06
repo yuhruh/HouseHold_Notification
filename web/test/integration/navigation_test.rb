@@ -97,9 +97,12 @@ class NavigationTest < ActionDispatch::IntegrationTest
         # Bill first and tinted on Bills, Supply beside it, always in those places
         assert_select "a[data-new-card=record].bg-blue-100[href=?]", new_household_record_path(@home), text: /帳單/
         assert_select "a[data-new-card=supply].bg-white[href=?]", new_household_supply_path(@home), text: /日用品/
-        assert_select "a[href=?]", scan_household_supplies_path(@home), text: /掃描條碼/
-        assert_select "a[href=?]", scan_household_supplies_path(@home, mode: "receipt"), text: /發票/
-        assert_select "a[href=?]", restock_household_supplies_path(@home), text: /記錄購買/
+        # The three shortcuts only add supplies, so they sit in a green box that says so
+        assert_select "[data-new-shortcuts]", text: /其他新增日用品的方式/ do
+          assert_select "a[href=?]", scan_household_supplies_path(@home), text: "掃描條碼"
+          assert_select "a[href=?]", scan_household_supplies_path(@home, mode: "receipt"), text: "發票／電子發票"
+          assert_select "a[href=?]", restock_household_supplies_path(@home), text: "補貨"
+        end
       end
     end
     assert_select "header details a[href=?]", household_pending_path(@home), 0

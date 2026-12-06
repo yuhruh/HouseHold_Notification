@@ -15,13 +15,15 @@
       <% end %></li>
     <% end %>
     <% if writer %>
-      <%# New opens the Add new sheet: Bill and Supply as two cards, Scan, Receipt and Log a purchase as shortcuts (layouts/new_sheet) %>
+      <%# New opens the Add new sheet: Bill and Supply as two cards, the three supply shortcuts under them (layouts/new_sheet).
+          A phone gets a bottom sheet the full width; from 640px a 520px card near the bottom (thumb reach on an
+          upright tablet); from 1024px a 520px card in the middle of the screen, like a computer dialog %>
       <li data-controller="menu"><button type="button" data-action="menu#open" aria-haspopup="dialog" data-tip="new" class="flex w-full cursor-pointer flex-col items-center gap-0.5 text-xs font-bold text-cyan-900">
         <span class="btn-press btn-new press-sm flex h-10 w-12 items-center justify-center rounded-xl"><%= image_tag "icons/new_entry.png", alt: "", class: "h-6 w-6 object-contain" %></span>
         <span><%= t("layouts.new_menu.tab") %></span>
       </button>
-      <dialog data-menu-target="dialog" aria-label="<%= t("layouts.new_menu.sheet_question") %>" class="m-0 mt-auto w-full max-w-none rounded-t-2xl border-t-2 border-(--card-line) bg-white p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-gray-900 backdrop:bg-slate-900/35">
-        <span aria-hidden="true" class="mx-auto mb-3 block h-1.5 w-11 rounded-full bg-gray-300"></span>
+      <dialog data-menu-target="dialog" aria-label="<%= t("layouts.new_menu.sheet_question") %>" class="m-0 mt-auto w-full max-w-none rounded-t-2xl border-t-2 border-(--card-line) bg-white p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-gray-900 backdrop:bg-slate-900/35 sm:mx-auto sm:mb-6 sm:w-[520px] sm:max-w-[calc(100%-2rem)] sm:rounded-2xl sm:border-2 sm:p-5 sm:shadow-[0_6px_0_var(--card-line)] lg:mb-auto">
+        <span aria-hidden="true" class="mx-auto mb-3 block h-1.5 w-11 rounded-full bg-gray-300 sm:hidden"></span>
         <h2 class="mb-3 text-lg font-bold"><%= t("layouts.new_menu.sheet_question") %></h2>
         <%= render "layouts/new_sheet", household:, current: %>
         <button type="button" data-action="menu#close" class="btn-press mt-3 w-full cursor-pointer rounded-xl bg-amber-100 px-3.5 py-2 font-medium text-amber-900"><%= t("records.form.cancel") %></button>

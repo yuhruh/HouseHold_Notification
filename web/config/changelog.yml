@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.36.1"
+  date: 2026-12-06
+  en:
+    - "On a computer or tablet, New opens a card the right size instead of a sheet across the whole screen: in the middle of the screen on a laptop, near the bottom on an upright iPad. Phones are the same as before."
+    - "Under Bill and Supply, the three shortcuts sit in a light green box, \"Other ways to add supplies\", since they only add supplies: Scan barcode, Receipt / invoice, and Restock (the same Restock as on an item's page)."
+  zh-TW:
+    - "在電腦或平板上點「新增」，會出現大小剛好的卡片，不再是橫跨整個畫面的面板：筆電上在畫面中間，直拿的 iPad 在靠近下方的地方。手機和以前一樣。"
+    - "帳單和日用品下方的三個捷徑放進淺綠色的框「其他新增日用品的方式」，因為它們只用來新增日用品：掃描條碼、發票／電子發票、補貨（和日用品頁的「補貨」一樣）。"
 - version: "1.36.0"
   date: 2026-12-06
   en:

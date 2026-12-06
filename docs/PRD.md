@@ -1330,7 +1330,7 @@ screenshot or typed number; photos are never uploaded)
   (`receipt_sellers`) and line choices are remembered per seller (`receipt_item_matches`, with units
   per line). `Supplies::ImportReceipt` saves everything in one transaction, optionally one Ledger
   expense for the receipt total. Invoice numbers are unique per ledger.
-- **Add a receipt** (1.13.0): New › Add a receipt chooses a printed receipt (the two QR codes, shown
+- **Receipt / invoice** (1.13.0 as Add a receipt; renamed 1.37.1): New › Receipt / invoice chooses a printed receipt (the two QR codes, shown
   as "N of 2 QR codes read", not boxes to tick) or up to 10 **invoice PDFs** (發票明細). pdf.js reads
   each PDF in the browser (`public/vendor/pdfjs-4.10.38/`; a locked PDF asks for its password) and
   only its text pieces with their positions are posted; `Supplies::InvoicePdfParser` finds number,

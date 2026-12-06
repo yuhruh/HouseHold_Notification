@@ -325,7 +325,7 @@ Home Screen.
     moves in as a brand (purchases, counts, old prices, barcodes and stars come along; the counts
     are added). Delete removes an item
     for good with its history; Ledger expenses stay, and Archive still only hides.
-  - **Add a receipt** takes a printed **Taiwan e-invoice** (both QR codes of 電子發票證明聯, shown as
+  - **Receipt / invoice** takes a printed **Taiwan e-invoice** (both QR codes of 電子發票證明聯, shown as
     "1 of 2 QR codes read") or up to 10 **invoice PDFs** (發票明細 from a store's email or order page;
     a locked PDF asks for its password). **Review items** lists every item by invoice (quantity,
     unit price, subtotal, an optional expiry date) with a tick box each, to match to an item or add

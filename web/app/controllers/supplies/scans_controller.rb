@@ -1,4 +1,4 @@
-# New → Scan product barcode (mode "barcode") and New → Add a receipt: a printed receipt's QR codes
+# New → Scan product barcode (mode "barcode") and New → Receipt / invoice: a printed receipt's QR codes
 # ("receipt") or invoice PDFs ("pdf"). The camera, photo or PDF is read in the browser
 # (supply_scan_controller, receipt_pdf_controller); only the barcode number comes here. A barcode the household saved goes straight to that item's
 # Bought form (with the product's name filled in); one a product database knows opens New item filled

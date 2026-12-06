@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 
-// New → Scan product barcode, and New → Add a receipt › Printed receipt. Reads in the browser only, from the camera (a webcam on a computer), a
+// New → Scan product barcode, and New → Receipt / invoice › Printed receipt. Reads in the browser only, from the camera (a webcam on a computer), a
 // photo you choose, drop or paste, at a few sizes and turns: product barcodes (EAN-13/JAN, EAN-8, UPC)
 // and a Taiwan e-invoice's two QR codes. The browser's own BarcodeDetector when it has one, else ZXing,
 // loaded only then. The photo never leaves the device: a barcode number goes to supplies/scans#barcode,

@@ -9,7 +9,7 @@
   <%= render "shared/flash" %>
 
   <% unless @mode == "barcode" %>
-    <%# Add a receipt: what do you have? A printed receipt with QR codes, or invoice PDFs %>
+    <%# Receipt / invoice: what do you have? A printed receipt with QR codes, or invoice PDFs %>
     <nav aria-label="<%= t(".what") %>" class="space-y-2">
       <p class="text-sm font-semibold text-gray-700"><%= t(".what") %></p>
       <div class="grid gap-3 sm:grid-cols-2">

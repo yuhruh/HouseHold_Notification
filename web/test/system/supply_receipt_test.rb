@@ -1,6 +1,6 @@
 require "test_helper"
 
-# Add a receipt › Invoice PDF end to end: pdf.js (public/vendor) reads the PDF in the browser and only
+# Receipt / invoice › Invoice PDF end to end: pdf.js (public/vendor) reads the PDF in the browser and only
 # its text reaches the review screen
 class SupplyReceiptTest < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 900 ]

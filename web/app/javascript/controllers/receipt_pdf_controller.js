@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Add a receipt › Invoice PDF. Reads each PDF (發票明細) in the browser with pdf.js, loaded only here
+// Receipt / invoice › Invoice PDF. Reads each PDF (發票明細) in the browser with pdf.js, loaded only here
 // from /vendor: the file never leaves the device. What goes to the review screen
 // (supplies/receipts#new, read by Supplies::InvoicePdfParser) is each PDF's name and its text pieces
 // with where they sit on the page: [{ s, x, y (from the top), w, h }].

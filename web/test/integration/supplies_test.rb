@@ -1241,6 +1241,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
              "2" => { name: "scan_0001.pdf", words: unreadable }, "3" => { name: "invoice_1108.pdf", words: total_only } }
 
     get scan_household_supplies_path(@home, mode: "pdf")
+    assert_select "h1", "發票／電子發票", "the page is called what New calls it"
     assert_select "[data-controller=receipt-pdf] input[type=file][multiple]"
     assert_select "a[aria-current=page][href=?]", scan_household_supplies_path(@home, mode: "pdf")
 

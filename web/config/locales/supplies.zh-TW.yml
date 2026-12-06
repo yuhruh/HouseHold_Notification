@@ -652,7 +652,7 @@ zh-TW:
     scans:
       show:
         title: "掃描商品條碼"
-        receipt_title: "新增發票"
+        receipt_title: "發票／電子發票"
         what: "你手上有哪一種？"
         qr_choice: "紙本發票（QR Code）"
         qr_choice_hint: "有兩個 QR Code 的電子發票證明聯"

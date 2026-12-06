@@ -652,7 +652,7 @@ en:
     scans:
       show:
         title: "Scan product barcode"
-        receipt_title: "Add a receipt"
+        receipt_title: "Receipt / invoice"
         what: "What do you have?"
         qr_choice: "Printed receipt (invoice QR Code)"
         qr_choice_hint: "The paper electronic invoice copy with two QR codes"

@@ -1,5 +1,5 @@
 module Supplies
-  # Add a receipt: one printed e-invoice (its two QR codes) or up to 10 invoice PDFs (their text, read in
+  # Receipt / invoice: one printed e-invoice (its two QR codes) or up to 10 invoice PDFs (their text, read in
   # the browser), reviewed on one screen and saved together. Nothing is stored between the review and
   # the save: both read the same posted QR text or PDF text again.
   #

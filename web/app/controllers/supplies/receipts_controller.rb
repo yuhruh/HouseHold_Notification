@@ -1,4 +1,4 @@
-# Add a receipt: a printed Taiwan e-invoice (its two QR codes) or up to 10 invoice PDFs (發票明細). #new
+# Receipt / invoice: a printed Taiwan e-invoice (its two QR codes) or up to 10 invoice PDFs (發票明細). #new
 # shows every item to check (remembered, suggested, a fee skipped, or not found) with the invoices that
 # won't be added under "Not included"; #create saves the chosen ones (Supplies::ReceiptBatch). Only the
 # QR text or the PDFs' text is sent here; photos and PDF files stay on the device.

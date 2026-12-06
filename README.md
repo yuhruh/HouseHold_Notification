@@ -45,9 +45,20 @@ Home Screen.
     status including Outstanding, payment method) folded behind a **Filters** button. The filters in
     use show as removable tags.
 - Derived status (unpaid, partly paid, paid, overdue) using each viewer's local date.
-- **Record Payment** opens the form prefilled (paid in full, today, the usual payment method);
-  maintenance reads as a task with **Mark Done**. Per-user **Remind Me Later**, and a history of every
-  change.
+- A bill's page has two cards, each with its own buttons. **Payment Details** comes first, with
+  **Record Payment** (amber; **Mark Done** for maintenance) while the bill isn't paid and **Edit
+  Payment** once something is; the bill's own card has **Edit Details**. Snooze, Make This Recurring
+  and Delete sit below Photos. Per-user **Remind Me Later**, and a history of every change.
+- **Record Payment** is a short form that fits one phone screen, Save Payment included: the bill as a
+  summary on top, then **Paid In Full** or **Partly Paid**, prefilled with today and the usual
+  payment method. A new card or account can be added from the Payment Method menu (**+ Add New…**,
+  also on New Record, Mark Done and Recurring Bills).
+- **Card discount** (or bonus) on Record Payment: Amount Due − Card discount = You paid (NT$550 −
+  NT$100 = NT$450), and the bill counts as paid in full. Leave it at 0 when there's none. A discount
+  can say what **kind** it was (LINE Points, Pi 幣, 全支付…): it fills in the kind used last time with
+  that payment method, and **Change** shows the kinds already used. Bills shows "NT$100 off" under
+  what was paid. Totals, spending and the export add up what you paid; the export also has
+  **Discount** and **Discount Kind** columns, so it imports back as paid in full.
 - **Past Records** on a record opens the earlier periods of the same item (same category and details).
 - The summary shows Paid per type and currency, and each amount links to the matching records.
 - The list is paged: 10, 20 or 50 records per page, or a custom number (remembered on each device).
@@ -57,8 +68,10 @@ Home Screen.
   To Pay / All switch, and on All also the filters, summary, count and column headings, while the
   bills scroll under it. A phone scrolls the page as usual, under the pinned header.
 
-**Scan a bill**
-- New Record → **Scan the Bill's Barcodes** reads the three convenience-store barcodes on a Taiwan
+**Fill in a bill**
+- New Record → **Fill In From the Bill**: **Scan Barcodes**, **Choose Bill PDF** (on a computer, drop
+  the PDF on the card) or **Use a Photo**.
+- **Scan Barcodes** reads the three convenience-store barcodes on a Taiwan
   bill (三段式條碼) with the live camera or a photo: deadline and biller code, bill number, and amount.
   The form is filled with the amount, due date, year and category.
 - Read on the phone: the browser's `BarcodeDetector` where it supports Code 39 (Android Chrome),
@@ -68,6 +81,13 @@ Home Screen.
 - Before filling, the records are checked: the same bill number means **Already in your records**, and
   a hand-entered record with the same category and period asks whether it's the same bill (saying yes
   stores the bill number on it).
+- A **bill PDF** fills in the form from its text, read in the browser: a 中華電信 bill in full (title,
+  category, amount due, due date, billing period, account number), other bills by their labels. The
+  same bill twice says **Already in your records**, and a bill paid by auto-pay (定期付款) shows a note
+  and stays Not Paid Yet until the payment is recorded.
+- **Use a Photo**: a photo with the 3 barcodes is read as above; otherwise its text is read on the
+  device (Tesseract, `public/vendor/`) like a bill PDF. Only the words leave the device, and numbers
+  and dates are always marked "please check".
 
 **Recurring bills**
 - Templates (e.g. water / electricity / gas every 2 months, the management fee yearly) generate
@@ -81,7 +101,7 @@ Home Screen.
   without a due day gets one at the period start.
 
 **Utility bills** (Ledger Settings, each with its own page)
-- **Gas Account** (owner): one 欣桃天然氣 用戶編號 per ledger. Every working day at 11:30 the app
+- **Gas (ShinTao Gas)** (owner): one 欣桃天然氣 用戶編號 per ledger. Every working day at 11:30 the app
   checks 欣桃's paid and unpaid bills, adds new gas bills (amount, 限繳日) and marks matching bills
   paid. **Check Now** runs it at once.
 - **Electricity (台電)** and **Water (台水)**: whoever receives the company's e-bill emails has Gmail
@@ -96,6 +116,9 @@ Home Screen.
 - In every case a bill already entered is matched by its period and filled in, never added twice;
   bills already paid are never changed and nothing is deleted. Every email read or ignored is listed
   under Recent activity, and the owner is told when a bill email is a week late.
+- A forwarded 台電 / 台水 email is used only with a passing DKIM signature from the company's own
+  domain, and is moved to the app mailbox's trash once read. A bill filled in from an email says
+  which company it came from, on the bill, its card and its Activity.
 
 **Reminders**
 - At most one digest per member a day, at their chosen hour (default 09:00): due soon, due today,
@@ -118,15 +141,25 @@ Home Screen.
 - The **ledger menu** at the left of the header is named after the ledger you're in: switch ledgers,
   + New Ledger, Ledger Settings and Members.
 - **Your menu** at the right: My Account, Theme (Light / Dark / Auto) and Language switches, Getting
-  Started, About This App, Install App and Sign Out. On a phone both menus open as sheets from the bottom, and a tab bar
-  holds Bills, Analysis, Supplies and New (its **Add new** sheet closes on Cancel or a tap outside
-  it). The header's **+ New ▾** menu adds a bill, a supply item or a purchase, or scans a barcode or
-  receipt.
+  Started, About This App, Install App and Sign Out. On a phone both menus open as sheets from the
+  bottom.
+- Under 1550px a **tab bar** holds Bills, Analysis, Supplies and **New**. New asks **What do you want
+  to add?** with two big cards, **Bill** and **Supply**, always in the same places (the one for the
+  page you're on is tinted). Under them a light green box, **Other ways to add supplies**, holds
+  **Scan barcode**, **Receipt / invoice** and **Restock**. On a phone it is a sheet from the bottom;
+  from 640px it is a 520px card (near the bottom on an upright tablet, in the middle of the screen
+  from 1024px). It closes on Cancel or a tap outside it. On a wider screen the header's **+ New ▾**
+  menu adds a bill, a supply item or a purchase, or scans a barcode or receipt.
+- **Tips:** the first time someone reaches a spot, one tip points at it, once (where to add a bill,
+  Used 1 on Supplies, Record Payment on an unpaid bill, the total on Expense Analysis, the New
+  sheet). **Got it** or a tap anywhere saves it on the account, so it doesn't come back on any device.
+  A **?** in the header, beside the bell, walks the page's tips again any time. An empty Bills page
+  says how to add the first bill.
 - The **ledger home** has one **Bills** card (what's to pay: overdue, due in 30 days, a count of
   what's coming up and the most urgent bills, beside the last 3 bills paid) and, under **Ledger Setup**, Recurring Bills,
   Categories and Payment Methods.
 - **My Account**: profile photo, language, time zone (read-only until the pencil, then a dropdown
-  grouped by region), reminder time and theme; change email; change the password, or for a
+  grouped by region), reminder time and theme (with the Supplies colours, Earthy or Clear); change email; change the password, or for a
   Google-only account email a link to set one; connect or disconnect Google; leave a ledger;
   notification channels per ledger (Push, email); push devices; and the signed-in devices, folded,
   with **Sign Out All Other Devices**.
@@ -155,8 +188,10 @@ Home Screen.
   revokes Google's access only when no other ledger uses that Google account.
 
 **Photos**
-- Added in two steps (choose, then upload). Downscaled in the browser, then rotated, stripped of all
-  metadata (including GPS) and saved as JPEG on the server.
+- **Take Photo** opens the camera straight away on phones and tablets, and **Choose Files** opens the
+  photo library or files; both add up, any can be taken out with ✕, then all upload at once.
+  Downscaled in the browser, then rotated, stripped of all metadata (including GPS) and saved as
+  JPEG on the server.
 - Repeats are recognised by a perceptual fingerprint (dHash), both in the browser (tagged
   **Already added**) and on the server, which skips them.
 - Served only to the ledger's members ([ADR 0004](docs/adr/0004-storage-volume.md)).
@@ -169,6 +204,9 @@ Home Screen.
   Billing Period**. Totals show what's paid, unpaid and overdue; each opens the records behind it.
 - Clicking a chart element shows the records behind it: period, item with details, paid, paid date
   and payment method (cards on a phone). A bill split across periods shows its share.
+- A **Card Discounts In 2026** line under the totals adds up the year's discounts, by kind; tap it to
+  see the bills. The water / electricity / gas chart counts the whole bill, so a discount doesn't
+  look like a cheap month: those points are hollow rings that say how much came off.
 - On a computer the title, filters, count-by switch and totals stay pinned under the header while
   the charts scroll.
 
@@ -190,25 +228,33 @@ Home Screen.
   the app estimates what's left today ("~2 rolls"), the run-out date and a **buy-by** date (run-out −
   days it takes to buy − 2 days, or 4 while there are fewer than 3 readings). With no guess and no
   readings an item says **Not enough data yet**.
-- The page has four tabs, like Bills, each with a count:
-  - **To Buy** (opens first) groups what to restock now into **Out Or Buy Now**, **Buy In The Next 7
-    Days** and **Expiring**, each in its own colour (softer in dark mode), with a **Next up** line;
-  - **Stocked** lists what's enough for now by the month it moves to To Buy, then **Not Enough Data
-    Yet**;
+- The page has three tabs, like Bills, each with a count, and opens on **All**:
+  - **To Buy** groups what to restock now into **Out Or Buy Now**, **Buy In The Next 7 Days** and
+    **Expiring**, each in its own colour (softer in dark mode), with a **Next up** line that opens
+    All;
   - **Favorites** lists the items anyone starred, the ones to restock soonest first (on a phone the
     tab is the star and its count). With more than one person starring, **Starred by** (Everyone,
     Me, each name) shows one person's stars;
-  - **All** is every item: cards on a phone, a table on a computer (the **Left** column is the
-    number alone over the stock bar), with the estimated monthly spend and, on a computer, a search
-    box.
+  - **All** is every item: short cards on a phone (category after the name; count, bar and Total on
+    one line; "Runs out" and "Moves to To Buy on …" on one line), a table on a computer (the **Left**
+    column is the number alone over the stock bar), with the estimated monthly spend and, on a
+    computer, a search box. Items with a forecast come first, the one running out soonest on top,
+    then the ones without, fewest left first.
 
-  To Buy, Stocked and Favorites show their groups and cards in one centred column at every width.
-- **All's filters** are switches after a **Filter** label, on a phone too, and any number can be on
-  at once: **Expiring** (shown only while something is expiring) and one chip per category in use.
-  Several categories show the items in any of them, and Expiring keeps only the expiring ones among
-  them. A chosen chip is blue with a ✕ and a second tap clears it; chips and the search keep each
-  other. While the list is narrowed, **Showing 3 of 10** and **Clear all** take the monthly
-  estimate's place.
+  To Buy and Favorites show their groups and cards in one centred column at every width. After
+  **Used 1** or Undo the lists put themselves in order at once, counts and headings included.
+- **All's filters**, any number at once: **Expiring** (shown only while something is expiring) and
+  one chip per category in use, each colour's chips side by side. Several categories show the items
+  in any of them, and Expiring keeps only the expiring ones among them. A chosen chip is blue with a
+  ✕ and a second tap clears it; chips and the search keep each other. While the list is narrowed,
+  **Showing 3 of 10** and **Clear all** take the monthly estimate's place. On a phone the chips fold
+  behind a **Filter** button that says how many are on. The filters are remembered on the device,
+  per person and ledger, until **Clear all** (a search isn't kept).
+- **Category colours:** ten colours, in two palettes, **Earthy** (muted, the default) and **Clear**
+  (brighter). Owners and co-owners give each category a colour (Settings → Categories → Supplies →
+  Edit) so related ones match; every item shows its category in its colour. The palette is each
+  person's own (My Account → Theme, or Settings → Categories → Supplies), and anyone, viewers too,
+  can give a category **Your colour**, which only they see.
 - **Favorites**: the owner and each co-owner have their own star, in their own colour (the owner
   amber, then teal, violet, rose… in the order people joined), always with an initial so colour is
   never the only cue. The star button is yours: at the top right of an item's card, in front of its
@@ -220,12 +266,26 @@ Home Screen.
 - Every stock bar shows its **Total** over its right end: the most there has been right after a
   restock, never less than the last count ("Total: 25 bottles" on the item's page, "Total: 25" in
   the lists).
-- An item's page has the **Stock Forecast** card with **Used 1 bottle** (the item's own unit: Used 1 roll, Used 1 pack; updates in place, with Undo)
-  and **Restocked**, **Inventory:** to correct the count, **Where to buy** (each store's cheapest
-  price per unit, and the total spent), **History** and **Price history**, folded. **Edit** (a
-  dialog on a computer) changes the item's settings and corrects its last purchase; **Archive**
-  hides it and stops its alerts. **‹ Back to Supplies** returns to the view the item was opened
-  from: the same tab, filters and search (remembered per browser tab).
+- An item's page has the **Stock Forecast** card with **Used 1 bottle** (the item's own unit: Used 1
+  roll, Used 1 pack; updates in place, with Undo for 8 seconds) and **Restock**, **Inventory:** to
+  correct the count, then **Where to buy**, **History** and **Price history**, folded. **Edit item**
+  (a dialog on a computer) changes the item's settings and corrects any purchase still in stock;
+  **Archive** hides it and stops its alerts. **‹ Back to Supplies** returns to the view the item was
+  opened from: the same tab, filters and search (remembered per browser tab). On a phone the star
+  and Edit item are two small buttons on the Back line, so the name gets the whole width.
+- **History** is one box per purchase: where it came from, a bar of how much is gone ("4 of 24
+  bottles used") and every change that took from it or added to it, in words ("Used 1 · 17 bottles
+  left", "Used 3" for a lower count, "Restocked 6", "Found 2", "On hand: 5 rolls"). Boxes in stock are
+  open, the one in use on top; a used-up box folds to one grey line ("Used up Nov 22"). Counts that
+  changed nothing are listed last. Folded, History shows what's left in the box in use and its brand.
+- **Fix a Used 1 on the wrong brand**, any time: owners and co-owners tap a Used 1 line in History
+  (it has a ›). **Which one did you use?** lists the boxes that had some left that day; Save moves
+  the line there and each box's numbers follow, while the item's count stays the same. The newest
+  change can also be removed (**Didn't use one: remove this line**).
+- **Where to buy** lists every brand bought, cheapest per piece (or unit) first, with how much more
+  the others cost ("+NT$0.5 a piece"). Bought at more than one store, it switches between **By
+  brand** and **By store** (remembered on the device). Folded, it shows the price range and how many
+  brands and stores ("NT$7.0 – 8.6/piece · 4 brands · 2 stores").
 - **One item, several brands:** an item (say Shampoo) keeps one count, one usage rate and one
   restock alert for every brand bought as it. A purchase can carry a **Product or brand** (filled in
   by a scan, taken from a receipt line, or typed), which shows in History, Price history, Where to
@@ -233,16 +293,28 @@ Home Screen.
   more brands in stock, the lists say how many of each ("2 Lux Shampoo 750ml · 1 Pantene Shampoo
   700ml"), **Used 1 bottle** asks **Which one did you use?** (only the brands that still have some), and the
   item's page has **In stock by brand** with a −1 for each and an Inventory number per brand. The
-  total, the run-out date and the alert are still one for the item.
+  total, the run-out date and the alert are still one for the item. The one to use first is the one
+  that expires first (tagged **Expires first**), else the one bought first.
+- **Batches:** restocking something still in stock keeps each purchase apart by its expiry date
+  (**In stock by expiry date**, under the brand when there are several), each with its own −1, the
+  one to use first on top. Stock counted before any purchase was logged has its own −1 under **No
+  expiry date**, and **Add details** turns it into a purchase from the item's old prices.
+- **Packs:** an item counted in packs, boxes or bags can say what was in each pack bought ("Each
+  pack has 4 pieces"), per brand, for a price per piece. **Used 1 pack** still takes a whole pack.
+- **Bought abroad:** a purchase can be typed in its own currency (JPY, USD, KRW and more), paid by
+  card (with a card fee, 1.5% to start) or cash; it is converted once and saved in NT$, and History
+  and Price history also show what was paid ("NT$250 (JP¥1,196)"). Only two currency codes and a
+  date go to the rate service; without it, the form asks for the NT$ amount.
 - **New item** can include **I already bought these** (date, how many, price, store, expiry), so an
   item bought a while ago has a usage rate from the first day. **Also add to Ledger** on any purchase
   creates a paid expense in the 日用品 category.
-- **Add**: **+ New ▾** in the header (and **New** in the phone tab bar) is the one place to add:
-  Scan product barcode, Add a receipt, Supply item, Log a purchase… and Bill / record. **Log a purchase** lists the
-  Buy soon items first.
+- **Add**: **+ New ▾** in the header (Scan product barcode, Add a receipt, Supply item, Log a
+  purchase… and Bill / record) and **New** in the tab bar (Supply, then **Other ways to add
+  supplies**: Scan barcode, Receipt / invoice, Restock) are the places to add. **Log a purchase** /
+  **Restock** asks **What did you buy?**, the Buy soon items first.
 - **Scanning**, read in the browser (camera, a photo, a pasted screenshot or the typed number):
   - a **product barcode** (EAN-13/JAN, EAN-8, UPC) goes to the item it was saved with (the
-    Restocked form, product filled in), or is looked up in Open Food / Beauty / Products Facts and,
+    Restock form, product filled in), or is looked up in Open Food / Beauty / Products Facts and,
     for Japanese codes, Yahoo! JAPAN Shopping. A code no database knows opens the New item form
     with a **Product not found** note, and the barcode is remembered once the item is saved. For
     another brand of something already tracked, the New item form offers **It's one of my items**:
@@ -256,8 +328,12 @@ Home Screen.
   - **Add a receipt** takes a printed **Taiwan e-invoice** (both QR codes of 電子發票證明聯, shown as
     "1 of 2 QR codes read") or up to 10 **invoice PDFs** (發票明細 from a store's email or order page;
     a locked PDF asks for its password). **Review items** lists every item by invoice (quantity,
-    unit price, subtotal) to match to an item, add as new or skip; choices are remembered per store,
-    shipping and handling fees start skipped, and lines that match nothing are tagged **Not found**.
+    unit price, subtotal, an optional expiry date) with a tick box each, to match to an item or add
+    as new (name, category, unit; a new category can be made there); choices are remembered per
+    store, shipping and handling fees start unticked, and lines that match nothing are tagged **Not
+    found**. A line with the name of an item combined into another, or any brand it was bought as,
+    goes to that item (**Known brand**). With a line still on "Choose…", nothing is saved and the
+    page comes back as it was.
     An invoice can be excluded, or marked **Not a supplies store** so its next receipts start out.
     **Not included** lists duplicates, invoices added before, PDFs with no item list (their total can
     go to the Ledger) and PDFs that couldn't be read. Each invoice can become one Ledger expense.
@@ -340,6 +416,10 @@ Errors from requests and jobs go to Sentry.
   invoice number, date, seller and total by pattern and label, and the items from the table under
   the 數量 / 金額 heading (wrapped names join the row they sit beside). `Supplies::ReceiptBatch`
   reviews and saves several invoices in one transaction.
+- **Bill PDFs and photos on the device:** a bill PDF's text comes from the same pdf.js reader and
+  `Records::BillPdfParser` fills the form (a 中華電信 bill in full, others by their labels); a bill
+  photo without barcodes is read by Tesseract in the browser (`public/vendor/`, which is why the CSP
+  allows `'wasm-unsafe-eval'`). Only the words are posted.
 - **Supplies scanning on the device:** product barcodes and e-invoice QR codes are read the same way
   (`BarcodeDetector` or ZXing, on the live camera or a still photo). `Supplies::EInvoiceParser`
   decodes the two QR codes (Big5, UTF-8 or Base64 item names); `Supplies::BarcodeLookup` checks the
@@ -411,14 +491,18 @@ In short:
 6. **Turn on notifications:** your menu → **My Account**, tick **Push** and tap **Enable
    notifications**. Choose your reminder time there too. On Android, set Chrome's battery use to
    Unrestricted so pushes arrive on time.
-7. **Add bills:** **New Record**, and **Scan the Bill's Barcodes** to fill it from a paper bill.
-8. **Every day:** check **Bills › To Pay** (and **Coming Up** for later), tap **Record Payment** after paying, and **Add photos**
-   for receipts. **Expense Analysis** shows where the money goes.
-9. **Supplies:** **+ New ▾ → Supply item** (or scan its barcode), say how many you have, and fill in
-   **I already bought these** if you know when. Tap an item's **Used 1** button (**Used 1 bottle**, **Used 1 roll**) now and then, or correct the
-   count under **Inventory:**, and tap **Restocked** (or scan the 發票) after shopping. The app learns
-   how fast each item goes and sends a restock alert in time. Star the things you buy again and
-   again to find them under **Favorites**.
+7. **Add bills:** **New → Bill** (or **+ New ▾ → Bill / record**), and **Fill In From the Bill** to
+   fill it from the barcodes, a bill PDF or a photo.
+8. **Every day:** check **Bills › To Pay** (and **Coming Up** for later), tap **Record Payment** after
+   paying (with a **Card discount** if the card took some off), and add photos for receipts.
+   **Expense Analysis** shows where the money goes. Not sure where something is? Tap **?** in the
+   header for the page's tips.
+9. **Supplies:** **New → Supply** (or scan its barcode), say how many you have, and fill in
+   **I already bought these** if you know when. Tap an item's **Used 1** button (**Used 1 bottle**,
+   **Used 1 roll**) now and then, or correct the count under **Inventory:**, and tap **Restock** (or
+   add the 發票) after shopping. Tapped Used 1 on the wrong brand? Tap that line in the item's
+   **History** to move it. The app learns how fast each item goes and sends a restock alert in time.
+   Star the things you buy again and again to find them under **Favorites**.
 10. **If a reminder fails**, the owner sees it in the daily summary and can resend it from the
    ledger menu → **Ledger Settings → Reminder delivery**.
 

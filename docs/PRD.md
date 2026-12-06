@@ -137,17 +137,18 @@ Project folder: `~/HouseHold_Notification` (empty, greenfield).
    - Status is derived: `unpaid`, `partial`, `paid`, `overdue`. Amounts are optional. **Status rules** (checked in this order; "today" = the viewer's or recipient's local date):
      | # | Condition | Status |
      |---|---|---|
-     | 1 | **Expense / Tax:** `paid_on` present **and** `amount_required` present **and** `amount_paid` **=** `amount_required`. **Maintenance:** `paid_on` (finished date) present and (`amount_required` blank, or `amount_paid` = `amount_required`) | `paid` → shown as **✅** |
+     | 1 | **Expense / Tax:** `paid_on` present **and** `amount_required` present **and** `amount_paid` + `amount_discount` **=** `amount_required` (a card discount, none = 0; since 1.35.0). **Maintenance:** `paid_on` (finished date) present and (`amount_required` blank, or `amount_paid` = `amount_required`) | `paid` → shown as **✅** |
      | 2 | `due_on` present and `due_on` < today | `overdue` (for both unpaid and partially paid records; the list also shows the amount paid so far) |
-     | 3 | `paid_on` present and `amount_paid` < `amount_required` | `partial` |
+     | 3 | `paid_on` present and `amount_paid` + `amount_discount` < `amount_required` | `partial` |
      | 4 | otherwise | `unpaid` |
      - **✅ / ❌ column (mirrors the sheet):** the list shows **✅ only when the status is `paid`**. Everything else is **❌**: unpaid, overdue, partial (paid < required), or a missing finished date. For Expense and Tax, ✅ therefore always means: Paid and Finished Date are filled and Paid equals Required.
      - **Stored `settled` flag (one definition of "unpaid"):** rule 1 doesn't depend on today, so it is stored as `records.settled boolean not null default false` and set in `before_save` from rule 1. Every write path (form, mark-paid, import create/update, template changes, undo) goes through `save!`, so the flag can't be bypassed; CI greps for `update_all` / `update_column(s)` on records.
        - **`settled = false` is the only definition of "unpaid"** used by reminders, Pending, Outstanding, list status filters and partial indexes. A partially paid bill (`paid_on` set, Paid < Required) is `settled = false`, so it still gets reminders.
        - Only `overdue` (`settled = false AND due_on < :today`) is computed at query time, with the viewer's (or recipient's) local date bound as a parameter, so status filters and paging run in SQL.
-     - **Validations:** `amount_paid` > 0 requires `paid_on` (a payment needs a date). **`amount_paid` can't exceed `amount_required`** (an error, not a ✅; put fees into Required). For **Expense / Tax**, `paid_on` requires both `amount_required` and `amount_paid`. `paid_on` with `amount_required` present requires `amount_paid` (the import never fills it; a missing Paid is an import error). `paid_on` is the date of the **latest** payment and `amount_paid` the **cumulative** amount paid. A record holds one running total, not a list of installments (installment history is out of scope for v1).
+     - **Validations:** `amount_paid` > 0 requires `paid_on` (a payment needs a date). **`amount_paid` (plus any card discount) can't exceed `amount_required`** (an error, not a ✅; put fees into Required). For **Expense / Tax**, `paid_on` requires both `amount_required` and `amount_paid`. `paid_on` with `amount_required` present requires `amount_paid` (the import never fills it; a missing Paid is an import error). `paid_on` is the date of the **latest** payment and `amount_paid` the **cumulative** amount paid. A record holds one running total, not a list of installments (installment history is out of scope for v1).
      - **Reminders stop when the status becomes `paid`**, not when `paid_on` is set, so a partially paid bill keeps its cadence.
      - **Spend timing for partial payments:** the full cumulative `amount_paid` counts in the month of the latest `paid_on`. Accepted simplification.
+     - **Card discount** (added 1.35.0): `amount_discount` is what a card discount or bonus took off the bill (Amount Due − Card discount = You paid), with an optional `discount_kind` (LINE Points, Pi 幣, 全支付…; typed in another case it takes the spelling already used). A discount of 0 is stored as null; Maintenance has none. The bill counts as paid in full (rule 1). Spend and every total add up `amount_paid` only; the charts that compare bills (utility trend, billing cycles, box plot) use `amount_paid + amount_discount` (`Record#amount_covered`), drawing a discounted point as a hollow ring. A utility sync that marks a bill paid fills `amount_paid` = required − discount.
    - **`overdue` requires a `due_on`.** A record with no `due_on` can be `unpaid` or `partial` but **never** `overdue`. The list and Pending page show a "未設定到期日 / No due date" chip.
    - **Records with no `due_on` get a reminder choice** (the field shows only when the due date is blank):
      | Option | Behavior |
@@ -584,9 +585,9 @@ These rules apply to the records list summary bar, every dashboard chart, drill-
 
 | Term | Definition |
 |---|---|
-| **Spend (Paid)** | `amount_paid` of a record (deleted records no longer exist; deletion is a hard delete). Records without `paid_on` are **not** spend yet. |
+| **Spend (Paid)** | `amount_paid` of a record (deleted records no longer exist; deletion is a hard delete). Records without `paid_on` are **not** spend yet. A card discount is never spend. |
 | **Required** | `amount_required` (what was owed). Shown next to Paid, never mixed into spend. |
-| **Outstanding** | `SUM(amount_required − COALESCE(amount_paid, 0))` over records with `settled = false` (status `unpaid`, `partial` or `overdue`) and `amount_required` present. |
+| **Outstanding** | `SUM(amount_required − COALESCE(amount_paid, 0) − COALESCE(amount_discount, 0))` over records with `settled = false` (status `unpaid`, `partial` or `overdue`) and `amount_required` present. |
 | **Currency** | Every sum is grouped by currency; TWD and USD are never added together. |
 
 **Which month a record counts in (dashboard):**
@@ -663,7 +664,7 @@ External: Google OAuth, Gmail API, browser push services (FCM for Chrome/Android
   - **Backups ship in M2, before the real sheet import** (the family's data must never exist without a tested backup). **Restore drill in M2:** decrypt the latest emailed dump, `pg_restore` it into a scratch Railway environment's Postgres and confirm that records open (once M3 ships, also copy the latest photo tar there and confirm photos open; repeat the drill then).
 
 ## Data model (ActiveRecord)
-- `users (email_address null, unique where not null; unconfirmed_email null; email_confirmed_at; password_digest null; display_name; locale; time_zone not null default 'Asia/Taipei'; reminder_hour default 8; push_show_amounts boolean not null default true; last_household_id null)` + `has_one_attached :avatar`
+- `users (email_address null, unique where not null; unconfirmed_email null; email_confirmed_at; password_digest null; display_name; locale; time_zone not null default 'Asia/Taipei'; reminder_hour default 8; push_show_amounts boolean not null default true; last_household_id null; supply_palette earthy|clear default 'earthy' (the Supplies colours each person sees, since 1.31.0); seen_tips text[] default '{}' (first-time tips already dismissed, since 1.36.0))` + `has_one_attached :avatar`
 - `sessions (user_id, ip, user_agent, last_seen_at, expires_at)` (Rails 8 generator, extended). **Session lifetime: 1 year, sliding**: every authenticated request extends `expires_at` to now + 1 year and refreshes the signed `session_id` cookie's expiry (written at most once per day to avoid a DB write per request). Expired sessions are rejected and deleted by the daily cleanup job. Explicit sign-out destroys the session immediately.
 - `identities (user_id, provider 'google', uid, email, raw_info jsonb)` unique(provider, uid)
 - `auth_handoffs (id uuid, provider, purpose sign_in, time_zone, return_to null, nonce_digest null, requested_at, user_id null, expires_at, used_at)`
@@ -676,7 +677,7 @@ External: Google OAuth, Gmail API, browser push services (FCM for Chrome/Android
 - `category_aliases (household_id, alias (normalized), category_id)` unique(household_id, alias): item-name → category mapping from imports
 - `import_keys (household_id, key, record_id null (nullify on delete), status active|retired, source_key null, source_row_digest null, pasted_back_at null, retired_digest null (the deleted record's last `import_digest`), created_at)` unique(household_id, key): every sheet ID ever used; never deleted, so IDs are never reused. `households.next_record_no` integer: the counter for `records.record_no`
 - `payment_methods (household_id, name, kind, last4, archived_at)`
-- `records (household_id, record_type, category_id, title, details, period_year, period_start_month, period_end_year, period_end_month, currency default 'TWD', amount_required decimal(12,2) null, amount_paid decimal(12,2) null, settled boolean not null default false (status rule 1, set in before_save), due_on, paid_on, payment_method_id null, payment_note, next_due_on, reminder_frequency enum none|daily|every_3_days|weekly|biweekly|monthly default 'none', reminder_starts_on date null, recurring_template_id null, import_batch_id null, record_no integer not null (unique per household, never reused), import_key (sheet ID) null, import_digest null, imported_at null, import_snapshot jsonb null, lock_version, created_by_id null)`, plus `has_many_attached :photos`, with indexes on (household_id, period_year, record_type), (household_id, due_on) where settled = false, (household_id, reminder_frequency) where due_on is null and settled = false, (household_id, next_due_on) where next_due_on is not null, unique (household_id, import_key), and unique (recurring_template_id, period_year, period_start_month) where recurring_template_id is not null (a template can't generate the same period twice). Validation: `reminder_frequency` must be `none` when `due_on` is present (cleared on save when a due date is added). **Deletion is a hard delete** (no `discarded_at` / soft delete): `destroy` removes the row, its reminder_logs, and purges its photos. It also writes a `deleted` `record_events` row with a full snapshot, which is kept after the record is gone. The exception is `Households::Purge` (§15), which deletes records without callbacks so that no snapshot outlives a deleted household.
+- `records (household_id, record_type, category_id, title, details, period_year, period_start_month, period_end_year, period_end_month, currency default 'TWD', amount_required decimal(12,2) null, amount_paid decimal(12,2) null, amount_discount decimal(12,2) null (card discount, 0 stored as null), discount_kind null (≤ 40 characters), settled boolean not null default false (status rule 1, set in before_save), due_on, paid_on, payment_method_id null, payment_note, next_due_on, reminder_frequency enum none|daily|every_3_days|weekly|biweekly|monthly default 'none', reminder_starts_on date null, recurring_template_id null, import_batch_id null, record_no integer not null (unique per household, never reused), import_key (sheet ID) null, import_digest null, imported_at null, import_snapshot jsonb null, lock_version, created_by_id null)`, plus `has_many_attached :photos`, with indexes on (household_id, period_year, record_type), (household_id, due_on) where settled = false, (household_id, reminder_frequency) where due_on is null and settled = false, (household_id, next_due_on) where next_due_on is not null, unique (household_id, import_key), and unique (recurring_template_id, period_year, period_start_month) where recurring_template_id is not null (a template can't generate the same period twice). Validation: `reminder_frequency` must be `none` when `due_on` is present (cleared on save when a due date is added). **Deletion is a hard delete** (no `discarded_at` / soft delete): `destroy` removes the row, its reminder_logs, and purges its photos. It also writes a `deleted` `record_events` row with a full snapshot, which is kept after the record is gone. The exception is `Households::Purge` (§15), which deletes records without callbacks so that no snapshot outlives a deleted household.
 - `recurring_templates (household_id, record_type, category_id, title, details, currency, default_amount, amount_fixed boolean default false, interval_months, anchor_month, starts_on date not null, period_span_months, due_day null, lead_days, default_reminder_frequency default 'none', payment_method_id null)` (no `active` column: deactivating = deleting; `records.recurring_template_id` FK `on_delete: :nullify`)
 - `import_batches (household_id, created_by_id null, filename, row_count, created_count, updated_count, unchanged_count, skipped_count, undone_at)`
 - `import_batch_changes (import_batch_id, record_id, action created|updated, before jsonb null, after jsonb)`
@@ -1103,6 +1104,41 @@ Execution order: **M0 → M1 → M2 → M4 → M5 → M3 → M6 → M7**. Remind
 - **Manual:** real Android phone (Chrome, installed PWA): install, Google sign-in, open a confirmation/invite email link from Gmail and land signed in, photo upload, enable push and receive a reminder (app closed, screen off), zh-TW/EN switch. Desktop Chrome: same flows except install.
 - CI: `bin/rubocop`, `bin/brakeman`, `bundle audit`, `bin/rails test test:system`. Railway deploys `main` after CI passes.
 
+## Added after v1: Bills, payments and finding your way (1.25.0 – 1.37.0)
+
+- **A bill's page** (1.25.0) has two cards with their own buttons: **Payment Details** first, with
+  **Record Payment** (amber; Mark Done for maintenance) while the bill isn't paid and **Edit Payment**
+  once something is, then the bill with **Edit Details**. Record Payment and Edit Details are two
+  short forms. Snooze, Make This Recurring and Delete sit below Photos.
+- **Record Payment** shows the bill as a summary and **Paid In Full** or **Partly Paid**; since
+  1.35.1 it fits one phone screen with Save Payment (left) and Cancel (right). A new card or account
+  can be added from any Payment Method menu (**+ Add New…**: name, kind, last 4 digits for a card or
+  bank; no card numbers in names).
+- **Card discount** (1.35.0): see Status rules, Card discount. Always shown on Record Payment (0 =
+  none); **Kind** appears once a discount is typed, prefilled from the last discount with that
+  payment method. Bills shows "NT$100 off"; the export has Discount and Discount Kind columns and
+  imports back as paid in full; Expense Analysis has a **Card Discounts In <year>** line (by kind)
+  and draws discounted utility points as hollow rings.
+- **Fill In From the Bill** on New Record: **Scan Barcodes** (the three 三段式條碼), **Choose Bill PDF** (1.26.0;
+  `Records::BillPdfParser` reads the text pieces pdf.js pulls in the browser: a 中華電信 bill in full,
+  other bills by their labels; the same bill twice is Already in your records; 定期付款 shows a note and
+  stays unpaid) and **Use a Photo** (1.27.0; barcodes first, else the photo's text by Tesseract on the
+  device, read like a bill PDF, every number and date marked "please check"). The file and photo are
+  never uploaded, only their words.
+- **Photos**: Take Photo opens the camera straight away; Choose Files opens the library; both add up
+  before one upload.
+- **Forwarded 台電 / 台水 mail** (2026-11-23): accepted only with a passing DKIM signature from the
+  company's domain; once handled it is labelled and moved to Gmail's Trash (emptied after 30 days).
+- **New, under 1550px** (1.36.0, 1.36.1): the tab bar's New asks **What do you want to add?** with
+  Bill and Supply as two big cards in fixed places, the current page's tinted, and **Other ways to
+  add supplies** under them (see Supplies, Screens). A bottom sheet on a phone, a 520px card from
+  640px, in the middle of the screen from 1024px.
+- **Tips** (1.36.0): the first time someone reaches a spot, one tip points at it, once (where to add
+  a bill, Used 1, Record Payment, the Expense Analysis total, the New sheet). Got it, or a tap
+  anywhere, adds its key to `users.seen_tips`, so it never shows by itself again on any device. The
+  **?** in the header walks the current page's tips ("1 of 2", Next, Got it) any time. An empty Bills
+  page says to tap New, then Bill.
+
 ## Added after v1: Supplies (2026-11-15)
 
 Households run out of everyday things (toilet paper, shampoo, drinks) without warning, and lose
@@ -1148,11 +1184,23 @@ each can opt out (same as Bill paid).
   before (even when used up) as a `SupplyPrice`: it counts in Where to buy but never in the count,
   forecast, total spent or the Ledger; an old price can be deleted.
 - Ledger expenses from purchases use the category 日用品 / Household supplies, created on first use.
-- **Views** (tabs 1.12.0, Favorites 1.15.0): four tabs, **To Buy** (opens first: Out Or Buy Now, Buy In The Next
-  7 Days, Expiring, and a Next up line), **Stocked** (by the month each item moves to To Buy, then
-  Not Enough Data Yet), **Favorites** and **All**. To Buy, Stocked and Favorites are one centred
-  column of cards at every width; All is cards on a phone and a table from 1024px. A filter, a
-  search or the archived list always opens All.
+- **Views** (tabs 1.12.0, Favorites 1.15.0; Stocked folded into All 1.23.0): three tabs, **To Buy**
+  (Out Or Buy Now, Buy In The Next 7 Days, Expiring, and a Next up line that opens All),
+  **Favorites** and **All**, which the page opens on (1.21.0). An OK item on All says when it moves
+  to To Buy; items with a forecast come first (running out soonest on top), then the rest, fewest
+  left first. To Buy and Favorites are one centred column of cards at every width; All is short
+  cards on a phone (1.34.3) and a table from 1024px. A filter, a search or the archived list always
+  opens All, and an old Stocked link opens All. After −1 or Undo the lists re-sort in place
+  (Turbo Stream, 1.24.0).
+- **All's filters on a phone** (1.34.0) fold behind a Filter button (with how many are on); the
+  chosen ones sit beside it. The filters are remembered per device, person and ledger until Clear
+  all (a search isn't).
+- **Category colours** (1.30.0, per person 1.31.0): `supply_categories.color` is one of ten, in
+  two palettes (Earthy, muted, the default; Clear, brighter); null is grey. The six starting
+  categories have one. Owners and co-owners set it on Edit; All groups each colour's chips side by
+  side and every item shows its category in its colour. The palette is each person's
+  (`users.supply_palette`), and anyone, viewers too, can give a category their own colour
+  (`supply_category_colors`), which only they see.
 - **Favorites** (1.15.0; per person since 1.17.0): `supply_favorites` holds one star per person
   and item. The owner and co-owners each add or remove their own (`Supplies::FavoritesController`,
   the item's `update?` policy; the star, the card or row, the tab's count and the Starred by counts
@@ -1234,6 +1282,37 @@ each can opt out (same as Bill paid).
   brand. One brand in stock: it is a single tap, as before. A brand with none left on an old page is
   refused, not taken from another brand. Correcting a purchase's product on Edit renames it in the
   counts that named it (`Supplies::Brands.renamed`).
+- **Batches** (1.28.0): the lots are kept apart by purchase, so a brand restocked before it ran out
+  has several **batches**, each with its expiry date and its own −1 (`supply_counts.used_purchase_id`),
+  the one that expires first used first (`Supplies::Brands#use_first`; no date = after the dated ones,
+  in the order bought). Stock counted before any purchase was logged is a batch with no purchase
+  (`used_no_purchase`), and **Add details** (1.29.0, `Supplies::AddStockDetails`) turns it into a
+  purchase from the item's old prices dated on or before that count.
+- **Packs** (1.25.0): an item counted in packs, boxes or bags can say what each pack held
+  (`pack_size` / `pack_unit` per purchase, so each brand keeps its own), for a price per piece. A −1
+  is still a whole pack.
+- **Bought abroad** (1.22.0): a purchase or old price can be typed in its own currency, paid by card
+  (a card fee, 1.5% to start) or cash. It is converted once with that day's rate and saved in NT$
+  (`total_price`), keeping what was paid (`paid_currency`, `paid_total`, `exchange_rate`); only two
+  currency codes and a date go to the rate service, and without it the form asks for the NT$ amount.
+- **History** (1.32.0 – 1.34.5): one box per lot (`Supplies::Brands#history`): where it came from, a
+  bar of how much is gone, and every purchase, −1 and count that changed it, newest first, in words
+  (Used 1, Used 3 for a lower count, Restocked 6 on the day it was bought, Found 2 for a later rise,
+  On hand: 5 for stock with no purchase). Lots in stock are open, the one to use first on top; used-up
+  ones fold to "Used up Nov 22". Counts that changed nothing are listed last. Folded, History shows
+  what's left in the lot in use and its brand.
+- **Fix a −1 on the wrong brand** (1.37.0): the toast's Undo lasts 8 seconds; after that, an owner
+  or co-owner taps a Used 1 line in History (`supply_counts.used_one`). **Which one did you use?**
+  (`supplies/counts#edit`, a dialog in the "modal" frame on every screen) lists the lots that had
+  some left just before that −1 (`Supplies::Brands#choices_for`), the one it is on marked. Save
+  (`Supplies::RecordCount.move`) rewrites only which lot it took from (`used_product`,
+  `used_purchase_id`, `used_no_purchase`); `level` is unchanged, so every later number stays right.
+  **Remove** is offered only when nothing was bought or counted after it (`Brands#latest?`), since
+  removing an older −1 would shift every count after it. The item page updates in place, History
+  stays open, and a toast says what changed (no Undo: tap the line again).
+- **Where to buy** (1.33.0): every brand bought, cheapest per piece (or unit) first, with how much
+  more the others cost; bought at several stores, a **By brand** / **By store** switch (remembered on
+  the device). Folded (1.33.1): the price range and how many brands and stores.
 - Viewers see Supplies; owners and co-owners write (`SupplyPolicy`).
 
 **Scanning** (read in the browser with `BarcodeDetector` or ZXing; camera, still photo, pasted
@@ -1270,18 +1349,28 @@ screenshot or typed number; photos are never uploaded)
 
 **Data model**
 - `supply_categories (household_id, name_zh null, name_en null (one of the two is required), key toiletries|cleaning|kitchen|food_drink|
-  health|other null (a starting one), perishable, position, archived_at)` unique(household_id,
-  name_zh), unique(household_id, key)
+  health|other null (a starting one), perishable, position, archived_at, color null = grey (blue|navy|purple|
+  berry|pink|orange|brown|green|moss|teal, since 1.30.0))` unique(household_id, name_zh),
+  unique(household_id, key)
+- `supply_category_colors (user_id, supply_category_id, color)` unique(user_id, supply_category_id):
+  one person's own colour for a category, which only they see (1.31.0)
 - `supplies (household_id, supply_category_id, name, unit
   piece|roll|bottle|can|pack|box|bag, level ≥ 0, level_at, usage_per_day decimal(10,4) null,
   guess_days_per_unit ≥ 1 null, lead_days 0..30 default 3, alert_when_left ≥ 0 default 0,
-  alert_state ok|low|out, alerted_at, archived_at, created_by_id null, lock_version)`
-- `supply_purchases (household_id, supply_id, purchased_on, quantity > 0, total_price decimal(12,2)
-  ≥ 0, currency, store, product_name null, expires_on null, left_before ≥ 0, record_id null,
-  receipt_import_id null, expiry_alerted_at, created_by_id null)`
+  alert_state ok|low|out, alerted_at, archived_at, former_names text[] (names of items combined
+  into it, so receipts still find them), created_by_id null, lock_version)`
+- `supply_purchases (household_id, supply_id, purchased_on, stocked_at null (when a restock joined the
+  count), quantity > 0, total_price decimal(12,2) ≥ 0 (in NT$), currency, store, product_name null,
+  expires_on null, left_before ≥ 0, pack_size null + pack_unit null (what each pack held), paid_currency
+  null + paid_total null + exchange_rate null + paid_by card|cash null + card_fee_percent null +
+  card_fee_included null (bought abroad, 1.22.0), record_id null, receipt_import_id null,
+  expiry_alerted_at, created_by_id null)`
 - `supply_prices (household_id, supply_id, product_name null = the item's name, store, quantity > 0,
-  total_price decimal(12,2) ≥ 0, currency, purchased_on, created_by_id null)`: old prices, comparing only
-- `supply_counts (supply_id, counted_at, level ≥ 0, used_product null, by_product jsonb null, created_by_id null)`
+  total_price decimal(12,2) ≥ 0, currency, purchased_on, the same pack and paid-abroad fields,
+  created_by_id null)`: old prices, comparing only
+- `supply_counts (supply_id, counted_at, level ≥ 0, used_one boolean (a −1, not a typed count),
+  used_product null, used_purchase_id null (the batch a −1 took from), used_no_purchase boolean (from
+  the stock with no purchase), by_product jsonb null, created_by_id null)`
 - `supply_barcodes (household_id, supply_id, code, product_name null)` unique(household_id, code)
 - `supply_favorites (supply_id, user_id, created_at)` unique(supply_id, user_id); both foreign keys
   delete with their row
@@ -1295,16 +1384,19 @@ screenshot or typed number; photos are never uploaded)
 - `notification_preferences.supply_alert boolean null` (null = role default)
 - `Households::Purge` deletes all of these with the ledger.
 
-**Screens:** Supplies list (`/h/:id/supplies`; the To Buy, Stocked, Favorites and All tabs; on All
+**Screens:** Supplies list (`/h/:id/supplies`; the To Buy, Favorites and All tabs; on All
 the Expiring and category filter switches, the ~monthly estimate, cards on a phone and a table from
-1024px with search), item page (Stock Forecast with Used 1 bottle, in the item's own unit, and Restocked, the stock bar's
-Total, Inventory:, Favorite beside Edit, Where to buy, History and Price history folded; Add an old
-price), New item (after a scan: It's one of my items), Edit (dialog on a computer; the item's
+1024px with search), item page (Stock Forecast with Used 1 bottle, in the item's own unit, and Restock, the stock bar's
+Total, Inventory:, Favorite beside Edit item, Where to buy, History and Price history folded; Add an old
+price), Which one did you use? (fix a −1 from History), New item (after a scan: It's one of my items), Edit (dialog on a computer; the item's
 barcodes with Remove; Archive item, Combine another item into this one, Delete item), Which item
 joins …? (same category first), Log a purchase (picker, Buy soon first; "Which item is this?" for a scanned
-barcode), Restocked (Product or brand), Scan, Receipt review. The header's **+ New ▾** menu and the phone tab bar's **New** sheet (closed by Cancel or a
-tap outside it) offer Upload or scan barcode / receipt, Supply item, Log a purchase… and Bill /
-record.
+barcode), Restock (Product or brand), Scan, Receipt review. The header's **+ New ▾** menu (from
+1550px) offers Scan product barcode, Add a receipt, Supply item, Log a purchase… and Bill / record.
+Under 1550px the tab bar's **New** asks **What do you want to add?**: Bill and Supply as two cards
+(the current page's tinted), then **Other ways to add supplies** (Scan barcode, Receipt / invoice,
+Restock) in a light green box; a bottom sheet on a phone, a 520px card from 640px (near the bottom,
+in the middle of the screen from 1024px), closed by Cancel or a tap outside it (1.36.0, 1.36.1).
 
 ## First step after approval
 **Immediately (requested by the owner):**

@@ -130,9 +130,35 @@ M1 code complete 2026-10-19 (PRs #5–#7). Exit criterion "all auth/role/deletio
 | Supply categories are the ledger's own: `supply_categories` (six to start, `key`, `perishable`), ＋ New category… on the item form, Supplies section on Settings → Categories, All filters by `category[]`, Edit categories link | ☑ | 1.19.0, 2026-11-17; migration `CreateSupplyCategories` moves each item to its ledger's matching category and drops `supplies.kind` |
 | Delete item and Combine another item into this one on Edit: `supplies#destroy` (history goes, Ledger records stay, an emptied receipt import is freed), `Supplies::Combine` + `supplies/combines` (one timeline, counts added, each brand keeps its share) | ☑ | 1.20.0, 2026-11-17; no migration. 1.20.1, 2026-11-18: the item being edited is the one kept (it was the one removed) |
 | Supply category names in either language: `name_zh` nullable, a name typed on the item form saved under the language on screen, "Add the … name" tag in Settings for a language the ledger is read in | ☑ | 1.19.1, 2026-11-17; migration `SupplyCategoryNamesInEitherLanguage` moves a name with Latin letters and no CJK from `name_zh` to `name_en` (categories without a `key` and without an English name only) |
+| Combine keeps the item you opened; a past purchase date adds to today's count (`stocked_at`); the brand to use first is the one that expires first; Restock / Edit item wording; Supplies opens on All | ☑ | 1.21.0, 2026-11-18 (df0a1ca and the commits before it); migration `AddStockedAtToSupplyPurchases` |
+| Bought abroad: a purchase or old price in its own currency, card fee or cash, saved in NT$ (`Supplies::PaidAmount`) | ☑ | 1.22.0, 2026-11-19 (9d551eb); migration `SuppliesPaidInAnotherCurrency` |
+| Three tabs: Stocked folded into All (To Buy, Favorites, All) | ☑ | 1.23.0, 2026-11-20 (a97ba6d) |
+| Combined items' names known on receipts (`supplies.former_names`), Save keeps every line; lists re-sort in place after −1 / Undo | ☑ | 1.24.0, 2026-11-21 (95eee1a, c92666b); migration `AddFormerNamesToSupplies` |
+| Pack size per purchase (each brand its own), price per piece | ☑ | 1.25.0, 2026-11-22 (2497304, 276c7b1); migrations `AddPackSizeToSupplies`, `MovePackSizeToPurchases` |
+| Batches by expiry date with a −1 each (`supply_counts.used_purchase_id`); invoice lines get tick boxes and Expires; Which one did you use? per batch | ☑ | 1.28.0 – 1.28.3, 2026-11-23 (c893c86, fe28bd5); migration `AddUsedPurchaseToSupplyCounts` |
+| Stock with no purchase: its own −1 and Add details (`Supplies::AddStockDetails`) | ☑ | 1.29.0, 2026-11-24 (4ed950f); migration `AddNoPurchaseStockDetails` |
+| Category colours: ten, Earthy / Clear, chips grouped by colour; palette and Your colour per person (`users.supply_palette`, `supply_category_colors`) | ☑ | 1.30.0 – 1.31.0, 2026-11-28 (3d0f993, 012f21c, 474f51b); migrations `AddSupplyCategoryColors`, `AddFourSupplyCategoryColors`, `PersonalSupplyColors` |
+| History: one box per purchase, every −1 as Used 1 (`supply_counts.used_one`), Used 3 / Restocked 6 / Found 2 / On hand wording, Chinese dates on one line, folded summary | ☑ | 1.32.0 – 1.34.5, 2026-11-28 – 12-01 (348176c, 421ff12, 7b91848, 694e78b, 342493f); migration `AddUsedOneToSupplyCounts` |
+| Where to buy: every brand, By brand / By store, folded price range | ☑ | 1.33.0 – 1.33.1, 2026-11-29 (dba1f03, 9d2e80f) |
+| Phone: All's filters behind a Filter button, remembered until Clear all; shorter All cards; star and Edit item on the Back line | ☑ | 1.33.4 – 1.34.3, 2026-11-30 (fa91c5e, 184f14b, c587b58) |
+| Fix a Used 1 on the wrong brand from History (Which one did you use?, move or remove the newest) | ☑ | 1.37.0, 2026-12-06 (f486dcc); no migration. Mock-ups on the design canvas, page "History: fix a wrong −1" (R1 picked) |
 | Yahoo! JAPAN Client ID in credentials | ☐ | optional, see M0-SETUP §8 |
 | Mock-up PNG `docs/mockups/supplies.png` | ☐ | the mock-up exists only as an artifact |
 | Check on a real phone over HTTPS: a Taiwan product, a Japanese product, a real 發票 | ☐ | |
+
+## After v1: Bills and navigation
+
+| Task | Status | Notes |
+|---|---|---|
+| English names for Taiwanese companies and bill terms (Taiwan Power Company, Taiwan Water, ShinTao Gas) | ☑ | 1.19.2, 2026-11-17 |
+| A bill's page as two cards (Payment Details first); Record Payment and Edit Details as two short forms; photos by camera or file; + Add New… payment method from the menu | ☑ | 1.25.0, 2026-11-22 (2ef4a58, 02ecb13, 5d33927, 06a1397) |
+| New Record › Fill In From the Bill: bill PDF (`Records::BillPdfParser`) | ☑ | 1.26.0, 2026-11-22 (92cd529) |
+| Forwarded utility mail: trashed once read; accepted only with the company's DKIM signature | ☑ | 2026-11-23 (b2e9f6e) |
+| Water bills say 台水; Gas settings named "Gas (ShinTao Gas)" | ☑ | 1.34.4, 2026-12-01 (9390ba6) |
+| Card discount on Record Payment (`records.amount_discount`), kind (`records.discount_kind`), Card Discounts on Expense Analysis, Discount columns in the export | ☑ | 1.35.0, 2026-12-05 (1e50d5a, deee1b9); migrations `AddAmountDiscountToRecords`, `AddDiscountKindToRecords` |
+| Record Payment fits one phone screen; discount always shown | ☑ | 1.35.1, 2026-12-06 (869b6b4) |
+| New opens Bill and Supply cards; first-time tips (`users.seen_tips`) and a ? for each page's tips; empty Bills hint | ☑ | 1.36.0, 2026-12-06 (94282ac); migration `AddSeenTipsToUsers` |
+| New as a 520px card on a computer or tablet; "Other ways to add supplies" (Scan barcode, Receipt / invoice, Restock) | ☑ | 1.36.1, 2026-12-06 (e8c7156). The header's + New ▾ menu still says Log a purchase… / Add a receipt: matching it is open |
 
 ## Pending decisions
 

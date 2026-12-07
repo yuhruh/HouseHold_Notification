@@ -15,6 +15,7 @@
         <span class="flex h-16 w-16 items-center justify-center rounded-full bg-amber-200 text-2xl font-extrabold text-gray-900" aria-hidden="true"><%= (Current.user.display_name.presence || Current.user.email_address).first.upcase %></span>
       <% end %>
       <%# The buttons sit side by side, each as wide as its words; on a phone they wrap under the photo %>
+      <%= demo_lock do %>
       <div class="flex items-center gap-3">
         <%# One step: picking a photo uploads it straight away %>
         <%= form_with url: avatar_path, method: :patch, multipart: true, data: { controller: "auto-submit", auto_submit_busy_value: t("photos.gallery.uploading") } do |f| %>
@@ -29,14 +30,17 @@
           <% end %>
         <% end %>
       </div>
+      <% end %>
     </div>
     <p class="text-center text-sm text-gray-600"><%= t("photos.avatar.hint") %></p>
     <%= form_with model: @user, url: account_path, method: :patch, class: "space-y-4" do |form| %>
       <% if @user.errors.any? %>
         <ul class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"><% @user.errors.full_messages.each do |m| %><li><%= m %></li><% end %></ul>
       <% end %>
-      <%= form.label :display_name, class: "block text-sm font-medium" %>
-      <%= form.text_field :display_name, maxlength: User::DISPLAY_NAME_MAX, class: "block w-full rounded-md border border-gray-400 px-3 py-2 shadow-sm focus:outline-blue-600 bg-mauve-100" %>
+      <%= demo_lock do %>
+        <%= form.label :display_name, class: "block text-sm font-medium" %>
+        <%= form.text_field :display_name, maxlength: User::DISPLAY_NAME_MAX, class: "block w-full rounded-md border border-gray-400 px-3 py-2 shadow-sm focus:outline-blue-600 bg-mauve-100" %>
+      <% end %>
       <%= form.label :locale, t(".locale"), class: "block text-sm font-medium" %>
       <%= form.select :locale, [ [ t(".locale_auto"), "" ], [ "繁體中文", "zh-TW" ], [ "English", "en" ] ], {}, class: "block w-full rounded-md border border-gray-400 px-3 py-2 shadow-sm focus:outline-blue-600 bg-mauve-100" %>
       <%# Time Zone: read-only until the pencil, which swaps in the built-in dropdown grouped by region %>
@@ -77,6 +81,7 @@
   <section class="space-y-3">
     <h2 class="flex items-center gap-2.5 text-lg font-semibold"><span aria-hidden="true" class="h-0.5 flex-1 bg-gray-300"></span><%= image_tag "icons/email.png", alt: "", class: "h-7 w-7 object-contain" %><%= t(".email") %><span aria-hidden="true" class="h-0.5 flex-1 bg-gray-300"></span></h2>
     <p><%= Current.user.email_address %></p>
+    <%= demo_lock do %>
     <% if Current.user.unconfirmed_email %>
       <div class="flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm">
         <span><%= t(".pending_email", email: Current.user.unconfirmed_email) %></span>
@@ -93,10 +98,12 @@
       <% end %>
       <%= form.button type: "submit", name: nil, class: "btn-press inline-flex items-center gap-1.5 rounded-xl bg-neutral-300 text-gray-900 cursor-pointer px-3.5 py-2 font-medium" do %><%= image_tag "icons/change_email.png", alt: "", class: "h-5 w-5 object-contain" %><span><%= t(".change_email") %></span><% end %>
     <% end %>
+    <% end %>
   </section>
 
   <section class="space-y-3">
     <h2 class="flex items-center gap-2.5 text-lg font-semibold"><span aria-hidden="true" class="h-0.5 flex-1 bg-gray-300"></span><%= image_tag "icons/password.png", alt: "", class: "h-7 w-7 object-contain" %><%= t(".password") %><span aria-hidden="true" class="h-0.5 flex-1 bg-gray-300"></span></h2>
+    <%= demo_lock do %>
     <% if Current.user.password_set? %>
       <%= form_with url: account_password_path, method: :patch, class: "space-y-3" do |form| %>
         <%= form.label :current_password, t(".current_password"), class: "block text-sm font-medium" %>
@@ -111,10 +118,12 @@
       <p class="text-sm text-gray-700"><%= t(".no_password") %></p>
       <%= button_to passwords_path, params: { email_address: Current.user.email_address }, class: "btn-press inline-flex items-center gap-1.5 rounded-xl bg-neutral-300 text-gray-900 cursor-pointer px-3.5 py-2 font-medium" do %><%= image_tag "icons/password_reset.png", alt: "", class: "h-5 w-5 object-contain" %><span><%= t(".set_password") %></span><% end %>
     <% end %>
+    <% end %>
   </section>
 
   <section class="space-y-3">
     <h2 class="flex items-center gap-2.5 text-lg font-semibold"><span aria-hidden="true" class="h-0.5 flex-1 bg-gray-300"></span><%= image_tag "icons/sign_in_method.png", alt: "", class: "h-7 w-7 object-contain" %><%= t(".sign_in_methods") %><span aria-hidden="true" class="h-0.5 flex-1 bg-gray-300"></span></h2>
+    <%= demo_lock do %>
     <% if identity = Current.user.google_identity %>
       <p class="flex items-center gap-2"><%= image_tag "icons/google_connect.png", alt: "", class: "h-6 w-6 shrink-0 object-contain" %><span class="min-w-0 break-words"><%= t(".google_connected", email: identity.email) %></span></p>
       <% if Current.user.can_disconnect_google? %>
@@ -124,6 +133,7 @@
       <% end %>
     <% else %>
       <%= render "shared/google_button", return_to: account_path %>
+    <% end %>
     <% end %>
   </section>
 
@@ -138,7 +148,9 @@
           <span class="block text-gray-500"><%= t(".last_seen", time: l(s.last_seen_at, format: :short)) %><%= " · #{t('.this_device')}" if s == Current.session %></span></li>
       <% end %>
     </ul>
-    <%= button_to t(".sign_out_others"), account_sessions_path, method: :delete, class: "btn-press rounded-xl bg-white text-gray-900 cursor-pointer px-3.5 py-2 font-medium" %>
+    <%= demo_lock do %>
+      <%= button_to t(".sign_out_others"), account_sessions_path, method: :delete, class: "btn-press rounded-xl bg-white text-gray-900 cursor-pointer px-3.5 py-2 font-medium" %>
+    <% end %>
   </details>
 
   <section class="space-y-3">
@@ -207,6 +219,8 @@
 
   <section class="space-y-3 rounded-lg shadow-md shadow-red-100 border-2 border-red-200 p-4">
     <h2 class="text-lg font-semibold text-red-700"><%= t(".danger_zone") %></h2>
-    <%= link_to account_deletion_path, class: "btn-press rounded-xl bg-red-200 text-red-900 cursor-pointer px-3.5 py-2 font-medium inline-flex items-center gap-1.5" do %><%= image_tag "icons/delete.png", alt: "", class: "h-5 w-5 object-contain" %><span><%= t(".delete_account") %></span><% end %>
+    <%= demo_lock do %>
+      <%= link_to account_deletion_path, class: "btn-press rounded-xl bg-red-200 text-red-900 cursor-pointer px-3.5 py-2 font-medium inline-flex items-center gap-1.5" do %><%= image_tag "icons/delete.png", alt: "", class: "h-5 w-5 object-contain" %><span><%= t(".delete_account") %></span><% end %>
+    <% end %>
   </section>
 </div>

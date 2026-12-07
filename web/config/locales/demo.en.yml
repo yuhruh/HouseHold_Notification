@@ -1,3 +1,7 @@
 en:
   demo:
     not_available: "Not available in the demo account. Sign up for your own account to use this."
+    bar_title: "Demo account"
+    bar_note: "made-up data, shared with other visitors"
+    sign_up: "Sign up"
+    locked: "Not in the demo"

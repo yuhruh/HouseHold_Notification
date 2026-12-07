@@ -24,6 +24,7 @@ class SessionsController < ApplicationController
 
   def destroy
     terminate_session
-    redirect_to root_path, status: :see_other
+    # The demo account's Sign up (layouts/_demo_bar): signed out, on to the sign-up page
+    redirect_to (params[:then] == "sign_up" ? new_registration_path : root_path), status: :see_other
   end
 end

@@ -14,15 +14,17 @@
           <% if policy(Current.household).manage_members? %>
             <% membership.user.push_subscriptions.each do |device| %>
               <span class="flex items-center gap-2 text-xs text-gray-500">📱 <%= device.device_label %>
-                <%= button_to t(".remove_device"), household_member_device_path(Current.household, device), method: :delete, class: "cursor-pointer text-red-700 underline", form: { data: { turbo_confirm: t(".remove_device_confirm") } } %></span>
+                <%= demo_lock(note: false) do %><%= button_to t(".remove_device"), household_member_device_path(Current.household, device), method: :delete, class: "cursor-pointer text-red-700 underline", form: { data: { turbo_confirm: t(".remove_device_confirm") } } %><% end %></span>
             <% end %>
           <% end %></span></span>
         <span class="flex items-center gap-2 text-sm text-gray-700">
           <% if policy(Current.household).manage_members? && !membership.owner? %>
+            <%= demo_lock(note: false) do %>
             <%= form_with model: membership, url: household_membership_path(Current.household, membership), method: :patch, class: "flex items-center gap-1", data: { controller: "auto-submit" } do |form| %>
               <%= form.select :role, %w[co_owner viewer].map { |r| [ t("roles.#{r}"), r ] }, {}, class: "rounded border px-1 py-1", data: { action: "auto-submit#submit" } %>
             <% end %>
             <%= button_to t(".remove"), household_membership_path(Current.household, membership), method: :delete, class: "text-red-700 underline", form: { data: { turbo_confirm: t(".remove_confirm") } } %>
+            <% end %>
           <% else %>
             <%= t("roles.#{membership.role}") %>
           <% end %>
@@ -36,7 +38,7 @@
   <% end %>
 
   <% if policy(Current.household).manage_members? %>
-    <p><%= link_to new_household_ownership_transfer_path(Current.household), class: "inline-flex items-center gap-1 text-sm text-blue-700 underline" do %><%= image_tag "icons/transfer_ownership.png", alt: "", class: "h-4 w-4 object-contain" %><span><%= t("household_settings.show.transfer") %></span><% end %></p>
+    <%= demo_lock(note: false) do %><p><%= link_to new_household_ownership_transfer_path(Current.household), class: "inline-flex items-center gap-1 text-sm text-blue-700 underline" do %><%= image_tag "icons/transfer_ownership.png", alt: "", class: "h-4 w-4 object-contain" %><span><%= t("household_settings.show.transfer") %></span><% end %></p><% end %>
     <section class="space-y-3">
       <h2 class="flex items-center gap-2.5 text-lg font-semibold"><%= image_tag "icons/pending_invitation.png", alt: "", class: "h-7 w-7 object-contain" %><%= t(".pending") %></h2>
       <% if @invitations.empty? %>
@@ -47,10 +49,10 @@
           <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
             <span><%= invitation.email %> · <%= t("roles.#{invitation.role}") %>
               <span class="block text-sm text-gray-500"><%= invitation.expires_at ? t(".expires", date: l(invitation.expires_at.to_date)) : t(".never_expires") %></span></span>
-            <span class="flex gap-2">
+            <%= demo_lock(note: false) do %><span class="flex gap-2">
               <%= button_to t(".resend"), resend_household_invitation_path(Current.household, invitation), params: { expiry: "7" }, class: "btn-press rounded-xl bg-white text-gray-900 cursor-pointer px-3.5 py-2 font-medium text-sm" %>
               <%= button_to t(".revoke"), revoke_household_invitation_path(Current.household, invitation), class: "btn-press rounded-xl bg-white cursor-pointer px-3.5 py-2 font-medium text-sm text-red-700" %>
-            </span>
+            </span><% end %>
           </li>
         <% end %>
       </ul>
@@ -58,6 +60,7 @@
 
     <section class="space-y-4">
       <h2 class="flex items-center gap-2.5 text-lg font-semibold"><%= image_tag "icons/add_person_invitation.png", alt: "", class: "h-7 w-7 object-contain" %><%= t(".invite") %></h2>
+      <%= demo_lock do %>
       <%= form_with model: @invitation, url: household_invitations_path(Current.household), class: "space-y-4" do |form| %>
         <%= form.label :email, t("auth.email"), class: "block text-sm font-medium" %>
         <%= form.email_field :email, required: true, class: "block w-full rounded-md border border-gray-400 px-3 py-2 shadow-sm focus:outline-blue-600" %>
@@ -68,6 +71,7 @@
         <%= form.label :custom_date, t(".custom_date"), class: "block text-sm font-medium" %>
         <%= form.date_field :custom_date, min: Date.current + 1, class: "block w-full rounded-md border border-gray-400 px-3 py-2 shadow-sm focus:outline-blue-600" %>
         <%= form.button type: "submit", name: nil, class: "btn-press inline-flex items-center gap-1.5 rounded-xl bg-blue-200 text-gray-900 cursor-pointer px-3.5 py-2.5 font-medium" do %><%= image_tag "icons/invitation.png", alt: "", class: "h-5 w-5 object-contain" %><span><%= t(".send") %></span><% end %>
+      <% end %>
       <% end %>
     </section>
   <% end %>

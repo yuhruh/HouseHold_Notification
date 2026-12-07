@@ -1,3 +1,7 @@
 zh-TW:
   demo:
     not_available: "示範帳號無法使用此功能。註冊自己的帳號即可使用。"
+    bar_title: "示範帳號"
+    bar_note: "資料皆為範例，與其他訪客共用"
+    sign_up: "註冊"
+    locked: "示範帳號無法使用"

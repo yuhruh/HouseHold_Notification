@@ -74,10 +74,42 @@ class DemoGuardTest < ActionDispatch::IntegrationTest
     assert_refused
   end
 
+  test "every page shows the Demo bar, and the locked parts are greyed with a note" do
+    get account_path
+    assert_select "p", text: /#{I18n.t("demo.bar_title")}/
+    assert_select "fieldset.demo-locked[disabled]", minimum: 5
+    assert_select "fieldset.demo-locked[disabled] input[name='user[display_name]']"
+    assert_select "fieldset.demo-locked[disabled] form[action='#{account_password_path}']"
+    assert_select ".demo-lock-note", text: I18n.t("demo.locked")
+
+    get household_members_path(@home)
+    assert_select "fieldset.demo-locked[disabled] form[action='#{household_invitations_path(@home)}']"
+
+    get danger_household_settings_path(@home)
+    assert_select "fieldset.demo-locked[disabled] a[href='#{new_household_deletion_path(@home)}']"
+  end
+
+  test "language, time zone and the bills stay usable" do
+    get account_path
+    assert_select "select[name='user[locale]']:not([disabled])"
+    assert_select "fieldset.demo-locked select[name='user[locale]']", count: 0
+  end
+
+  test "Sign up on the Demo bar signs the demo out and opens sign-up" do
+    delete session_path, params: { then: "sign_up" }
+    assert_redirected_to new_registration_path
+    follow_redirect!
+    assert_response :success
+  end
+
   test "an account that isn't the demo is unaffected" do
     @alex.update!(demo: false)
     patch account_password_path, params: { current_password: "password123", password: "newpassword1", password_confirmation: "newpassword1" }
     assert_redirected_to account_path
     assert_nil flash[:alert]
+
+    get account_path
+    assert_select "fieldset.demo-locked", count: 0
+    assert_select "p", text: /#{I18n.t("demo.bar_title")}/, count: 0
   end
 end

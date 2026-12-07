@@ -3,6 +3,7 @@
 <section id="drive-backup" class="card-raised-sm space-y-3 rounded-xl bg-white p-4">
   <h2 class="flex items-center gap-2 text-lg font-semibold"><%= image_tag "icons/google_connect.png", alt: "", class: "h-7 w-7 object-contain" %><%= t(".title") %></h2>
   <% button = "btn-press inline-flex items-center gap-2 rounded-xl bg-blue-200 text-gray-900 cursor-pointer px-3 py-2 font-medium" %>
+  <%= demo_lock do %>
   <% if backup.nil? %>
     <p class="text-gray-700"><%= t(".intro") %></p>
     <p class="text-sm text-gray-600"><%= t(".privacy") %></p>
@@ -38,5 +39,6 @@
     </div>
     <%= button_to household_drive_backup_path(Current.household), method: :delete, class: "inline-flex cursor-pointer items-center gap-1 text-red-700 underline", form: { data: { turbo_confirm: t(".disconnect_confirm") } } do %><%= image_tag "icons/disconnect.png", alt: "", class: "h-5 w-5 object-contain" %><span><%= t(".disconnect") %></span><% end %>
     <p class="text-sm text-gray-600"><%= t(".disconnect_hint") %></p>
+  <% end %>
   <% end %>
 </section>

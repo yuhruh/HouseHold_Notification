@@ -32,6 +32,7 @@
         data-app-update-build-value="<%= AppVersion.build %>" data-app-update-strings-value="<%= t("app_update").slice(:updated, :updated_short, :ready, :checking, :latest, :updating, :failed).to_json %>">
     <% if authenticated? %>
       <%= render "layouts/header" %>
+      <%= render "layouts/demo_bar" if demo_account? %>
       <%= render "layouts/back_link" %>
       <%# Right after the app updated itself: the first change and a link to all of them (About This App) %>
       <div hidden data-app-update-target="card" class="container mx-auto px-4 pt-4">

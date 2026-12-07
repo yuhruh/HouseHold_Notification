@@ -1,5 +1,6 @@
 module Account
   class SessionsController < ApplicationController
+    not_in_demo
     # "Sign out other sessions"
     def destroy
       Current.user.sessions.where.not(id: Current.session.id).destroy_all

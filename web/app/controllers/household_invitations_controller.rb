@@ -1,6 +1,7 @@
 # Owner-only invitation management on the members page (PRD §12, §14)
 class HouseholdInvitationsController < ApplicationController
   include HouseholdScoped
+  not_in_demo
   before_action { authorize Current.household, :manage_members? }
   rate_limit to: 20, within: 1.hour, only: %i[create resend], by: -> { Current.user.id }, with: -> { redirect_to household_members_path(Current.household), alert: t("auth.rate_limited") }
 

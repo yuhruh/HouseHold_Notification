@@ -3,6 +3,7 @@
 # email), or removes one. Goes back to the page it came from (`from`: electricity or water).
 class ForwardingInboxesController < ApplicationController
   include HouseholdScoped
+  not_in_demo
   before_action :set_inbox
   # Each of these sends an email to an address the owner typed
   rate_limit to: 10, within: 1.hour, only: %i[setup_email add_forwarder], by: -> { Current.user.id }, with: -> { back(alert: t("auth.rate_limited")) }

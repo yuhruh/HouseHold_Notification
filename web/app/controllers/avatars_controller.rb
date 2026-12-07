@@ -1,6 +1,7 @@
 # Avatars (PRD §7, §13): visible to the user and to members of households they share; 404 otherwise
 class AvatarsController < ApplicationController
   include ActiveStorage::Streaming
+  not_in_demo only: %i[update destroy]
   allow_unauthenticated_access only: :show
 
   def show

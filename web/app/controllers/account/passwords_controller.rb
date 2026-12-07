@@ -1,6 +1,7 @@
 module Account
   # Changing the password needs the current one and signs out every other session (PRD §13)
   class PasswordsController < ApplicationController
+    not_in_demo
     # The current-password check is a password oracle for whoever holds the session; cap guesses per user
     rate_limit to: 5, within: 10.minutes, only: :update, by: -> { Current.user.id }, with: -> { redirect_to account_path, alert: t("auth.rate_limited") }
 

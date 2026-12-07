@@ -2,6 +2,7 @@
 class DriveRestoresController < ApplicationController
   include HouseholdScoped
   include Reauthentication
+  not_in_demo
   before_action { authorize Current.household, :manage? }
   before_action :set_backup
   before_action -> { require_reauthentication("restore_drive_backup", return_to: household_drive_restore_path(Current.household, folder: params[:folder])) }, only: :create

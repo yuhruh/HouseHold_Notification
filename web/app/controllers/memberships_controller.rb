@@ -1,6 +1,7 @@
 # Owner changes roles (co_owner ↔ viewer) and removes members; anyone but the owner can leave (PRD §12, §14)
 class MembershipsController < ApplicationController
   include HouseholdScoped
+  not_in_demo
   before_action :set_membership, only: %i[update destroy]
 
   def update

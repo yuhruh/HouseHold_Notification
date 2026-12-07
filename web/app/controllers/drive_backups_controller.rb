@@ -2,6 +2,7 @@
 class DriveBackupsController < ApplicationController
   include HouseholdScoped
   include Reauthentication
+  not_in_demo
   before_action { authorize Current.household, :manage? }
   before_action -> { head :not_found unless DriveBackup.available? }
   before_action -> { require_reauthentication("connect_drive_backup", return_to: backup_household_settings_path(Current.household)) }, only: :create

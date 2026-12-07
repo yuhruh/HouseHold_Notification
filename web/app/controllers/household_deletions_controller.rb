@@ -1,6 +1,7 @@
 class HouseholdDeletionsController < ApplicationController
   include HouseholdScoped
   include Reauthentication
+  not_in_demo
   before_action { authorize Current.household, :manage? }
   before_action -> { require_reauthentication("delete_household") }, only: :new
   before_action -> { require_reauthentication("delete_household", return_to: new_household_deletion_path(Current.household)) }, only: :create

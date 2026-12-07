@@ -4,6 +4,8 @@ class AuthHandoffsController < ApplicationController
   include AuthPage
 
   allow_unauthenticated_access
+  # Signed in, this links Google to the account
+  not_in_demo
   rate_limit to: 10, within: 3.minutes, with: -> { redirect_to new_session_path, alert: t("auth.rate_limited") }
 
   def create

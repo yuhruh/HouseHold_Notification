@@ -14,16 +14,17 @@ namespace :demo do
       end
       user.sessions.destroy_all
       user.identities.destroy_all
-      user.update!(password:, password_confirmation: password, seen_tips: [], last_household: nil, avatar: nil)
+      user.update!(demo: true, display_name: "Demo", password:, password_confirmation: password, seen_tips: [], last_household: nil, avatar: nil)
     else
-      user = User.create!(email_address: email, email_confirmed_at: Time.current, display_name: "Demo",
+      user = User.create!(demo: true, email_address: email, email_confirmed_at: Time.current, display_name: "Demo",
         password:, password_confirmation: password, time_zone: User::DEFAULT_TIME_ZONE)
     end
 
     home = Households::Create.call(user:, params: { name: "Demo Home", default_currency: "TWD" })
     raise "Couldn't create the household: #{home.errors.full_messages.to_sentence}" unless home.persisted?
 
-    # The address doesn't take mail: reminders stay in the app
+    # The address doesn't take mail: reminders stay in the app. Its sign-in is published, so DemoGuard
+    # keeps it from the account and household actions that would affect the next visitor
     NotificationPreference.create!(user:, household: home, email: false, web_push: false, bill_paid: false, supply_alert: false)
 
     Demo::Sample.call(home, user)

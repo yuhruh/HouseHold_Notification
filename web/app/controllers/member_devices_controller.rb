@@ -1,6 +1,7 @@
 # The owner removes a member's device, e.g. a lost phone whose session already expired (PRD §14)
 class MemberDevicesController < ApplicationController
   include HouseholdScoped
+  not_in_demo
 
   def destroy
     authorize Current.household, :manage_members?

@@ -3,6 +3,7 @@
 class PhotosController < ApplicationController
   include ActiveStorage::Streaming
   include HouseholdScoped
+  not_in_demo only: :create
   allow_unauthenticated_access only: :show
   skip_before_action :set_household, only: :show
   before_action :member_or_not_found, only: :show

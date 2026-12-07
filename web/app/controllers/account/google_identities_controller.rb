@@ -2,6 +2,7 @@ module Account
   # Disconnect Google; never the last sign-in method (PRD §10, §13)
   class GoogleIdentitiesController < ApplicationController
     include Reauthentication
+    not_in_demo
     before_action -> { require_reauthentication("disconnect_google", return_to: account_path) }
 
     def destroy

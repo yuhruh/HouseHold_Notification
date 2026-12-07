@@ -2,6 +2,7 @@
 module Account
   class EmailsController < ApplicationController
     include Reauthentication
+    not_in_demo
     before_action -> { require_reauthentication("change_email", return_to: account_path) }, unless: -> { Current.user.password_set? }
     rate_limit to: 5, within: 10.minutes, only: %i[update resend], by: -> { Current.user.id }, with: -> { redirect_to account_path, alert: t("auth.rate_limited") }
 

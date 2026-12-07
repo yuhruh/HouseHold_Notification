@@ -3,6 +3,7 @@ module Account
   # form behind re-auth (PRD §15)
   class DeletionsController < ApplicationController
     include Reauthentication
+    not_in_demo
     allow_unauthenticated_access only: :show
     before_action -> { require_reauthentication("delete_account") }, only: :show, if: :authenticated?
     before_action -> { require_reauthentication("delete_account", return_to: account_deletion_path) }, only: :create

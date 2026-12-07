@@ -2,6 +2,7 @@
 # go in, and Check now. Saving a new number checks it at once.
 class GasAccountsController < ApplicationController
   include HouseholdScoped
+  not_in_demo except: :show
   rate_limit to: 6, within: 1.minute, only: :check, by: -> { Current.household.id },
     with: -> { redirect_to household_gas_account_path(Current.household), alert: t("auth.rate_limited") }
   before_action { authorize GasAccount, :manage? }

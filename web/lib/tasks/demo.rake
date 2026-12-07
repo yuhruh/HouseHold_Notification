@@ -1,0 +1,109 @@
+namespace :demo do
+  desc "Create (or reset) a demo account with a sample household for someone to try (DEMO_EMAIL, DEMO_PASSWORD optional)"
+  task create: :environment do
+    email = ENV.fetch("DEMO_EMAIL", "demo@example.com").strip.downcase
+    password = ENV["DEMO_PASSWORD"].presence || SecureRandom.alphanumeric(12)
+
+    user = User.find_by(email_address: email)
+    if user
+      # Only households the demo user has to themselves are wiped; anything shared is left alone
+      user.memberships.includes(:household).each do |membership|
+        household = membership.household
+        next unless membership.role == "owner" && household.memberships.count == 1
+        Households::Purge.call(household, actor: user)
+      end
+      user.sessions.destroy_all
+      user.identities.destroy_all
+      user.update!(password:, password_confirmation: password, seen_tips: [], last_household: nil, avatar: nil)
+    else
+      user = User.create!(email_address: email, email_confirmed_at: Time.current, display_name: "Demo",
+        password:, password_confirmation: password, time_zone: User::DEFAULT_TIME_ZONE)
+    end
+
+    home = Households::Create.call(user:, params: { name: "Demo Home", default_currency: "TWD" })
+    raise "Couldn't create the household: #{home.errors.full_messages.to_sentence}" unless home.persisted?
+
+    # The address doesn't take mail: reminders stay in the app
+    NotificationPreference.create!(user:, household: home, email: false, web_push: false, bill_paid: false, supply_alert: false)
+
+    Demo::Sample.call(home, user)
+
+    puts <<~DONE
+      Demo account ready
+        Email:     #{email}
+        Password:  #{password}
+        Household: #{home.name} (#{home.records.count} records, #{home.supplies.count} supplies)
+      Run again to reset it.
+    DONE
+  end
+end
+
+module Demo
+  # Made-up bills and supplies: a year of history, a few bills still to pay, upkeep and taxes
+  module Sample
+    module_function
+
+    def call(home, user)
+      cat = ->(type, zh) { home.categories.find_by!(record_type: type, name_zh: zh) }
+      water, power, gas, fee = cat.("expense", "水費"), cat.("expense", "電費"), cat.("expense", "瓦斯費"), cat.("expense", "社區管理費")
+      net = cat.("expense", "網路/電信")
+      ac, filter = cat.("maintenance", "冷氣清洗"), cat.("maintenance", "濾網/濾芯更換")
+      house_tax, land_tax = cat.("tax", "房屋稅"), cat.("tax", "地價稅")
+
+      card = home.payment_methods.create!(name: "Credit card", kind: "card", last4: "1234")
+      bank = home.payment_methods.create!(name: "Bank transfer", kind: "bank")
+
+      today = home.today
+      paid = ->(category, period, amount, paid_on, method = card) do
+        paid_on = [ paid_on, today ].min
+        home.records.create!(record_type: category.record_type, category:, period:, amount_required: amount,
+          amount_paid: amount, paid_on:, due_on: paid_on + 3, payment_method: method, created_by: user)
+      end
+      month_period = ->(date) { Period.from_months(date.year, date.month, date.month) }
+
+      gas_amounts = [ 612, 655, 590, 540, 470, 420, 380, 360, 395, 452, 520, 588 ]
+      (1..12).each do |k|
+        month = today.beginning_of_month << k
+        paid.(fee, month_period.(month), 1500, month + 4, bank)
+        paid.(gas, month_period.(month), gas_amounts[month.month - 1], month.next_month + 9) unless k == 1
+        paid.(net, month_period.(month), 1199, month + 14)
+      end
+
+      # Two-month water and electricity; the latest period is still open
+      last = today.prev_month
+      open_start = Date.new(last.year, last.month.odd? ? last.month : last.month - 1, 1)
+      power_by_month = { 1 => 980, 3 => 860, 5 => 1420, 7 => 2380, 9 => 1890, 11 => 1050 }
+      (1..6).each do |k|
+        start = open_start << (2 * k)
+        period = Period.from_months(start.year, start.month, (start >> 1).month)
+        paid.(water, period, 520 + (k * 37 % 90), (start >> 2) + 20)
+        paid.(power, period, power_by_month.fetch(start.month, 1200), (start >> 2) + 18, bank)
+      end
+      open_period = Period.from_months(open_start.year, open_start.month, (open_start >> 1).month)
+      home.records.create!(record_type: "expense", category: water, period: open_period, amount_required: 580,
+        due_on: today - 3, created_by: user)
+      home.records.create!(record_type: "expense", category: power, period: open_period, amount_required: 1536,
+        due_on: today + 10, payable_from: today - 5, created_by: user)
+      home.records.create!(record_type: "expense", category: gas, period: month_period.(last), amount_required: 498, created_by: user)
+
+      year = today.year
+      paid.(house_tax, Period.from_months(year, 1, 12), 4200, Date.new(year, 5, 28), bank)
+      paid.(ac, Period.from_months(year, 6, 6), 3600, Date.new(year, 6, 12), bank)
+      home.records.create!(record_type: "tax", category: land_tax, period: Period.from_months(year, 1, 12), amount_required: 3280,
+        due_on: Date.new(year, 11, 30) < today ? today + 20 : Date.new(year, 11, 30), created_by: user)
+      home.records.create!(record_type: "maintenance", category: filter, period: month_period.(today),
+        amount_required: 925, due_on: today + 14, created_by: user)
+
+      # Supplies: one running low, the rest fine
+      supply = ->(key, name, unit, level, days_each) do
+        home.supplies.create!(category: SupplyCategory.for_key(home, key), name:, unit:, level:, level_at: Time.current,
+          guess_days_per_unit: days_each, created_by: user)
+      end
+      supply.("toiletries", "Toilet paper", "roll", 3, 4)
+      supply.("toiletries", "Shampoo", "bottle", 2, 30)
+      supply.("cleaning", "Dish soap", "bottle", 1, 25)
+      supply.("kitchen", "Trash bags", "pack", 2, 20)
+      supply.("food_drink", "Oat milk", "bottle", 4, 2)
+    end
+  end
+end

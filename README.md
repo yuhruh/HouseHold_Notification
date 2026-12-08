@@ -8,6 +8,20 @@ buy more.
 
 **Live:** https://household-tracker.up.railway.app
 
+## Try it
+
+Sign in to the [live app](https://household-tracker.up.railway.app) with the shared demo account, no
+sign-up needed:
+
+| Email | Password |
+|---|---|
+| `demo@example.com` | `JFhKym4aj4Cv` |
+
+It's a sample household with made-up bills and supplies, separate from any real household. Other
+visitors use the same account, so what you see may have been changed. To keep it working for the next
+person, account settings, deleting the account or household, invitations, Google and Drive links,
+utility logins and photo uploads are locked and marked "Not in the demo"; everything else works.
+
 ## Overview
 
 The sheet held years of bills but had no reminders, no phone entry, no photos and no structure for

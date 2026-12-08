@@ -37,7 +37,8 @@ class SupplyFixTest < ActionDispatch::IntegrationTest
     assert_select "label[data-fix-choice] input[type=radio][checked]", 1
     assert_select "label", text: /#{Regexp.escape(TUNA)}.*目前記在這/m
     assert_select "label", text: /#{Regexp.escape(CHICKEN)}.*當天剩 3 包/m
-    assert_select "button", "其實沒用掉：刪除這一筆"
+    assert_select "button", text: /復原這筆「用掉 1」.*按錯了？加回 1 · 剩 9 包/m
+    assert_select "p", text: /只有這一盒/, count: 0
 
     chicken = @supply.purchases.find_by!(product_name: CHICKEN)
     patch household_supply_count_path(@home, @supply, @wrong), params: { lot: chicken.id }
@@ -61,13 +62,13 @@ class SupplyFixTest < ActionDispatch::IntegrationTest
     assert_select "turbo-stream[target=supply_toast] template form", 0, "no Undo: tap the line again to change it back"
 
     patch household_supply_count_path(@home, @supply, @wrong), params: { remove: 1 }, as: :turbo_stream
-    assert_select "turbo-stream[target=supply_toast] template", /已刪除 · 剩 ~?\d+ 包/
+    assert_select "turbo-stream[target=supply_toast] template", /已復原 · 剩 ~?\d+ 包/
   end
 
   test "an older line can move but not be removed; the newest can be removed" do
     older = @supply.counts.where(used_product: CHICKEN).order(:counted_at).last
     get edit_household_supply_count_path(@home, @supply, older)
-    assert_select "button", text: "其實沒用掉：刪除這一筆", count: 0
+    assert_select "button", text: /復原這筆/, count: 0
     patch household_supply_count_path(@home, @supply, older), params: { remove: 1 }
     assert SupplyCount.exists?(older.id)
 
@@ -75,6 +76,26 @@ class SupplyFixTest < ActionDispatch::IntegrationTest
     assert_not SupplyCount.exists?(@wrong.id)
     assert_equal({ CHICKEN => 3, TUNA => 6 }, left_by_brand)
     assert_equal 9, @supply.reload.level
+  end
+
+  test "the newest line with only one box: Undo and Cancel, no sentence; an older one says why there's nothing to change" do
+    chicken = @supply.purchases.find_by!(product_name: CHICKEN)
+    patch household_supply_count_path(@home, @supply, @wrong), params: { lot: chicken.id }
+    2.times { Supplies::RecordCount.used_one(@supply.reload, user: nil, product: CHICKEN) }
+    2.times { Supplies::RecordCount.used_one(@supply.reload, user: nil, product: TUNA) }
+    newest = @supply.counts.order(:counted_at, :id).last
+    get edit_household_supply_count_path(@home, @supply, newest)
+    assert_select "label[data-fix-choice]", 0
+    assert_select "button", text: /復原這筆「用掉 1」.*按錯了？加回 1 · 剩 5 包/m
+    assert_select "p", text: /只有這一盒/, count: 0
+    assert_select "button", text: "取消"
+
+    older = @supply.counts.order(:counted_at, :id)[-2]
+    get edit_household_supply_count_path(@home, @supply, older)
+    assert_select "label[data-fix-choice]", 0
+    assert_select "button", text: /復原這筆/, count: 0
+    assert_select "p", "這裡沒有可以改的：當天只有這一盒還有剩。只有最新的一筆「用掉 1」可以復原。"
+    assert_select "a", text: "關閉"
   end
 
   test "only the boxes that had some left that day are offered" do

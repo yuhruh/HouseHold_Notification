@@ -3,7 +3,7 @@
 # stock, −1 comes with the brand picked (`product`) and the count with a number for each brand
 # (`supply_count[brands]`); the item's count is still one number (Supplies::Brands). On the item
 # page a brand restocked before it ran out has a −1 per batch (`batch`: the purchase's id).
-# A −1 on the wrong brand can be fixed later from History (edit / update: move it, or remove the newest).
+# A −1 on the wrong brand can be fixed later from History (edit / update: move it, or undo the newest).
 class Supplies::CountsController < ApplicationController
   include HouseholdScoped
   before_action :set_supply
@@ -38,7 +38,7 @@ class Supplies::CountsController < ApplicationController
   end
 
   # History › tap a "Used 1" line: which one did you use? The boxes that had some left that day, and
-  # Remove when nothing was bought or counted after it (removing an older one would shift every
+  # "Undo this Used 1" when nothing was bought or counted after it (removing an older one would shift every
   # number after it). A dialog on every screen (the "modal" frame), its own page without JavaScript
   def edit
     authorize @supply, :update?
@@ -79,7 +79,7 @@ class Supplies::CountsController < ApplicationController
     @removable = brands.latest?(@count)
   end
 
-  # `text`, or :removed ("Removed · 5 packs left", once the count is gone)
+  # `text`, or :removed ("Undone · 5 packs left", once the count is gone)
   def fix_done(text, error: false)
     @supply.reload
     @forecast = @supply.forecast

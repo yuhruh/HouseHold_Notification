@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.37.2"
+  date: 2026-12-08
+  en:
+    - "Tapped Used 1 by mistake? Tap that line in History: the newest one now has \"Undo this Used 1\", with what the count goes back to under it (\"Tapped by mistake? Puts 1 back · 16 bottles left\"), and the message after says \"Undone\". The extra sentence about only one box is gone from that window."
+  zh-TW:
+    - "按錯「用掉 1」了？在記錄裡點那一行：最新的一筆現在有「復原這筆「用掉 1」」，下面寫著數量會回到多少（「按錯了？加回 1 · 剩 16 瓶」），按了之後顯示「已復原」。那個視窗也不再多一句「只有這一盒」的說明。"
 - version: "1.37.1"
   date: 2026-12-06
   en:

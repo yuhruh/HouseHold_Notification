@@ -1,12 +1,15 @@
 <%# History › tap a "Used 1" line: "Which one did you use?" The boxes that had some left that day (the
-    one it is on now says so), Save and Cancel; "Didn't use one: remove this line" only on the newest
-    change. Saving goes back to the item page with History open %>
+    one it is on now says so), Save and Cancel; "Undo this Used 1" only on the newest change, with what
+    the count goes back to under it. An older line with only one box has nothing to change: one line
+    says why, and Close. Saving goes back to the item page with History open %>
 <% title = t("supplies.fix.title", date: l(@count.at.to_date, format: :supply_day), time: @count.at.strftime("%-H:%M")) %>
 <% content_for :title, title %>
 <%= render layout: "shared/modal_or_page", locals: { title:, icon: "edit.png" } do %>
-  <% cancel = in_modal? ? tag.button(t("records.form.cancel"), type: "button", data: { action: "modal#close" }, class: "btn-press cursor-pointer rounded-xl bg-amber-100 px-3.5 py-2 font-medium text-amber-900")
-                       : cancel_link(household_supply_path(Current.household, @supply)) %>
-  <% if @choices.size > 1 %>
+  <% back = ->(label) {
+       in_modal? ? tag.button(label, type: "button", data: { action: "modal#close" }, class: "btn-press cursor-pointer rounded-xl bg-amber-100 px-3.5 py-2 font-medium text-amber-900")
+                 : cancel_link(household_supply_path(Current.household, @supply), label) } %>
+  <% several = @choices.size > 1 %>
+  <% if several %>
     <%= form_with url: household_supply_count_path(Current.household, @supply, @count), method: :patch, data: { turbo_frame: "_top" }, class: "space-y-4" do %>
       <fieldset class="space-y-2">
         <legend class="mb-2 text-sm font-semibold text-gray-700"><%= t("supplies.fix.question") %></legend>
@@ -23,17 +26,20 @@
       </fieldset>
       <div class="flex items-center justify-between gap-3">
         <%= submit_tag t("supplies.fix.save"), name: nil, class: "btn-press cursor-pointer rounded-xl bg-blue-200 px-5 py-2 font-bold text-gray-900" %>
-        <%= cancel %>
+        <%= back.(t("records.form.cancel")) %>
       </div>
     <% end %>
-  <% else %>
+  <% elsif !@removable %>
     <p class="text-sm text-gray-700"><%= t("supplies.fix.only_one") %></p>
-    <% unless @removable %><div class="flex justify-end"><%= cancel %></div><% end %>
+    <div class="mt-4 flex justify-end"><%= back.(t("supplies.fix.close")) %></div>
   <% end %>
   <% if @removable %>
-    <%= button_to t("supplies.fix.remove"), household_supply_count_path(Current.household, @supply, @count), method: :patch, params: { remove: 1 },
-          form: { data: { turbo_frame: "_top" }, class: "mt-4 border-t border-gray-200 pt-4" },
-          class: "btn-press w-full cursor-pointer rounded-xl bg-red-200 px-3.5 py-2 text-sm font-semibold text-gray-900" %>
-    <% if @choices.size <= 1 %><div class="mt-3 flex justify-end"><%= cancel %></div><% end %>
+    <%= button_to household_supply_count_path(Current.household, @supply, @count), method: :patch, params: { remove: 1 },
+          form: { data: { turbo_frame: "_top" }, class: several ? "mt-4 border-t border-gray-200 pt-4" : nil },
+          class: "btn-press w-full cursor-pointer rounded-xl bg-red-200 px-3.5 py-2 text-gray-900" do %>
+      <span class="block font-semibold"><%= t("supplies.fix.remove") %></span>
+      <span class="block text-xs font-medium text-gray-600"><%= t("supplies.fix.remove_hint", left: supply_count(@supply, @count.level + 1)) %></span>
+    <% end %>
+    <% unless several %><div class="mt-4 flex justify-end"><%= back.(t("records.form.cancel")) %></div><% end %>
   <% end %>
 <% end %>

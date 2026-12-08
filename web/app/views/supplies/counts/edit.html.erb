@@ -1,7 +1,7 @@
 <%# History › tap a "Used 1" line: "Which one did you use?" The boxes that had some left that day (the
     one it is on now says so), Save and Cancel; "Undo this Used 1" only on the newest change, with what
     the count goes back to under it. An older line with only one box has nothing to change: one line
-    says why, and Close. Saving goes back to the item page with History open %>
+    says it's too late to undo and to update the count instead, and Close. Saving goes back to the item page with History open %>
 <% title = t("supplies.fix.title", date: l(@count.at.to_date, format: :supply_day), time: @count.at.strftime("%-H:%M")) %>
 <% content_for :title, title %>
 <%= render layout: "shared/modal_or_page", locals: { title:, icon: "edit.png" } do %>

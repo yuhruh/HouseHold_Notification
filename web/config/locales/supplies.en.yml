@@ -264,7 +264,7 @@ en:
       this_line: "On it now"
       left_then: "%{left} left that day"
       no_purchase: "No purchase logged"
-      only_one: "Nothing to change here: this was the only box with some left that day. Only the newest Used 1 can be undone."
+      only_one: "Too late to undo: more was recorded after this one. If the number is wrong, update the count on the item page."
       close: "Close"
       save: "Save"
       remove: "Undo this Used 1"

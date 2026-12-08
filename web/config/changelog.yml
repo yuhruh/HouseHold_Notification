@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.37.3"
+  date: 2026-12-08
+  en:
+    - "Tapping an older Used 1 line that can't be changed now says why: \"Too late to undo: more was recorded after this one. If the number is wrong, update the count on the item page.\""
+  zh-TW:
+    - "點到不能再改的舊「用掉 1」那一行，現在會說明原因：「已經不能復原：這一筆之後還有其他記錄。數量不對的話，請在品項頁更新數量。」"
 - version: "1.37.2"
   date: 2026-12-08
   en:

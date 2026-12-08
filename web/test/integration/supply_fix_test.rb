@@ -78,7 +78,7 @@ class SupplyFixTest < ActionDispatch::IntegrationTest
     assert_equal 9, @supply.reload.level
   end
 
-  test "the newest line with only one box: Undo and Cancel, no sentence; an older one says why there's nothing to change" do
+  test "the newest line with only one box: Undo and Cancel, no sentence; an older one says it's too late to undo" do
     chicken = @supply.purchases.find_by!(product_name: CHICKEN)
     patch household_supply_count_path(@home, @supply, @wrong), params: { lot: chicken.id }
     2.times { Supplies::RecordCount.used_one(@supply.reload, user: nil, product: CHICKEN) }
@@ -94,7 +94,7 @@ class SupplyFixTest < ActionDispatch::IntegrationTest
     get edit_household_supply_count_path(@home, @supply, older)
     assert_select "label[data-fix-choice]", 0
     assert_select "button", text: /復原這筆/, count: 0
-    assert_select "p", "這裡沒有可以改的：當天只有這一盒還有剩。只有最新的一筆「用掉 1」可以復原。"
+    assert_select "p", "已經不能復原：這一筆之後還有其他記錄。數量不對的話，請在品項頁更新數量。"
     assert_select "a", text: "關閉"
   end
 

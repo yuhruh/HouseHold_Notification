@@ -1,0 +1,24 @@
+en:
+  layouts:
+    header:
+      car: "Car"
+      soon: "Soon"
+  cars:
+    show:
+      title: "Car"
+      building_title: "Under construction"
+      building_body: "We’re building a home for your car’s service visits and mileage. Below is a preview with sample numbers."
+      preview: "Preview with sample numbers"
+      sample: "Sample"
+      next_service: "Next service"
+      next_service_name: "Oil change"
+      next_service_when: "In 1,200 km or by Feb 10, whichever comes first"
+      mileage: "Mileage"
+      mileage_total: "42,180 km"
+      mileage_month: "+860 km this month"
+      history: "Service history"
+      history_lines:
+        - [ "Tyres rotated", "Oct 02 · 38,900 km" ]
+        - [ "Oil change", "Aug 14 · 36,500 km" ]
+      log_mileage: "Log mileage"
+      add_service: "Add service"

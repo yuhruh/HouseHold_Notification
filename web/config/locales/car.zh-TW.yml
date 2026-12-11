@@ -1,0 +1,24 @@
+zh-TW:
+  layouts:
+    header:
+      car: "汽車"
+      soon: "即將推出"
+  cars:
+    show:
+      title: "汽車"
+      building_title: "施工中"
+      building_body: "我們正在打造記錄汽車保養和里程的地方。下面是用範例數字做的預覽。"
+      preview: "預覽，數字是範例"
+      sample: "範例"
+      next_service: "下次保養"
+      next_service_name: "換機油"
+      next_service_when: "再開 1,200 公里或 2月10日前，看哪個先到"
+      mileage: "里程"
+      mileage_total: "42,180 公里"
+      mileage_month: "這個月 +860 公里"
+      history: "保養紀錄"
+      history_lines:
+        - [ "輪胎換位", "10月2日 · 38,900 公里" ]
+        - [ "換機油", "8月14日 · 36,500 公里" ]
+      log_mileage: "記錄里程"
+      add_service: "新增保養"

@@ -65,6 +65,8 @@ Rails.application.routes.draw do
     resource :dashboard, only: :show do
       get :drilldown, to: "dashboards/drilldowns#show"
     end
+    # Car: maintenance and mileage, under construction for now (a preview page only)
+    resource :car, only: :show
     resources :reminder_deliveries, only: :index do
       post :resend, on: :member
       post :send_by_email, on: :member

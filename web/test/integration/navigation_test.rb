@@ -11,7 +11,7 @@ class NavigationTest < ActionDispatch::IntegrationTest
                           due_on:, amount_required: 580, **(paid ? { amount_paid: 580, paid_on: Date.current } : {}))
   end
 
-  test "computer: Bills, Expense Analysis and Supplies in the bar, Bills tinted on both its views, + New ▾ only in the bar" do
+  test "computer: Bills, Expense Analysis, Supplies and Car (Soon) in the bar, Bills tinted on both its views, + New ▾ only in the bar" do
     sign_in_as users(:alex)
     get household_records_path(@home)
 
@@ -19,6 +19,7 @@ class NavigationTest < ActionDispatch::IntegrationTest
     assert_select "header nav > a.bg-blue-100[aria-current=page][href=?]", household_pending_path(@home), text: /帳單/
     assert_select "header nav > a[href=?]", household_dashboard_path(@home), text: /支出分析/
     assert_select "header nav > a[href=?]", household_supplies_path(@home), text: /日用品/
+    assert_select "header nav > a:last-child[href=?]", household_car_path(@home), text: /汽車.*即將推出/m
     assert_select "header details summary.btn-new", /新增/
     assert_select "header details a[href=?]", new_household_record_path(@home), 1
     assert_select "header details a[data-new-item]", 5
@@ -93,7 +94,7 @@ class NavigationTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "phone: the tab bar has Bills, Analysis, Supplies and New (Bill and Supply cards, then shortcuts); the header menus leave them out" do
+  test "phone: the tab bar has Bills, Analysis, Supplies, Car (Soon) and New (Bill and Supply cards, then shortcuts); the header menus leave them out" do
     sign_in_as users(:alex)
     get household_records_path(@home)
 
@@ -101,6 +102,8 @@ class NavigationTest < ActionDispatch::IntegrationTest
       assert_select "a[aria-current=page][href=?]", household_pending_path(@home), text: /帳單/
       assert_select "a[href=?]", household_dashboard_path(@home)
       assert_select "a[href=?]", household_supplies_path(@home), text: /日用品/
+      assert_select "a[href=?]", household_car_path(@home), text: /汽車.*即將推出/m
+      assert_select "ul.grid-cols-5"
       assert_select "button[aria-haspopup=dialog] .btn-new"
       assert_select "dialog[aria-label=你要新增什麼？]" do
         assert_select "h2", "你要新增什麼？"
@@ -147,7 +150,8 @@ class NavigationTest < ActionDispatch::IntegrationTest
     get household_records_path(@home)
 
     assert_select "a[href=?]", new_household_record_path(@home), 0
-    assert_select "nav[aria-label='主要頁面'] a", 3
+    assert_select "nav[aria-label='主要頁面'] a", 4
+    assert_select "nav[aria-label='主要頁面'] ul.grid-cols-4"
     assert_select "nav[aria-label='主要頁面'] dialog", 0
     assert_select "main a[href=?]", household_records_path(@home, format: :csv), 1
     assert_select "a[href=?]", new_household_import_path(@home), 0

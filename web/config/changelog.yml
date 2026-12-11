@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.40.0"
+  date: 2026-12-11
+  en:
+    - "Coming soon: Car, for your car's service visits and mileage. It has its own tab (and a link in the computer header) tagged Soon; for now the page is a preview with sample numbers."
+  zh-TW:
+    - "即將推出：汽車，記錄汽車的保養和里程。它有自己的分頁（電腦上在頁首），標著「即將推出」；目前頁面是用範例數字做的預覽。"
 - version: "1.39.0"
   date: 2026-12-11
   en:

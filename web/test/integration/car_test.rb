@@ -12,11 +12,13 @@ class CarTest < ActionDispatch::IntegrationTest
       assert_select "img[src*=car]"
     end
     assert_select "[data-car-building]", text: /施工中.*範例數字做的預覽/m
+    assert_select "[data-car-building] img[src*=under_construction]"
     assert_select "[data-car-preview][inert][aria-label=?]", "預覽，數字是範例" do
       assert_select "section", 3
       assert_select "section h2", text: /範例/, count: 3
       assert_select "section", text: /下次保養.*換機油/m
       assert_select "section", text: /里程.*42,180 公里/m
+      assert_select "section h2 img[src*=odometer_gauge]", 1
       assert_select "section li", 2
     end
     assert_select "main button[disabled]", 2

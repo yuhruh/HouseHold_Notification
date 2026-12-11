@@ -10,15 +10,7 @@
   <section data-car-building class="card-raised overflow-hidden rounded-2xl bg-amber-50">
     <div aria-hidden="true" class="h-3 bg-[repeating-linear-gradient(135deg,var(--color-amber-400)_0_12px,var(--color-gray-800)_12px_24px)]"></div>
     <div class="flex items-start gap-3 p-4">
-      <svg class="h-10 w-8 shrink-0" viewBox="106 32 56 82" aria-hidden="true">
-        <g stroke="#1e293b" stroke-width="3.6" stroke-linejoin="round">
-          <path d="M134 36 L150 102 L118 102 Z" fill="#fb923c"/>
-          <path d="M129 57 L139 57 L142 69 L126 69 Z" fill="#fff" stroke="none"/>
-          <path d="M123.5 80 L144.5 80 L147 90 L121 90 Z" fill="#fff" stroke="none"/>
-          <path d="M134 36 L150 102 L118 102 Z" fill="none"/>
-          <rect x="110" y="100" width="48" height="11" rx="3" fill="#f97316"/>
-        </g>
-      </svg>
+      <%= image_tag "icons/under_construction.png", alt: "", class: "h-12 w-12 shrink-0 object-contain" %>
       <div>
         <h2 class="text-lg font-bold"><%= t(".building_title") %></h2>
         <p class="text-gray-700"><%= t(".building_body") %></p>
@@ -35,7 +27,7 @@
     </section>
 
     <section class="card-raised flex flex-col gap-2 rounded-2xl bg-white p-4">
-      <h2 class="flex items-center gap-2 font-bold"><%= line.('<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/><path d="M3 20h18"/>') %><%= t(".mileage") %><%= sample %></h2>
+      <h2 class="flex items-center gap-2 font-bold"><%= image_tag "icons/odometer_gauge.png", alt: "", class: "h-6 w-6 shrink-0 object-contain" %><%= t(".mileage") %><%= sample %></h2>
       <div class="flex items-end gap-3">
         <div>
           <p class="text-2xl font-extrabold"><%= t(".mileage_total") %></p>

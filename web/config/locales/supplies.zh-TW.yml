@@ -412,6 +412,11 @@ zh-TW:
       show_more:
         one: "再顯示 1 筆"
         other: "再顯示 %{count} 筆"
+      today: "今天"
+      taps:
+        one: "按了 1 次"
+        other: "按了 %{count} 次"
+      open_day: "%{line}：看每一次"
       unchanged_counts: "數量沒變的盤點"
       where_to_buy: "去哪買"
       cheapest_at: "%{store} 最便宜：%{prices}"

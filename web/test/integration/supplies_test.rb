@@ -505,9 +505,10 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "#history_supply_#{supply.id} ul li", text: /用掉 2 · 剩 2 捲/, count: 1
     assert_no_match(/−/, css_select("#history_supply_#{supply.id} ul li").text, "Used 1 and Used 2 say it; no − badge")
 
-    # In Chinese the day fits its column on one line, with no 0 in front ("6月1日", not "06月01日")
+    # Today's lines say 今天, in a column wide enough for it on one line; the box still dates the count
+    # with no 0 in front ("6月1日", not "06月01日")
     today = @home.today
-    assert_select "#history_supply_#{supply.id} ul li span.w-19.whitespace-nowrap:first-child", text: "#{today.month}月#{today.day}日", count: 3
+    assert_select "#history_supply_#{supply.id} ul li span.w-19.whitespace-nowrap:first-child", text: "今天", count: 3
     assert_select "#history_supply_#{supply.id} > div > details > div", /#{today.month}月#{today.day}日 盤點時已有/
   end
 
@@ -572,14 +573,17 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "#history_supply_#{supply.id} > div > details[open]", 1
     assert_select "#history_supply_#{supply.id} > div > details[open] > summary", /Aroma 500ml\s+使用中/
     assert_select "#history_supply_#{supply.id} > div > details[open] > div", /購買 · \+24 瓶 · NT\$289 · Coupang.*用掉 7 · 剩 17 瓶/m
-    assert_select "#history_supply_#{supply.id} > div > details[open] > ul li", 6, "the newest six, then Show more"
-    assert_select "#history_supply_#{supply.id} > div > details[open] > ul li:first-child", /用掉 1 · 剩 17 瓶/
-    assert_no_match(/−1/, css_select("#history_supply_#{supply.id} > div > details[open] > ul li:first-child").text, "Used 1 says it; no −1 badge")
-    assert_select "#history_supply_#{supply.id} > div > details[open] details summary", /再顯示 1 筆/
+    # The seven taps 6 days ago add up to one line, which unfolds to each of them
+    assert_select "#history_supply_#{supply.id} > div > details[open] > ul > li:first-child summary", /用掉 7 · 剩 17 瓶\s*按了 7 次/
+    assert_select "#history_supply_#{supply.id} > div > details[open] > ul > li:first-child details ul li", 7
+    assert_select "#history_supply_#{supply.id} > div > details[open] > ul > li:first-child details ul li:first-child", /用掉 1 · 剩 17 瓶/
+    assert_no_match(/−1/, css_select("#history_supply_#{supply.id} > div > details[open] > ul > li:first-child").text, "Used says it; no −1 badge")
+    assert_select "#history_supply_#{supply.id} > div > details[open] > details", 0, "fewer than six lines: no Show more"
 
     assert_select "#history_supply_#{supply.id} > div > details:not([open]) > summary", /Roasta\s+.*用完\s+4 瓶用掉 4/m
     assert_select "#history_supply_#{supply.id} > div > details:not([open]) ul li:first-child", /用掉 2 · 最後 2 瓶/
-    assert_select "#history_supply_#{supply.id} > div > details:not([open]) ul li", 3
+    assert_select "#history_supply_#{supply.id} > div > details:not([open]) > ul > li", 2
+    assert_select "#history_supply_#{supply.id} > div > details:not([open]) > ul > li:last-child summary", /用掉 2 · 剩 2 瓶\s*按了 2 次/
     assert_select "#history_supply_#{supply.id} > div > div", /數量沒變的盤點.*=\s+數量：26 瓶/m
   end
 
@@ -2149,5 +2153,37 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal 1, shampoo.reload.level
     assert_equal [ old.id ], shampoo.brands.batches.map { it.purchase.id }, "both from the new batch"
+  end
+
+  test "History: today tap by tap with the time; an earlier day's taps add up to one line that unfolds" do
+    zone = ActiveSupport::TimeZone[users(:alex).time_zone || User::DEFAULT_TIME_ZONE]
+    travel_to zone.now.change(hour: 15)
+    supply = create_item(name: "Oat milk", unit: "bottle", level: 0)
+    travel(-5.days) { Supplies::LogPurchase.call(supply, { quantity: 12, total_price: 780, purchased_on: @home.today, left_before: 0 }, user: users(:alex)) }
+    [ 30.hours, 26.hours, 18.hours ].each { |ago| travel(-ago) { Supplies::RecordCount.used_one(supply.reload, user: nil) } }
+    travel(-(6.hours + 55.minutes)) { Supplies::RecordCount.used_one(supply.reload, user: nil, amount: 3) }
+    travel(-40.minutes) { Supplies::RecordCount.used_one(supply.reload, user: nil) }
+    assert_equal 5, supply.reload.level
+
+    get household_supply_path(@home, supply)
+    yesterday = I18n.l(zone.today - 1, format: :supply_day, locale: :"zh-TW")
+    assert_select "#history_supply_#{supply.id}" do
+      assert_select "a[data-fix-line]", 5, "every tap can still be fixed"
+      assert_select "ul > li:first-child a[data-fix-line]", text: /今天\s*14:20\s*用掉 1 · 剩 5 瓶/
+      assert_select "a[data-fix-line]", text: /今天\s*8:05\s*用掉 3 · 剩 6 瓶/
+      assert_select "details[class~='group/day']", 1, "yesterday's three taps are one line"
+      assert_select "details[class~='group/day'] summary", text: /#{yesterday}\s*用掉 3 · 剩 9 瓶\s*按了 3 次/
+      assert_select "details[class~='group/day'] a[data-fix-line]", 3
+      assert_select "details[class~='group/day'] a[data-fix-line]", text: /\A\s*21:00\s*用掉 1 · 剩 9 瓶/
+      assert_select "details[class~='group/day'] a[data-fix-line]", text: /\A\s*9:00\s*用掉 1 · 剩 11 瓶/
+    end
+  end
+
+  test "All rows: Details is bold with no arrow, so Details, Used 1 ▾ and Restock fit one line" do
+    supply = create_item
+    get household_supplies_path(@home, tab: "all")
+    assert_select "#row_supply_#{supply.id} a.font-bold[href=?]", household_supply_path(@home, supply) do
+      assert_select "svg", 0
+    end
   end
 end

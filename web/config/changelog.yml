@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.38.1"
+  date: 2026-12-11
+  en:
+    - "Supplies › All on a computer: Details, Used 1 ▾ and Restock always fit on one line again. Details has no arrow there and is bold like the other two."
+    - "An item's History is shorter: today every Used tap keeps its own line with the time (\"Today 14:20 Used 1\"), and an earlier day with several taps is one line with what they added up to (\"Dec 09 Used 3 · 14 bottles left · 3 taps\"). Tap it to see each tap and fix one."
+  zh-TW:
+    - "電腦上的日用品 › 全部：「查看明細」、「用掉 1 ▾」和「補貨」又能排在同一行了。「查看明細」在那裡不再有箭頭，字也和另外兩個一樣粗。"
+    - "品項的記錄變短了：今天每一次「用掉」各占一行，並寫出時間（「今天 14:20 用掉 1」）；之前某一天按了好幾次，會合成一行寫出總共用掉多少（「12月09日 用掉 3 · 剩 14 瓶 · 按了 3 次」）。點那一行可以看到每一次，也能修正。"
 - version: "1.38.0"
   date: 2026-12-11
   en:

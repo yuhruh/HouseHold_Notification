@@ -5,6 +5,8 @@
     Your star in front of the name, other people's (tags) after the category.
     An item with enough for now (OK) also says the day it moves to To Buy, after when it runs out.
     Details (the same button as the To Buy / Favorites cards) shows where to open the item; the name opens it too.
+    From 1024px its three buttons share a 360px column on one line: Details has no arrow there and is bold like
+    Used 1 bottle ▾ and Restock (about 350px with the ▾ and the longest unit).
     On a phone the card is short, so about three fit on a screen: the category follows the name, the number, bar and
     Total share a line, the two status lines are one (joined with ·), text is 13px and Details, Used 1 and Restock are
     one size (38px tall, 13px text; Details has no arrow), so the three fit on one line in English from 390px wide %>
@@ -32,7 +34,7 @@
   <p class="mt-1 text-[13px]/[18px] text-gray-600 lg:mt-0 lg:text-xs"><%= last ? supply_parts([ last.store.presence, supply_price_line(last) ]) : t("supplies.index.no_purchase") %></p>
   <div class="mt-2 flex flex-wrap items-center justify-between gap-2 lg:mt-0 lg:justify-end">
     <%= link_to household_supply_path(Current.household, supply), "aria-label": t("supplies.index.details_label", item: supply.name),
-          class: "btn-press inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-blue-200 px-3 py-1.5 text-[13px]/[18px] font-medium text-gray-900 lg:min-h-0 lg:py-1.5 lg:text-sm" do %><%= image_tag("icons/details.png", alt: "", class: "h-5 w-5 object-contain") %><span><%= t("records.index.open") %></span><svg class="hidden h-5 w-5 lg:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><% end %>
+          class: "btn-press inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-blue-200 px-3 py-1.5 text-[13px]/[18px] font-bold text-gray-900 lg:min-h-0 lg:py-1.5 lg:text-sm" do %><%= image_tag("icons/details.png", alt: "", class: "h-5 w-5 object-contain") %><span><%= t("records.index.open") %></span><% end %>
     <%= render "supplies/actions", supply:, forecast:, menu: :row %>
   </div>
 </li>

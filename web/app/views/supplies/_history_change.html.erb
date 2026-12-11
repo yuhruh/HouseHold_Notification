@@ -2,9 +2,13 @@
     "Found 2", each with what the box had left). Only a purchase's own count ("Counted 4 when buying
     more") keeps a badge: how many it took (−2) or added (+3).
     With `fix` (owners and co-owners), a −1 line is a link with a › that opens "Which one did you use?"
-    (supplies/counts#edit) in a dialog, to move it to another box or remove it %>
+    (supplies/counts#edit) in a dialog, to move it to another box or remove it.
+    `today`: the day reads Today, with the time after it ("Today 14:20 Used 1"); `clock`: inside an
+    earlier day's line (history_day), the time alone takes the date's place %>
 <% event = change.event %>
-<% day = tag.span(l(event.at.to_date, format: :supply_day), class: "#{supply_day_column} shrink-0 whitespace-nowrap font-semibold") %>
+<% time = event.at.strftime("%-H:%M") %>
+<% day = tag.span(local_assigns[:clock] ? time : (local_assigns[:today] ? t("supplies.show.today") : l(event.at.to_date, format: :supply_day)), class: "#{supply_day_column} shrink-0 whitespace-nowrap font-semibold") %>
+<% day = safe_join([ day, tag.span(time, class: "w-11 shrink-0 tabular-nums text-gray-600") ]) if local_assigns[:today] %>
 <% line = supply_change_line(supply, group, change) %>
 <% if local_assigns[:fix] && event.is_a?(SupplyCount) && event.used_one? && change.amount.negative? %>
   <li class="text-sm">

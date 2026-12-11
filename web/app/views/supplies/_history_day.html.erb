@@ -1,0 +1,23 @@
+<%# An earlier day with several Used lines in a row (SuppliesHelper::DayUse), as one line: "Dec 09  Used 3 ·
+    14 bottles left  3 taps ›". It unfolds to that day's taps, each with its time in place of the date and,
+    with `fix`, its link to "Which one did you use?" (history_change) %>
+<% line = supply_day_use_line(supply, group, day_use) %>
+<% day = l(day_use.day, format: :supply_day) %>
+<li class="text-sm">
+  <details class="group/day">
+    <summary aria-label="<%= t("supplies.show.open_day", line: "#{day} #{line}") %>"
+             class="-mx-2 flex min-h-10 cursor-pointer list-none items-center gap-2.5 rounded-lg px-2 py-2 text-gray-900 hover:bg-gray-50 [&::-webkit-details-marker]:hidden">
+      <span class="<%= supply_day_column %> shrink-0 whitespace-nowrap font-semibold"><%= day %></span>
+      <span class="flex flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+        <span><%= line %></span>
+        <span class="inline-flex items-center rounded-full bg-gray-100 px-2 text-xs font-bold text-gray-700"><%= t("supplies.show.taps", count: day_use.changes.size) %></span>
+      </span>
+      <span aria-hidden="true" class="text-lg leading-none text-gray-400 transition-transform group-open/day:rotate-90">›</span>
+    </summary>
+    <ul class="mb-2 divide-y divide-gray-100 rounded-lg bg-gray-50 px-2">
+      <% day_use.changes.each do |change| %>
+        <%= render "supplies/history_change", supply:, group:, change:, fix:, clock: true %>
+      <% end %>
+    </ul>
+  </details>
+</li>

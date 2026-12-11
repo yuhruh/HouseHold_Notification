@@ -412,6 +412,11 @@ en:
       show_more:
         one: "Show 1 more"
         other: "Show %{count} more"
+      today: "Today"
+      taps:
+        one: "1 tap"
+        other: "%{count} taps"
+      open_day: "%{line}: show each tap"
       unchanged_counts: "Counts with no change"
       where_to_buy: "Where to buy"
       cheapest_at: "Cheapest at %{store}: %{prices}"

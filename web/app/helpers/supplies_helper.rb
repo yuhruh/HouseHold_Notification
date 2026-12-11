@@ -485,6 +485,27 @@ module SuppliesHelper
     t("supplies.show.group_used_of", used: group.used, total: supply_count(supply, group.total))
   end
 
+  # An earlier day's Used lines in a History box, as one line: what they added up to, and what was left
+  # after the last of them (`changes` newest first)
+  DayUse = Data.define(:day, :changes) do
+    def used = changes.sum { -it.amount }
+    def left = changes.first.left
+  end
+
+  # A History box's lines, newest first: today every tap keeps its own line (with the time), and on an
+  # earlier day two or more Used lines in a row become one DayUse. Restocks, finds and counts stay as
+  # they are
+  def supply_history_entries(group, today = Date.current)
+    used = ->(change) { change.event.is_a?(SupplyCount) && supply_change_kind(group, change) == :used }
+    group.changes.slice_when { |newer, older| !(used.(newer) && used.(older) && newer.event.at.to_date == older.event.at.to_date) }
+         .flat_map { |run| run.size > 1 && run.first.event.at.to_date != today ? [ DayUse.new(day: run.first.event.at.to_date, changes: run) ] : run }
+  end
+
+  # A DayUse's line: "Used 3 · 14 bottles left", as one Used line would say it
+  def supply_day_use_line(supply, group, day_use)
+    supply_change_line(supply, group, Supplies::Brands::Change.new(event: day_use.changes.first.event, amount: -day_use.used, left: day_use.left))
+  end
+
   # The day at the start of a History line, in a column wide enough for it on one line: "Nov 28" fits
   # 3.5rem, "11月28日" needs 4.75rem
   def supply_day_column = I18n.locale.to_s.start_with?("zh") ? "w-19" : "w-14"

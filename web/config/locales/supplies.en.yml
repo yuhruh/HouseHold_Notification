@@ -226,6 +226,9 @@ en:
       edit: "Edit item"
     brands:
       which: "Which one did you use?"
+      which_more: "Used any other?"
+      picked: "✓ Used %{count} · %{product}"
+      done: "Done"
       oldest: "Oldest"
       expires_first: "Expires first"
       expired: "Expired"

@@ -31,6 +31,14 @@ module SuppliesHelper
   # What the take-one-off button says, in the item's own unit: "Used 1 bottle", "Used 1 roll"
   def supply_used_one(supply) = t("supplies.actions.used_one", amount: supply_count(supply, 1))
 
+  # A pick's ✓ line in "Which one did you use?": its brand ("" or none is the item itself) and, for one
+  # batch with an expiry date, which ("Pantene · expires Apr 08, 2027")
+  def supply_picked_name(supply, count)
+    name = count.used_product.presence || supply.name
+    expires = count.used_purchase&.expires_on
+    expires ? "#{name} · #{supply_expiry(expires)}" : name
+  end
+
   # What is left of each brand of an item (Supplies::Brands), worked out once per item on a page
   def supply_brands(supply, forecast) = (@supply_brands ||= {})[supply.id] ||= supply.brands(forecast)
 

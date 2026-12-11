@@ -85,4 +85,37 @@ class SupplyUsedMoreTest < ActionDispatch::SystemTestCase
     assert_selector "#supply_toast", text: "Used 2 Lux Shampoo 750ml · 1 bottle left", wait: 5
     assert_equal [ [ "Pantene 700ml", 1 ] ], shampoo.reload.brands.list.map { [ it.name, it.known ] }
   end
+
+  test "several brands: after a pick the menu stays open, so a second brand is one more pick; Done closes it" do
+    home = households(:home)
+    shampoo = home.supplies.create!(name: "Shampoo", unit: "bottle", level: 0, guess_days_per_unit: 30)
+    [ [ "Pantene", 3, 9 ], [ "Dove", 2, 6 ], [ "Lux", 1, 3 ] ].each do |name, quantity, ago|
+      Supplies::LogPurchase.call(shampoo.reload, { quantity:, total_price: 300, purchased_on: home.today - ago, left_before: shampoo.level, product_name: name }, user: users(:alex))
+    end
+    sign_in
+
+    visit household_supplies_path(home, tab: "all")
+    find("#row_supply_#{shampoo.id} summary", text: "Used 1 bottle").click
+    within("#row_supply_#{shampoo.id} details[open]") do
+      click_on "2"
+      find("button[aria-label='Used 2: Pantene']").click
+    end
+    assert_selector "#supply_toast", text: "Used 2 Pantene · 4 bottles left", wait: 5
+    within("#row_supply_#{shampoo.id} details[open]") do
+      assert_selector "p", text: "Used any other?"
+      assert_selector "div", text: "✓ Used 2 · Pantene"
+      assert_selector "button[aria-pressed=true]", text: "1"
+      shot "7-stays-open"
+      find("button[aria-label='Used one Dove']").click
+    end
+    assert_selector "#supply_toast", text: "Used 1 Dove · 3 bottles left", wait: 5
+    within("#row_supply_#{shampoo.id} details[open]") do
+      assert_selector "div.bg-emerald-50", count: 2
+      shot "8-two-picks"
+      find("button[data-action='dropdown#hide']").click
+    end
+    assert_no_selector "#row_supply_#{shampoo.id} details[open]"
+    assert_equal [ 2, 1 ], shampoo.reload.counts.where(used_one: true).order(:id).map(&:used_count)
+    assert_equal [ "Pantene", "Dove" ], shampoo.counts.where(used_one: true).order(:id).map(&:used_product)
+  end
 end

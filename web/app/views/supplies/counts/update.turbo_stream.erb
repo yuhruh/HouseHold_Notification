@@ -1,9 +1,11 @@
 <%# After −1, a count, Undo, or a fix from History (@toast :fixed: History stays open, the dialog closes,
     and the toast says what changed, with no Undo: tap the line again to change it back) %>
 <% fixed = @toast == :fixed %>
-<%= turbo_stream.replace dom_id(@supply, :row) do %><%= render "supplies/row", supply: @supply, forecast: @forecast %><% end %>
-<%= turbo_stream.replace dom_id(@supply, :card) do %><%= render "supplies/card", supply: @supply, forecast: @forecast %><% end %>
-<%= turbo_stream.replace dom_id(@supply, :forecast) do %><%= render "supplies/forecast", supply: @supply, forecast: @forecast %><% end %>
+<%# @menu: a pick (or its Undo) in "Which one did you use?": that menu (row, card or page) comes back open %>
+<% state = ->(menu) { { picked: @picked } if @menu == menu } %>
+<%= turbo_stream.replace dom_id(@supply, :row) do %><%= render "supplies/row", supply: @supply, forecast: @forecast, menu_state: state.("row") %><% end %>
+<%= turbo_stream.replace dom_id(@supply, :card) do %><%= render "supplies/card", supply: @supply, forecast: @forecast, menu_state: state.("card") %><% end %>
+<%= turbo_stream.replace dom_id(@supply, :forecast) do %><%= render "supplies/forecast", supply: @supply, forecast: @forecast, menu_state: state.("page") %><% end %>
 <%= turbo_stream.replace dom_id(@supply, :history) do %><%= render "supplies/history", supply: @supply, history: @supply.history(@forecast), open: fixed %><% end %>
 <% if fixed %><%= turbo_stream.replace "modal" do %><%= turbo_frame_tag "modal" %><% end %><% end %>
 <%= turbo_stream.update "supply_toast" do %>

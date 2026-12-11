@@ -2186,4 +2186,56 @@ class SuppliesTest < ActionDispatch::IntegrationTest
       assert_select "svg", 0
     end
   end
+
+  test "several brands: after a pick the menu it came from stays open, with a ✓ line, Used any other? and Done" do
+    travel_to ActiveSupport::TimeZone[@home.time_zone].now.noon
+    shampoo = two_brands
+    Supplies::LogPurchase.call(shampoo, { quantity: 2, total_price: 300, store: "Costco", purchased_on: @home.today, left_before: 3, product_name: "Dove" }, user: users(:alex))
+    counts = household_supply_counts_path(@home, shampoo)
+    row = "turbo-stream[target=row_supply_#{shampoo.id}]"
+    stranger = create_item(name: "Soap")
+    Supplies::RecordCount.used_one(stranger.reload, user: nil)
+
+    post counts, params: { used_one: 1, amount: 2, product: "Lux Shampoo 750ml", from: "row", picked: [ stranger.counts.last.id ] }, as: :turbo_stream
+    lux = shampoo.counts.order(:id).last
+    assert_select "#{row} details[open]", 1, "the row's menu comes back open"
+    assert_select "turbo-stream[target=card_supply_#{shampoo.id}] details[open]", 0, "the card's stays closed"
+    assert_select "#{row} details[open]" do
+      assert_select "div.bg-emerald-50", text: /\A\s*✓ 用掉 2 · Lux Shampoo 750ml\s*復原\s*\z/, count: 1, msg: "one ✓ line: Soap's count is not this item's"
+      assert_select "p", "還有用掉別的嗎？"
+      assert_select "button[data-action='dropdown#hide']", "完成"
+      assert_select "form[action=?] input[name=_method][value=delete]", household_supply_count_path(@home, shampoo, lux)
+      assert_select "button[data-used-amount-target=chip][aria-pressed=true]", "1"
+      assert_select "form:has(button[data-used-amount-target=choice]) input[name=from][value=row]", 2
+      assert_select "form:has(button[data-used-amount-target=choice]) input[name='picked[]'][value='#{lux.id}']", 2, "the next pick carries this one"
+    end
+
+    post counts, params: { used_one: 1, amount: 1, product: "Dove", from: "row", picked: [ lux.id ] }, as: :turbo_stream
+    dove = shampoo.counts.order(:id).last
+    assert_select "#{row} details[open]" do
+      assert_select "div.bg-emerald-50", text: /✓ 用掉 2 · Lux Shampoo 750ml\s*\z/, count: 1, msg: "no Undo on the older pick"
+      assert_select "div.bg-emerald-50", text: /✓ 用掉 1 · Dove\s*復原/, count: 1
+      assert_select "form input[name=_method][value=delete]", 1
+    end
+
+    delete household_supply_count_path(@home, shampoo, dove), params: { from: "row", picked: [ lux.id ] }, as: :turbo_stream
+    assert_select "#{row} details[open] div.bg-emerald-50", text: /✓ 用掉 1 · Dove/, count: 0
+    assert_select "#{row} details[open] div.bg-emerald-50", text: /✓ 用掉 2 · Lux Shampoo 750ml\s*復原/, count: 1
+
+    post counts, params: { used_one: 1, amount: 2, product: "Dove", from: "card", picked: [ lux.id ] }, as: :turbo_stream
+    assert_equal [ "Pantene 700ml" ], shampoo.reload.brands.list.select { it.known.positive? }.map(&:name)
+    assert_select "details[data-controller=dropdown][open]", 0, "one brand left: Used 1 bottle ▾ again, closed"
+
+    post counts, params: { used_one: 1, product: "Lux Shampoo 750ml" }, as: :turbo_stream
+    assert_response :unprocessable_content
+  end
+
+  test "All rows: Used is as wide as Used 1 bottle ▾ from 1024px, with a ▾ or without" do
+    shampoo = two_brands
+    paper = create_item
+    get household_supplies_path(@home, tab: "all")
+    assert_select "#row_supply_#{shampoo.id} details.lg\\:min-w-\\[9\\.5rem\\] > summary.text-center"
+    assert_select "#row_supply_#{paper.id} div.flex.items-stretch.lg\\:min-w-\\[9\\.5rem\\] form.flex-1 button.flex-1"
+    assert_select "[id^=card_supply] .lg\\:min-w-\\[9\\.5rem\\]", 0, "the cards keep their own sizes"
+  end
 end

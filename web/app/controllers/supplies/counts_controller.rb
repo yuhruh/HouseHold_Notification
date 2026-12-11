@@ -20,6 +20,7 @@ class Supplies::CountsController < ApplicationController
     @supply.reload
     @forecast = @supply.forecast
     @toast = params[:used_one].present? ? :used_one : :counted
+    keep_menu_open(@count) if params[:used_one].present? && (params.key?(:product) || params.key?(:batch))
     respond_to do |format|
       format.turbo_stream { render :update }
       format.html { redirect_to household_supply_path(Current.household, @supply), notice: toast_text, status: :see_other }
@@ -32,6 +33,7 @@ class Supplies::CountsController < ApplicationController
     @supply.reload
     @forecast = @supply.forecast
     @toast = :undone
+    keep_menu_open
     respond_to do |format|
       format.turbo_stream { render :update }
       format.html { redirect_to household_supply_path(Current.household, @supply), notice: toast_text, status: :see_other }
@@ -125,6 +127,16 @@ class Supplies::CountsController < ApplicationController
     known = brands.known_left(@batch)
     return refused(t("supplies.used_more.too_few", left: helpers.supply_count(@supply, known))) if amount > known
     Supplies::RecordCount.used_one(@supply, user: Current.user, amount:, product: @batch.product, purchase: @batch.purchase, no_purchase: @batch.purchase.nil?)
+  end
+
+  # A pick in "Which one did you use?" (or the Undo on its ✓ line) sends `from`, the menu it was in, and
+  # the ids picked since it opened: that menu comes back open, a ✓ line per pick (this item's Used
+  # lines only), plus `count`, the one just saved
+  def keep_menu_open(count = nil)
+    @menu = params[:from].presence_in(%w[row card page])
+    return unless @menu
+    @picked = @supply.counts.where(id: Array(params[:picked]).map(&:to_s), used_one: true).order(:id).to_a
+    @picked << count if count
   end
 
   # An unsaved count carrying `message`, for respond_invalid

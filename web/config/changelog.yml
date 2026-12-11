@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.39.0"
+  date: 2026-12-11
+  en:
+    - "Several brands: after you pick one in “Which one did you use?”, the menu stays open with a ✓ line for it (and Undo), so a second brand is one more pick. Done closes it."
+    - "Supplies › All on a computer: the Used button is the same width on every row, with a ▾ or without, so Details, Used and Restock line up."
+  zh-TW:
+    - "好幾個品牌：在「用掉哪一個？」選好一個之後，選單會留著，上面有一行 ✓（可以復原），要再記另一個品牌只要再選一次。按「完成」關閉。"
+    - "電腦上的日用品 › 全部：每一行的「用掉」按鈕都一樣寬，有沒有 ▾ 都一樣，「查看明細」、「用掉」和「補貨」上下對齊。"
 - version: "1.38.1"
   date: 2026-12-11
   en:

@@ -15,7 +15,7 @@
       <h2 id="<%= dom_id(supply, :forecast_title) %>" class="text-lg font-bold"><%= t("supplies.show.forecast") %></h2>
       <%= supply_badge(status) %>
     </div>
-    <%= render "supplies/actions", supply:, forecast:, menu: :page %>
+    <%= render "supplies/actions", supply:, forecast:, menu: :page, menu_state: local_assigns[:menu_state] %>
   </div>
   <p class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"><span><span class="text-2xl font-extrabold"><%= t("supplies.show.now", left: supply_left(supply, forecast)) %></span><% if (inside = supply_inside(supply, forecast)) %> <span class="text-gray-600"><%= t("supplies.inside", count: forecast.estimated? && forecast.on_hand_rounded.positive? ? "~#{inside}" : inside) %></span><% end %></span><%= supply_total(supply, forecast) %></p>
   <div class="h-2.5 w-full overflow-hidden rounded-full bg-gray-200" aria-hidden="true"><div class="h-full rounded-full <%= SuppliesHelper::BAR.fetch(status) %>" style="width: <%= forecast.fill_percent %>%"></div></div>

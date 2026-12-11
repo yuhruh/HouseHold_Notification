@@ -226,6 +226,9 @@ zh-TW:
       edit: "編輯品項"
     brands:
       which: "用掉哪一個？"
+      which_more: "還有用掉別的嗎？"
+      picked: "✓ 用掉 %{count} · %{product}"
+      done: "完成"
       oldest: "最早買的"
       expires_first: "最快到期"
       expired: "已過期"

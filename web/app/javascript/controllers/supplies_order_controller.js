@@ -4,7 +4,8 @@ import { Controller } from "@hotwired/stimulus"
 // redraw the card or row where it is; right after, this fetches the same view again and morphs the
 // list to match it, so the item moves to where a refresh would put it, and the tab counts, To Buy's
 // group headings, "Next up" and "About a month" follow. The page doesn't scroll, and the toast (with
-// its Undo) or the "used up" pop-up stays as it is.
+// its Undo) or the "used up" pop-up stays as it is, and so does a "Which one did you use?" menu that came
+// back open after a pick (data-kept: the fresh page has it closed).
 // Only the latest answer is drawn, so taps in a row can't leave an older order on screen. Items slide
 // to their new place, the one that travels furthest on top; with Reduce Motion on they just move.
 export default class extends Controller {
@@ -29,7 +30,7 @@ export default class extends Controller {
     if (request !== this.latest || !fresh) return
 
     const before = this.tops()
-    window.Turbo.morphChildren(this.element, fresh, { callbacks: { beforeNodeMorphed: (element) => element.id !== "supply_toast" } })
+    window.Turbo.morphChildren(this.element, fresh, { callbacks: { beforeNodeMorphed: (element) => element.id !== "supply_toast" && !element.matches?.("details[open][data-kept]") } })
     this.slide(before)
   }
 

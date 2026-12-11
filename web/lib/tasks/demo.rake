@@ -95,7 +95,7 @@ module Demo
       home.records.create!(record_type: "maintenance", category: filter, period: month_period.(today),
         amount_required: 925, due_on: today + 14, created_by: user)
 
-      # Supplies: one running low, the rest fine
+      # Supplies: Dish soap and Oat milk running low, the rest fine
       supply = ->(key, name, unit, level, days_each) do
         home.supplies.create!(category: SupplyCategory.for_key(home, key), name:, unit:, level:, level_at: Time.current,
           guess_days_per_unit: days_each, created_by: user)
@@ -104,7 +104,17 @@ module Demo
       supply.("toiletries", "Shampoo", "bottle", 2, 30)
       supply.("cleaning", "Dish soap", "bottle", 1, 25)
       supply.("kitchen", "Trash bags", "pack", 2, 20)
-      supply.("food_drink", "Oat milk", "bottle", 4, 2)
+
+      # Oat milk has a History: 12 bought 9 days ago, three Used 1 since, and yesterday a Used 3
+      # (from "Used 1 bottle ▾"), so the forecast has readings and History shows "Used 3"
+      milk = supply.("food_drink", "Oat milk", "bottle", 0, 2)
+      Supplies::LogPurchase.call(milk, { quantity: 12, total_price: 780, store: "Costco", purchased_on: today - 9, left_before: 0,
+        stocked_at: 9.days.ago }, user:)
+      [ [ 7, 1 ], [ 5, 1 ], [ 3, 1 ], [ 1, 3 ] ].inject(12) do |left, (days_ago, used)|
+        milk.counts.create!(level: left - used, used_one: true, used_count: used, counted_at: days_ago.days.ago, created_by: user)
+        left - used
+      end
+      Supplies::StockChanged.call(milk)
     end
   end
 end

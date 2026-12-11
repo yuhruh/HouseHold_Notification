@@ -1,4 +1,4 @@
-# A count of what's left: a −1 tap (used_one) or "I have N left". Each one is an observation the forecast
+# A count of what's left: a Used tap (used_one; used_count says how many, Used 3 from "Used 1 ▾") or "I have N left". Each one is an observation the forecast
 # learns from; Undo deletes it. On an item with several brands in stock it can also say which brand
 # the −1 was (used_product, "" for the stock with no brand named) or give each brand's number
 # (by_product, product => how many); Supplies::Brands reads both. A −1 on one batch (one purchase of
@@ -11,6 +11,7 @@ class SupplyCount < ApplicationRecord
   belongs_to :used_purchase, class_name: "SupplyPurchase", optional: true
 
   validates :level, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than: 100_000 }
+  validates :used_count, numericality: { only_integer: true, greater_than: 0, less_than: 100_000 }
   validates :used_product, length: { maximum: Priced::PRODUCT_NAME_MAX }
   validate :whole_numbers_by_product
 

@@ -4,17 +4,18 @@ module Supplies
   # brand the bottle was (and, on one batch's line, the purchase it was from), and a count gives each
   # brand's number (the count is their sum)
   class RecordCount
+    # `amount`: how many were used (Used 3 from "Used 1 ▾"); the caller refuses more than is left.
     # `no_purchase`: from the stock with no purchase behind it (Supplies::Brands::NO_PURCHASE)
-    def self.used_one(supply, user:, product: nil, purchase: nil, no_purchase: false)
-      call(supply, [ supply.level - 1, 0 ].max, user:, used_one: true, used_product: product, used_purchase: purchase, used_no_purchase: no_purchase)
+    def self.used_one(supply, user:, amount: 1, product: nil, purchase: nil, no_purchase: false)
+      call(supply, [ supply.level - amount, 0 ].max, user:, used_one: true, used_count: amount, used_product: product, used_purchase: purchase, used_no_purchase: no_purchase)
     end
 
     def self.by_brand(supply, numbers, user:)
       call(supply, numbers.values.sum, user:, by_product: numbers)
     end
 
-    def self.call(supply, level, user:, used_one: false, used_product: nil, by_product: nil, used_purchase: nil, used_no_purchase: false)
-      count = supply.counts.new(level:, created_by: user, used_one:, used_product:, by_product:, used_purchase:, used_no_purchase:)
+    def self.call(supply, level, user:, used_one: false, used_count: 1, used_product: nil, by_product: nil, used_purchase: nil, used_no_purchase: false)
+      count = supply.counts.new(level:, created_by: user, used_one:, used_count:, used_product:, by_product:, used_purchase:, used_no_purchase:)
       return count unless count.valid?
 
       SupplyCount.transaction do
@@ -24,8 +25,8 @@ module Supplies
       count
     end
 
-    # A −1 put on the wrong brand or box, moved to the one picked (a Brands::Choice). The count stays
-    # the same; only which box it took from changes
+    # A Used tap put on the wrong brand or box, moved to the one picked (a Brands::Choice), all of it
+    # (a Used 3 moves 3). The count stays the same; only which box it took from changes
     def self.move(count, choice)
       supply = count.supply
       SupplyCount.transaction do

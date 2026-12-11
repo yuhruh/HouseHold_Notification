@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.38.0"
+  date: 2026-12-11
+  en:
+    - "Used more than one at once? Tap ▾ next to Used 1 bottle: \"How many bottles did you use?\" has 2, 3, 4 and 6, which save right away, and Other for any number. The toast says \"Used 3\", Undo takes back all 3, and History gets one line. More than you have left is refused."
+    - "With several brands in stock, \"Which one did you use?\" now has 1 · 2 · 3 · Other on top: pick how many, then the brand. A brand with too few left is greyed out."
+  zh-TW:
+    - "一次用掉不只一個？按「用掉 1 瓶」旁邊的 ▾：「用掉了幾瓶？」有 2、3、4、6，按了就儲存，「其他」可以輸入任何數量。提示會寫「用掉 3」，按「復原」會一次加回 3，記錄裡也只有一行。超過剩下的數量不會儲存。"
+    - "有好幾個品牌時，「用掉哪一個？」上面多了 1 · 2 · 3 · 其他：先選用掉幾個，再選品牌。剩下不夠的品牌會變成灰色。"
 - version: "1.37.3"
   date: 2026-12-08
   en:

@@ -93,6 +93,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_equal 0, supply.reload.level
     get household_supply_path(@home, supply)
     assert_select "button[disabled][aria-label*='用掉 1 捲']"
+    assert_select "button[disabled][aria-label='Toilet paper 用掉不只 1 個']", 1, "the ▾ is off too"
   end
 
   test "using the last one turns −1 off and asks to restock" do
@@ -841,8 +842,9 @@ class SuppliesTest < ActionDispatch::IntegrationTest
       assert_select "details form:last-of-type button", text: /最早買的/, count: 0
       assert_select "form[action=?]", counts, 2, "no one-tap −1 beside the menu"
     end
-    assert_select "#row_supply_#{paper.id} details", 0, "one brand: −1 stays a single tap"
-    assert_select "#row_supply_#{paper.id} form[action=?]", household_supply_counts_path(@home, paper), 1
+    assert_select "#row_supply_#{paper.id} details p", text: "用掉哪一個？", count: 0, msg: "one brand: −1 stays a single tap"
+    assert_select "#row_supply_#{paper.id} details summary[aria-label=?]", "#{paper.name} 用掉不只 1 個", 1, "with a ▾ beside it for more"
+    assert_select "#row_supply_#{paper.id} form[action=?]", household_supply_counts_path(@home, paper), 6, "Used 1, then 2 · 3 · 4 · 6 and Other in the ▾ menu"
     assert_select "#row_supply_#{paper.id} form[action=?] button", household_supply_counts_path(@home, paper), "用掉 1 捲"
     assert_select "#row_supply_#{paper.id} a[href=?]", new_household_supply_purchase_path(@home, paper), "補貨", "the same name as on the cards and the item's page: it opens the same form"
 
@@ -908,7 +910,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
 
     paper = create_item
     get household_supply_path(@home, paper)
-    assert_select "section#forecast_supply_#{paper.id} details", 0, "one brand: Inventory stays an open line"
+    assert_select "section#forecast_supply_#{paper.id} details summary", text: /盤點/, count: 0, msg: "one brand: Inventory stays an open line"
     assert_select "section#forecast_supply_#{paper.id} input[name='supply_count[level]']"
   end
 
@@ -2036,5 +2038,116 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_nil shampoo.purchases.find_by!(purchased_on: counted_on).total_price
     follow_redirect!
     assert_response :success
+  end
+
+  test "Used 1 ▾: 2, 3, 4, 6 and Other save that many at once, and Undo puts them all back" do
+    supply = create_item(level: 12)
+    Supplies::RecordCount.call(supply, 12, user: users(:alex))
+    counts = household_supply_counts_path(@home, supply)
+
+    get household_supplies_path(@home, tab: "all")
+    assert_select "#row_supply_#{supply.id}" do
+      assert_select "form button[aria-label='Toilet paper 用掉 1 捲']", "用掉 1 捲"
+      assert_select "details summary[aria-label='Toilet paper 用掉不只 1 個']"
+      assert_select "details p", "用掉了幾捲？"
+      assert_select "details form button[aria-label='Toilet paper 用掉 3 捲']", "3"
+      assert_select "details form input[name=amount]", 5, "2 · 3 · 4 · 6, then Other"
+      assert_select "details form input[type=text][name=amount][inputmode=numeric][required]"
+      assert_select "details p", "剩 12 捲"
+    end
+
+    post counts, params: { used_one: 1, amount: 3 }, as: :turbo_stream
+    assert_response :success
+    assert_match "用掉 3 · 剩 9 捲", response.body
+    count = supply.counts.order(:id).last
+    assert_equal [ 9, true, 3 ], [ supply.reload.level, count.used_one, count.used_count ]
+
+    delete household_supply_count_path(@home, supply, count), as: :turbo_stream
+    assert_match "已復原 · 剩 12 捲", response.body
+    assert_equal 12, supply.reload.level
+
+    # Other: any number, digits typed on a Chinese keyboard too
+    post counts, params: { used_one: 1, amount: " １０ " }, as: :turbo_stream
+    assert_response :success
+    assert_equal [ 2, 10 ], [ supply.reload.level, supply.counts.order(:id).last.used_count ]
+
+    # a page from before the ▾ (no amount) still takes 1
+    post counts, params: { used_one: 1 }, as: :turbo_stream
+    assert_equal [ 1, 1 ], [ supply.reload.level, supply.counts.order(:id).last.used_count ]
+  end
+
+  test "how many must be a whole number from 1 up to what's left: nothing is saved otherwise" do
+    supply = create_item(level: 4)
+    counts = household_supply_counts_path(@home, supply)
+
+    [ "-1", "2.5", "0", "", "abc", "1e3" ].each do |typed|
+      assert_no_difference -> { supply.counts.count } do
+        post counts, params: { used_one: 1, amount: typed }, as: :turbo_stream
+      end
+      assert_response :unprocessable_content
+      assert_match "請輸入 1 以上的整數。", response.body, "#{typed.inspect} is refused, not rounded"
+    end
+    assert_no_difference -> { supply.counts.count } do
+      post counts, params: { used_one: 1, amount: 5 }, as: :turbo_stream
+    end
+    assert_response :unprocessable_content
+    assert_match "只剩 4 捲。", response.body
+    assert_equal 4, supply.reload.level
+
+    get household_supply_path(@home, supply)
+    assert_select "button[disabled][aria-label='Toilet paper 用掉 6 捲']", 1, "more than the last count: off"
+    assert_select "button[disabled][aria-label='Toilet paper 用掉 4 捲']", 0
+  end
+
+  test "several brands: How many sits on top of Which one, and a brand with too few left is refused" do
+    travel_to ActiveSupport::TimeZone[@home.time_zone].now.noon
+    shampoo = two_brands
+    counts = household_supply_counts_path(@home, shampoo)
+
+    get household_supplies_path(@home, tab: "all")
+    assert_select "#row_supply_#{shampoo.id} details [data-controller=used-amount]" do
+      assert_select "[data-used-amount-target=row][hidden] button[data-amount]", 3, "1 · 2 · 3, hidden until JavaScript starts"
+      assert_select "[data-used-amount-target=row] button", "其他"
+      assert_select "button[data-used-amount-target=choice][data-left='2'][data-label-many=?]", "Lux Shampoo 750ml 用掉 __N__"
+      assert_select "form input[name=amount][value='1']", 2, "without JavaScript each brand takes 1"
+    end
+    assert_select "#row_supply_#{shampoo.id} summary[aria-label='Shampoo 用掉不只 1 個']", 0, "no ▾: Used 1 already opens the menu"
+
+    post counts, params: { used_one: 1, amount: 2, product: "Lux Shampoo 750ml" }, as: :turbo_stream
+    assert_response :success
+    assert_match "用掉 2（Lux Shampoo 750ml）· 剩 1 瓶", response.body
+    assert_equal [ [ "Pantene 700ml", 1 ] ], shampoo.reload.brands.list.map { [ it.name, it.known ] }, "both from Lux, none from Pantene"
+    delete household_supply_count_path(@home, shampoo, shampoo.counts.order(:id).last), as: :turbo_stream
+
+    [ [ { amount: 2, product: "Pantene 700ml" }, "那一個只剩 1 瓶，請重新選擇。" ],
+      [ { amount: "-1", product: "Lux Shampoo 750ml" }, "請輸入 1 以上的整數。" ],
+      [ { amount: "2.5", product: "Lux Shampoo 750ml" }, "請輸入 1 以上的整數。" ] ].each do |params, message|
+      assert_no_difference -> { shampoo.counts.count } do
+        post counts, params: { used_one: 1, **params }, as: :turbo_stream
+      end
+      assert_response :unprocessable_content
+      assert_match message, response.body
+    end
+    assert_equal [ 1, 2 ], shampoo.reload.brands.list.map(&:known)
+  end
+
+  test "one brand in two batches: Used 2 on a batch needs 2 of that batch" do
+    travel_to ActiveSupport::TimeZone[@home.time_zone].now.noon
+    shampoo = create_item(name: "Shampoo", unit: "bottle", level: 0, guess_days_per_unit: 30)
+    lux = "Lux Shampoo 750ml"
+    old = Supplies::LogPurchase.call(shampoo, { quantity: 1, total_price: 189, purchased_on: @home.today - 60, left_before: 0, product_name: lux, expires_on: @home.today + 100 }, user: users(:alex))
+    Supplies::LogPurchase.call(shampoo.reload, { quantity: 2, total_price: 358, purchased_on: @home.today, left_before: 1, product_name: lux, expires_on: @home.today + 400 }, user: users(:alex))
+    new = shampoo.reload.purchases.order(:id).last
+    counts = household_supply_counts_path(@home, shampoo)
+
+    assert_no_difference -> { shampoo.counts.count } do
+      post counts, params: { used_one: 1, amount: 2, batch: old.id }, as: :turbo_stream
+    end
+    assert_match "那一個只剩 1 瓶，請重新選擇。", response.body
+
+    post counts, params: { used_one: 1, amount: 2, batch: new.id }, as: :turbo_stream
+    assert_response :success
+    assert_equal 1, shampoo.reload.level
+    assert_equal [ old.id ], shampoo.brands.batches.map { it.purchase.id }, "both from the new batch"
   end
 end

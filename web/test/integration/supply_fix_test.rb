@@ -115,4 +115,44 @@ class SupplyFixTest < ActionDispatch::IntegrationTest
     patch household_supply_count_path(@home, @supply, @wrong), params: { lot: "x" }
     assert_response :forbidden
   end
+
+  test "a Used 3 line: its title, Undo puts all 3 back, and it moves only to a box that had 3" do
+    used3 = Supplies::RecordCount.used_one(@supply.reload, user: nil, amount: 3, product: TUNA)
+    assert_equal({ CHICKEN => 3, TUNA => 2 }, left_by_brand)
+
+    get household_supply_path(@home, @supply)
+    assert_select "#history_supply_#{@supply.id} a[data-fix-line='#{used3.id}']", text: /用掉 3/
+
+    get edit_household_supply_count_path(@home, @supply, used3)
+    assert_select "h1, h2", /用掉 3/
+    assert_select "label[data-fix-choice]", 2, "雞肉 had 3 that day"
+    assert_select "button", text: /復原這筆「用掉 3」.*按錯了？加回 3 · 剩 8 包/m
+
+    chicken = @supply.purchases.find_by!(product_name: CHICKEN)
+    patch household_supply_count_path(@home, @supply, used3), params: { lot: chicken.id }, as: :turbo_stream
+    assert_response :success
+    assert_match "已把 #{I18n.l(used3.at.to_date, format: :supply_day, locale: :"zh-TW")} 的「用掉 3」改到 #{CHICKEN}", response.body
+    assert_equal({ TUNA => 5 }, left_by_brand, "all 3 moved")
+
+    patch household_supply_count_path(@home, @supply, used3), params: { remove: 1 }, as: :turbo_stream
+    assert_equal 8, @supply.reload.level
+    assert_equal({ CHICKEN => 3, TUNA => 5 }, left_by_brand)
+  end
+
+  test "a box with fewer left than the line used is not offered, and a made-up box is refused" do
+    Supplies::RecordCount.used_one(@supply.reload, user: nil, product: CHICKEN)
+    used3 = Supplies::RecordCount.used_one(@supply.reload, user: nil, amount: 3, product: TUNA)
+    assert_equal({ CHICKEN => 2, TUNA => 2 }, left_by_brand)
+
+    get edit_household_supply_count_path(@home, @supply, used3)
+    assert_select "label[data-fix-choice]", 0, "雞肉 had only 2: no choice to make"
+    assert_select "button", text: /復原這筆「用掉 3」/
+
+    chicken = @supply.purchases.find_by!(product_name: CHICKEN)
+    [ chicken.id, "999999", "-1" ].each do |lot|
+      patch household_supply_count_path(@home, @supply, used3), params: { lot: }, as: :turbo_stream
+      assert_response :unprocessable_content
+    end
+    assert_equal({ CHICKEN => 2, TUNA => 2 }, left_by_brand)
+  end
 end

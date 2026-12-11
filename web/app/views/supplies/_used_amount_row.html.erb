@@ -1,0 +1,19 @@
+<%# "Which one did you use?" (supplies/actions), several brands: how many, 1 · 2 · 3 · Other (a box for
+    any number). Hidden until used-amount starts: without JavaScript each brand's button takes 1 %>
+<div data-used-amount-target="row" hidden class="flex flex-col gap-2">
+  <div class="grid grid-cols-4 gap-2" role="group" aria-label="<%= t("supplies.used_more.question", unit:) %>">
+    <% [ 1, 2, 3 ].each do |amount| %>
+      <button type="button" data-used-amount-target="chip" data-amount="<%= amount %>" data-action="used-amount#pick" aria-pressed="<%= amount == 1 %>"
+              class="btn-press min-h-11 cursor-pointer rounded-xl bg-white text-lg font-extrabold text-gray-900 [--press:3px] aria-pressed:bg-blue-200"><%= amount %></button>
+    <% end %>
+    <button type="button" data-used-amount-target="chip" data-action="used-amount#other" aria-pressed="false"
+            class="btn-press min-h-11 cursor-pointer rounded-xl bg-white text-sm font-extrabold text-gray-900 [--press:3px] aria-pressed:bg-blue-200"><%= t("supplies.used_more.other") %></button>
+  </div>
+  <label data-used-amount-target="otherWrap" hidden class="flex items-center gap-2 text-sm">
+    <span class="font-bold"><%= t("supplies.used_more.other") %>:</span>
+    <input type="text" inputmode="numeric" autocomplete="off" aria-label="<%= t("supplies.used_more.other_label", unit:) %>"
+           data-used-amount-target="input" data-action="input->used-amount#typed"
+           class="w-16 rounded-md border border-gray-400 px-2 py-2 text-base">
+    <span><%= unit %></span>
+  </label>
+</div>

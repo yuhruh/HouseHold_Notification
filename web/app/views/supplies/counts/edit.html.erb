@@ -1,8 +1,8 @@
-<%# History › tap a "Used 1" line: "Which one did you use?" The boxes that had some left that day (the
+<%# History › tap a "Used 1" (or "Used 3") line: "Which one did you use?" The boxes that had enough left that day (the
     one it is on now says so), Save and Cancel; "Undo this Used 1" only on the newest change, with what
     the count goes back to under it. An older line with only one box has nothing to change: one line
     says it's too late to undo and to update the count instead, and Close. Saving goes back to the item page with History open %>
-<% title = t("supplies.fix.title", date: l(@count.at.to_date, format: :supply_day), time: @count.at.strftime("%-H:%M")) %>
+<% title = t("supplies.fix.title", date: l(@count.at.to_date, format: :supply_day), time: @count.at.strftime("%-H:%M"), count: @count.used_count) %>
 <% content_for :title, title %>
 <%= render layout: "shared/modal_or_page", locals: { title:, icon: "edit.png" } do %>
   <% back = ->(label) {
@@ -37,8 +37,8 @@
     <%= button_to household_supply_count_path(Current.household, @supply, @count), method: :patch, params: { remove: 1 },
           form: { data: { turbo_frame: "_top" }, class: several ? "mt-4 border-t border-gray-200 pt-4" : nil },
           class: "btn-press w-full cursor-pointer rounded-xl bg-red-200 px-3.5 py-2 text-gray-900" do %>
-      <span class="block font-semibold"><%= t("supplies.fix.remove") %></span>
-      <span class="block text-xs font-medium text-gray-600"><%= t("supplies.fix.remove_hint", left: supply_count(@supply, @count.level + 1)) %></span>
+      <span class="block font-semibold"><%= t("supplies.fix.remove", count: @count.used_count) %></span>
+      <span class="block text-xs font-medium text-gray-600"><%= t("supplies.fix.remove_hint", count: @count.used_count, left: supply_count(@supply, @count.level + @count.used_count)) %></span>
     <% end %>
     <% unless several %><div class="mt-4 flex justify-end"><%= back.(t("records.form.cancel")) %></div><% end %>
   <% end %>

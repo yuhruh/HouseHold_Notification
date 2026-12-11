@@ -5,7 +5,7 @@ module Supplies
   #
   # The item's purchases and counts are replayed in time order as lots, one per purchase:
   # - a purchase adds its quantity under its product ("" when none was named);
-  # - −1 with a brand takes one from that brand, a count made brand by brand sets each brand;
+  # - −1 with a brand takes one from that brand (Used 3 takes three), a count made brand by brand sets each brand;
   # - any other change (a plain count, what was left before a purchase) takes from the lot to use
   #   first. Stock no purchase explains goes to the brand bought last, or to the first brand bought
   #   when there was none yet.
@@ -110,6 +110,10 @@ module Supplies
     # A batch by its purchase's id (or NO_PURCHASE), while some of it is left
     def find_batch(id) = batches.find { it.id == id.to_s }
 
+    # How many of one batch the last count had (Batch#left is its share of the number shown now, which
+    # takes the estimated usage since then off too): what a Used tap on it can take
+    def known_left(batch) = lots.select { lot_id(it) == batch.id }.sum(&:left)
+
     # The stock with no purchase behind it, while some of it is left
     def no_purchase_batch = batches.find { it.purchase.nil? }
 
@@ -154,10 +158,10 @@ module Supplies
                   unchanged: events.reject { it.is_a?(SupplyPurchase) || changed.include?(it) }.reverse)
     end
 
-    # A −1 tapped on the wrong brand or box (History › tap the line): the boxes that had some left just
-    # before it, the one to use first on top, with the id −1 sends (Batch#id) and how many each had;
-    # `current` marks the one it took from. Moving it keeps the item's count, so every number after it
-    # stays right; only that box's share changes
+    # A −1 tapped on the wrong brand or box (History › tap the line): the boxes that had enough left
+    # just before it (a Used 3 needs 3), the one to use first on top, with the id −1 sends (Batch#id)
+    # and how many each had; `current` marks the one it took from. Moving it keeps the item's count, so
+    # every number after it stays right; only that box's share changes
     Choice = Data.define(:id, :key, :purchase, :left, :current)
 
     def choices_for(count)
@@ -165,9 +169,11 @@ module Supplies
       log = Hash.new { |all, lot| all[lot] = [] }.compare_by_identity
       replay(events.first(index + 1), log:)
       took = log.find { |_, changes| changes.any? { |event, amount| event.equal?(events[index]) && amount.negative? } }&.first
-      lot_id = ->(lot) { lot&.purchase ? lot.purchase.id.to_s : (NO_PURCHASE if lot) }
-      use_first(replay(events.first(index))).select { it.left.positive? }.map do |lot|
-        Choice.new(id: lot_id.(lot), key: lot.key, purchase: lot.purchase, left: lot.left, current: lot_id.(lot) == lot_id.(took))
+      use_first(replay(events.first(index))).filter_map do |lot|
+        current = lot_id(lot) == lot_id(took)
+        next unless lot.left.positive? && (lot.left >= count.used_count || current)
+
+        Choice.new(id: lot_id(lot), key: lot.key, purchase: lot.purchase, left: lot.left, current:)
       end
     end
 
@@ -180,6 +186,9 @@ module Supplies
     private
 
     def lots = @lots ||= replay(events)
+
+    # The id a Used tap sends for a lot (Batch#id): its purchase's id, or NO_PURCHASE
+    def lot_id(lot) = lot&.purchase ? lot.purchase.id.to_s : (NO_PURCHASE if lot)
 
     # Each lot's share of the number shown now: the usage estimated since the last count comes off
     # the lots to use first
@@ -215,11 +224,11 @@ module Supplies
           if event.by_product.present?
             assign(lots, event.by_product, note)
           elsif (lot = event.used_purchase_id && lots.find { it.purchase&.id == event.used_purchase_id && it.left.positive? })
-            take([ lot ], 1, note)
+            take([ lot ], event.used_count, note)
           elsif (lot = event.used_no_purchase && lots.find { it.purchase.nil? && it.left.positive? })
-            take([ lot ], 1, note)
+            take([ lot ], event.used_count, note)
           elsif event.used_product
-            take(lots.select { it.key == event.used_product }, 1, note)
+            take(lots.select { it.key == event.used_product }, event.used_count, note)
           end
           settle(lots, event.level, note)
         end

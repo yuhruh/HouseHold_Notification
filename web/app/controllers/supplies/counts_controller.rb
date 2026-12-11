@@ -1,5 +1,6 @@
-# −1 Used one and "I have N left". From the list or the item page the row and Forecast card update
-# in place (Turbo Stream) with a toast that can Undo; Undo deletes that count. With several brands in
+# −1 Used one (`amount`: Used 3 from "Used 1 ▾", 1 when not given) and "I have N left". From the list
+# or the item page the row and Forecast card update in place (Turbo Stream) with a toast that can
+# Undo; Undo deletes that count. With several brands in
 # stock, −1 comes with the brand picked (`product`) and the count with a number for each brand
 # (`supply_count[brands]`); the item's count is still one number (Supplies::Brands). On the item
 # page a brand restocked before it ran out has a −1 per batch (`batch`: the purchase's id).
@@ -62,7 +63,7 @@ class Supplies::CountsController < ApplicationController
     return fix_done(t("supplies.fix.unchanged")) if choice.current
 
     Supplies::RecordCount.move(@count, choice)
-    fix_done(t("supplies.fix.moved", name: choice.key.presence || @supply.name, date: l(@count.at.to_date, format: :supply_day)))
+    fix_done(t("supplies.fix.moved", name: choice.key.presence || @supply.name, date: l(@count.at.to_date, format: :supply_day), count: @count.used_count))
   end
 
   helper_method :toast_text
@@ -99,23 +100,35 @@ class Supplies::CountsController < ApplicationController
     @supply = Current.household.supplies.active.includes(:purchases, :counts).find(params[:supply_id])
   end
 
-  # −1 of the brand (or the batch) picked. A brand or batch with none left any more (the page was
-  # old) is refused, not taken from another one
+  # −1 (or −`amount`) of the brand (or the batch) picked. A brand or batch with none left any more
+  # (the page was old), or fewer than `amount`, is refused, not taken from another one. `amount` is a
+  # whole number from 1 up to the last count ("2.5", "-1", "0" and more than that are refused);
+  # Used 1 at 0 stays 0, as before
   def used_one
-    return used_one_of_batch if params.key?(:batch)
-    return Supplies::RecordCount.used_one(@supply, user: Current.user) unless params.key?(:product)
+    amount = params.key?(:amount) ? whole(params[:amount]) : 1
+    return refused(t("supplies.used_more.whole")) unless amount.is_a?(Integer) && amount.positive?
+    return refused(t("supplies.used_more.too_many", left: helpers.supply_count(@supply, @supply.level))) if amount > 1 && amount > @supply.level
+    return used_one_of_batch(amount) if params.key?(:batch)
+    return Supplies::RecordCount.used_one(@supply, user: Current.user, amount:) unless params.key?(:product)
 
     @brand = @supply.brands.find(params[:product])
-    return @supply.counts.new.tap { it.errors.add(:base, t("supplies.brands.gone")) } unless @brand
-    Supplies::RecordCount.used_one(@supply, user: Current.user, product: @brand.key)
+    return refused(t("supplies.brands.gone")) unless @brand
+    return refused(t("supplies.used_more.too_few", left: helpers.supply_count(@supply, @brand.known))) if amount > @brand.known
+    Supplies::RecordCount.used_one(@supply, user: Current.user, amount:, product: @brand.key)
   end
 
   # One batch: a purchase, or the stock with no purchase behind it (Supplies::Brands::NO_PURCHASE)
-  def used_one_of_batch
-    @batch = @supply.brands.find_batch(params[:batch])
-    return @supply.counts.new.tap { it.errors.add(:base, t("supplies.brands.batch_gone")) } unless @batch
-    Supplies::RecordCount.used_one(@supply, user: Current.user, product: @batch.product, purchase: @batch.purchase, no_purchase: @batch.purchase.nil?)
+  def used_one_of_batch(amount)
+    brands = @supply.brands
+    @batch = brands.find_batch(params[:batch])
+    return refused(t("supplies.brands.batch_gone")) unless @batch
+    known = brands.known_left(@batch)
+    return refused(t("supplies.used_more.too_few", left: helpers.supply_count(@supply, known))) if amount > known
+    Supplies::RecordCount.used_one(@supply, user: Current.user, amount:, product: @batch.product, purchase: @batch.purchase, no_purchase: @batch.purchase.nil?)
   end
+
+  # An unsaved count carrying `message`, for respond_invalid
+  def refused(message) = @supply.counts.new.tap { it.errors.add(:base, message) }
 
   # "I have N left", one number per brand this item was bought as; the count is their sum
   def counted_by_brand
@@ -131,8 +144,9 @@ class Supplies::CountsController < ApplicationController
   # Whole numbers from 0 up only: "2.5" or "-1" is refused, not rounded
   def count_level = whole(params.dig(:supply_count, :level))
 
+  # Digits typed on a Chinese keyboard ("１２") count as 12
   def whole(raw)
-    raw = raw.to_s.strip
+    raw = raw.to_s.strip.tr("０-９", "0-9")
     raw.match?(/\A\d+\z/) ? raw.to_i : raw
   end
 
@@ -148,9 +162,10 @@ class Supplies::CountsController < ApplicationController
     left = helpers.supply_left(@supply, @forecast)
     case @toast
     when :used_one
-      if @batch then t("supplies.toast.used_one_batch", batch: helpers.supply_expiry(@batch.expires_on), left:)
-      elsif @brand&.named? then t("supplies.toast.used_one_product", product: @brand.name, left:)
-      else t("supplies.toast.used_one", left:)
+      count = @count.used_count
+      if @batch then t("supplies.toast.used_one_batch", batch: helpers.supply_expiry(@batch.expires_on), left:, count:)
+      elsif @brand&.named? then t("supplies.toast.used_one_product", product: @brand.name, left:, count:)
+      else t("supplies.toast.used_one", left:, count:)
       end
     when :counted then t("supplies.toast.counted", left:)
     when :fixed then @fix_text

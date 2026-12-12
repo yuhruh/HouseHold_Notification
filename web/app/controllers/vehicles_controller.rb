@@ -18,7 +18,21 @@ class VehiclesController < ApplicationController
     shown = @chosen ? [ @chosen ] : @vehicles + @archived
     @summary = Vehicles::Summary.new(Current.household, vehicles: shown, period: params[:period])
     return if @view == "analysis"
-    @fill_ups = Current.household.fill_ups.where(vehicle: shown).includes(:filled_by).order(filled_on: :desc, odometer: :desc, id: :desc).to_a
+    fill_ups = Current.household.fill_ups.where(vehicle: shown).includes(:filled_by).order(filled_on: :desc, odometer: :desc, id: :desc)
+    if @view == "fill_ups"
+      @imported = Current.household.fill_up_imports.imported.where(undone_at: nil).find_by(id: params[:imported]) if params[:imported].present?
+      if @imported && params[:top_ups] == "1"
+        fill_ups = fill_ups.where(fill_up_import: @imported, full_tank: false)
+      else
+        # The last 12 months (from the 1st of the month), then a year more at a time
+        @since = (Date.iso8601(params[:since].to_s) rescue nil)&.beginning_of_month || @summary.today.beginning_of_month - 11.months
+        earlier = fill_ups.where(filled_on: ...@since)
+        @earlier = earlier.count
+        @earlier_year = earlier.maximum(:filled_on)&.year # the next year that has any
+        fill_ups = fill_ups.where(filled_on: @since..)
+      end
+    end
+    @fill_ups = fill_ups.to_a
     # A month's heading adds up all of it, also on Overview, which lists only the latest five
     @month_totals = @fill_ups.group_by { it.filled_on.beginning_of_month }.transform_values { it.sum(&:paid) }
     @fill_ups = @fill_ups.first(5) if @view == "overview"

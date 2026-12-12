@@ -3,6 +3,7 @@ zh-TW:
     formats:
       vehicle_month: "%Y年%-m月"
       vehicle_day: "%-m月%-d日"
+      vehicle_day_year: "%Y年%-m月%-d日"
       vehicle_chart_month: "%-m月"
   layouts:
     header:
@@ -67,6 +68,8 @@ zh-TW:
       add: "新增第一台車"
       footnote: "油錢記在這裡，不會跑到帳單。"
       viewer: "請這個家的擁有者新增車輛。"
+      have_old: "以前用機車小幫手記過？"
+      import: "匯入舊紀錄"
     picker:
       label: "車輛"
       all: "全部"
@@ -86,6 +89,7 @@ zh-TW:
       scan: "或掃描電子發票"
       so_far: "%{period}到目前"
       edit_vehicle: "編輯%{name}"
+      import: "匯入舊加油紀錄"
     sentences:
       your_car: "你的汽車"
       your_scooter: "你的機車"
@@ -118,6 +122,22 @@ zh-TW:
       paid_per_litre_html: "每公升 <b>%{price}</b>"
       same: "持平"
       by: "%{name}加的"
+      none_lately: "最近 12 個月沒有加油紀錄。"
+      since:
+        one: "從%{date}起 · 更早還有 1 筆"
+        other: "從%{date}起 · 更早還有 %{count} 筆"
+      show_year: "顯示 %{year} 年"
+      imported:
+        one: "已匯入 1 筆加油紀錄"
+        other: "已匯入 %{count} 筆加油紀錄"
+      undo_import: "復原這次匯入"
+      undo_confirm:
+        one: "收回匯入的 1 筆加油紀錄？"
+        other: "收回匯入的全部 %{count} 筆加油紀錄？"
+      see_top_ups:
+        one: "看那 1 筆補油"
+        other: "看那 %{count} 筆補油"
+      all_fill_ups: "全部加油紀錄"
       why:
         pump_up: "油價漲了 %{amount}"
         pump_down: "油價降了 %{amount}"
@@ -183,6 +203,8 @@ zh-TW:
       type_hint: "看加油機或紙本收據"
       remembered: "下次會直接用你上次選的方式。"
       scanned_banner: "已從電子發票填好"
+      imported: "%{date}從機車小幫手匯入。"
+      imported_top_up: "舊 App 沒有記是否加滿；因為 +%{km} 公里用 %{litres} 公升等於每公升 %{ratio} 公里，所以標成補油。"
       scanned: "掃描"
       undo_scan: "改成手動輸入"
       last_odometer: "上次 %{km} 公里"
@@ -229,3 +251,122 @@ zh-TW:
       saved: "已儲存加油紀錄。"
     destroy:
       deleted: "已刪除加油紀錄。"
+  fill_up_imports:
+    expired: "這次匯入放超過一小時，已清除。請重新選擇檔案。"
+    new:
+      title: "匯入舊加油紀錄"
+      intro: "在「機車小幫手」記了好幾年的加油？匯入之後，每公升公里數和油錢就能看到那麼久以前。"
+      where: "檔案在哪裡"
+      step_backup_html: "在機車小幫手做一次<b>備份</b>，會存成像 <b>scooter-helper-20261212-171837</b> 這樣的檔案。"
+      step_phone_html: "在同一支手機上，檔案在 <b>下載</b>：在下面選它。"
+      step_computer_html: "用電腦的話，先把檔案寄給自己（Email 或雲端硬碟），再在這裡選。"
+      file: "備份檔"
+      choose: "選擇備份檔"
+      nothing_yet: "還不會存任何東西：接下來會看到加油紀錄要記到哪台車，以及需要看一下的地方。"
+      back: "回到車輛"
+    failed:
+      title: "這不是機車小幫手的備份檔"
+      no_file: "沒有選檔案。"
+      too_large: "檔案超過 %{size}；機車小幫手的備份檔小很多。"
+      not_sqlite: "這不是 App 的備份檔。請在機車小幫手做一次備份，再選它存下的檔案。"
+      not_backup: "檔案的格式不像機車小幫手的備份（裡面沒有車輛或加油紀錄）。"
+      too_many: "檔案有超過 %{rows} 筆加油紀錄，一次匯入放不下。"
+      no_fill_ups: "備份檔裡沒有加油紀錄。"
+      nothing_saved: "沒有存任何東西。"
+      again: "選擇其他檔案"
+    show:
+      steps: "步驟"
+      step_vehicles: "車輛"
+      step_check: "檢查"
+      step_import: "匯入"
+      file_line: "%{name}：%{vehicles} 台車共 %{fill_ups} 筆加油紀錄。"
+      services_later:
+        one: "裡面的 1 筆保養紀錄還不會匯入：保養紀錄會跟保養頁面一起推出。"
+        other: "裡面的 %{count} 筆保養紀錄還不會匯入：保養紀錄會跟保養頁面一起推出。"
+    vehicles:
+      same_plate: "車牌相同"
+      not_yours: "不是你的車"
+      span:
+        one: "1 筆加油 · %{from} · %{first} 公里"
+        other: "%{count} 筆加油 · %{from} – %{to} · %{first} → %{last} 公里"
+      goes_to: "加油紀錄記到："
+      sold: "已售出"
+      new: "+ 新增%{kind}"
+      add_sold: "加為已售出"
+      skip: "略過"
+      sold_why: "你的車都不是這個車牌，而且超過一年沒加油，所以加為已售出：加油紀錄會算進當時的月份，但不會出現在你的車輛清單。"
+      next: "下一步：檢查 ›"
+    check:
+      count_in_file: "檔案裡"
+      count_already: "已經有了"
+      count_look: "需要看一下"
+      count_fine: "沒問題"
+      nothing_new: "沒有新的紀錄"
+      nothing_new_body:
+        one: "這個檔案裡的 1 筆加油紀錄已經在這裡了。"
+        other: "這個檔案裡的 %{count} 筆加油紀錄都已經在這裡了。"
+      repeats:
+        one: "1 筆已經有了：略過"
+        other: "%{count} 筆已經有了：略過"
+      repeats_body: "同一台車、同一天、同樣里程，和這裡記過的一樣。"
+      show: "顯示"
+      near:
+        one: "1 筆很像你記過的"
+        other: "%{count} 筆很像你記過的"
+      near_body: "同一天，里程或公升數幾乎一樣。"
+      near_here: "這裡："
+      near_file: "檔案："
+      near_keep: "保留我的"
+      near_file_choice: "用檔案的"
+      near_both: "兩筆都留"
+      backwards:
+        one: "1 筆里程倒退"
+        other: "%{count} 筆里程倒退"
+      backwards_body: "比更早某天的里程還低：可能是在舊 App 打錯了。"
+      backwards_import: "還是匯入"
+      backwards_skip: "略過"
+      top_ups:
+        one: "1 筆看起來是補油"
+        other: "%{count} 筆看起來是補油"
+      top_ups_body: "舊 App 沒有記是否加滿。這幾筆距離上次加油跑的公里數，超過你平常每公升公里數的 %{ratio} 倍，所以標成補油：公升數會算進下次加滿。如果其實是加滿，取消勾選。"
+      top_up_label: "補油"
+      top_up_why: "+%{km} 公里用 %{litres} 公升，等於每公升 %{ratio} 公里"
+      show_more:
+        one: "再顯示 1 筆"
+        other: "再顯示 %{count} 筆"
+      amounts:
+        one: "1 筆金額不等於單價 × 公升"
+        other: "%{count} 筆金額不等於單價 × 公升"
+      amounts_body: "實付金額照原樣保留；差額會顯示成總額折扣。"
+      amount_line: "單價 × 公升 − 折扣：%{expected} · 實付 %{paid}，保留"
+      future:
+        one: "1 筆日期在今天之後，略過。"
+        other: "%{count} 筆日期在今天之後，略過。"
+      question: "一個問題"
+      discount_kind:
+        one: "1 筆加油有折扣。是什麼折扣？"
+        other: "%{count} 筆加油有折扣。是什麼折扣？"
+      discount_placeholder: "例如：信用卡折扣"
+      discount_blank: "留空的話，只會顯示省了多少。"
+      changes: "車輛的變更"
+      start_change: "%{name}：起始里程 %{from} → %{to} 公里（第一筆匯入的里程）"
+      adds: "新增 %{name}"
+      adds_sold: "新增 %{name}，標為已售出"
+      fine:
+        one: "1 筆沒問題"
+        other: "%{count} 筆沒問題"
+      fine_body: "加滿，而且單價 × 公升 − 折扣就是實付金額。"
+      ready:
+        one: "準備匯入 1 筆加油紀錄"
+        other: "準備匯入 %{count} 筆加油紀錄"
+      ready_body: "加油人記為你。在你編輯其中任何一筆之前，都可以用「復原」把整次匯入收回。"
+      import:
+        one: "匯入 1 筆"
+        other: "匯入 %{count} 筆"
+      back: "回到車輛步驟"
+    undo:
+      done:
+        one: "已復原匯入：收回 1 筆加油紀錄。"
+        other: "已復原匯入：收回 %{count} 筆加油紀錄。"
+      not_latest: "只能復原最近一次匯入。"
+      blocked: "其中有加油紀錄之後被改過，所以無法整次復原。請改成一筆一筆刪除。"

@@ -6,7 +6,7 @@
 <% writer = policy(FillUp).write? %>
 <% names = (@vehicles + @archived).index_by(&:id) %>
 <% if fill_ups.empty? %>
-  <p class="card-raised rounded-2xl bg-white p-4 text-gray-700"><%= t("vehicles.fill_ups.empty") %></p>
+  <p class="card-raised rounded-2xl bg-white p-4 text-gray-700"><%= local_assigns[:empty] || t("vehicles.fill_ups.empty") %></p>
 <% else %>
   <section class="card-raised rounded-2xl bg-white px-4 pt-1 pb-2" data-fill-up-list>
     <% fill_ups.group_by { it.filled_on.beginning_of_month }.each do |month, list| %>

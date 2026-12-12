@@ -71,6 +71,13 @@ Rails.application.routes.draw do
     resources :vehicles, only: %i[index new create edit update] do
       patch :archive, on: :member
     end
+    # Old fill-ups from another app's backup (Scooter Helper): choose the file, check, import, undo
+    resources :fill_up_imports, path: "vehicles/import", only: %i[new create show update] do
+      member do
+        post :commit
+        post :undo
+      end
+    end
     resources :fill_ups, only: %i[new create edit update destroy] do
       collection do
         get :scan

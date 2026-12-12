@@ -1,0 +1,40 @@
+<%# Step 1: a card per vehicle in the file, and where its fill-ups go: one of yours (a plate that
+    matches is picked already), a new one, a new one added as sold, or nowhere %>
+<% household = Current.household %>
+<%= form_with url: household_fill_up_import_path(household, plan.import), method: :patch, class: "space-y-4", data: { turbo: false } do |f| %>
+  <% plan.vehicles.each do |old| %>
+    <% first_km, last_km = old.odometers %>
+    <fieldset class="card-raised space-y-3 rounded-2xl bg-white p-4" data-old-vehicle="<%= old.key %>">
+      <legend class="sr-only"><%= old.name %></legend>
+      <div class="flex items-start gap-3">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-gray-800 bg-blue-100"><%= vehicle_icon(old.kind, size: 20) %></span>
+        <div class="min-w-0 flex-1">
+          <p class="flex flex-wrap items-center gap-x-2">
+            <b class="text-lg"><%= old.name %></b>
+            <% if old.match %>
+              <span class="rounded-full border-[1.5px] border-blue-700 bg-blue-50 px-2 text-xs font-bold text-blue-900"><%= t(".same_plate") %></span>
+            <% else %>
+              <span class="rounded-full border-[1.5px] border-gray-500 bg-gray-100 px-2 text-xs font-bold text-gray-700"><%= t(".not_yours") %></span>
+            <% end %>
+          </p>
+          <p class="text-sm text-gray-700"><%= safe_join([ old.data["brand"], old.data["plate"], old.data["year"], t("vehicles.kinds.#{old.kind}") ].compact_blank.map(&:to_s), " · ") %></p>
+          <p class="text-sm text-gray-700"><%= t(".span", count: old.rows.size, from: l(old.first_date, format: :vehicle_day_year), to: l(old.last_date, format: :vehicle_day_year), first: km(first_km), last: km(last_km)) %></p>
+        </div>
+      </div>
+      <p class="text-sm font-semibold"><%= t(".goes_to") %></p>
+      <div class="flex flex-wrap gap-2">
+        <% options = plan.my_vehicles.map { [ "v#{it.id}", "#{it.display_name}#{" (#{t('.sold')})" if it.archived?}" ] } +
+                     [ [ "new", t(".new", kind: t("vehicles.kinds.#{old.kind}")) ], [ "sold", t(".add_sold") ], [ "skip", t(".skip") ] ] %>
+        <% options.each do |value, label| %>
+          <label class="has-checked:border-gray-900 has-checked:bg-blue-200 flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border-[1.5px] border-gray-400 bg-white px-3 py-2 font-semibold">
+            <%= radio_button_tag "choices[vehicles][#{old.key}]", value, old.target == value, class: "h-4 w-4" %>
+            <span><%= label %></span>
+          </label>
+        <% end %>
+      </div>
+      <% if old.default_target == "sold" %><p class="text-sm text-gray-600"><%= t(".sold_why") %></p><% end %>
+    </fieldset>
+  <% end %>
+  <%= f.button t(".next"), class: "btn-press flex min-h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-blue-200 px-4 py-2.5 text-lg font-bold text-gray-900" %>
+<% end %>
+<%= link_to "‹ #{t('fill_up_imports.new.back')}", household_vehicles_path(household), class: "inline-flex min-h-11 items-center font-bold text-blue-800" %>

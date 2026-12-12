@@ -1,6 +1,31 @@
 <%# Fill-ups: the spend bars (a bar per vehicle per month; tapping one jumps to that vehicle's month), with
-    the fill-ups right below %>
+    the fill-ups right below: the last 12 months, then a year more at a time. Right after an import, a ✓
+    line says how many came in, with Undo and the top-ups it guessed %>
+<% household = Current.household %>
 <div class="mx-auto max-w-3xl space-y-4">
-  <%= render "spend_chart" %>
-  <%= render "fill_up_rows", fill_ups: @fill_ups %>
+  <% if @imported %>
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border-[1.5px] border-green-700 bg-green-50 px-3 py-2 text-sm text-green-950" data-imported-line>
+      <b>✓ <%= t("vehicles.fill_ups.imported", count: @imported.imported_count) %></b>
+      <% if writer && @imported.undoable? %>
+        <%= button_to t("vehicles.fill_ups.undo_import"), undo_household_fill_up_import_path(household, @imported), form: { class: "inline", data: { turbo_confirm: t("vehicles.fill_ups.undo_confirm", count: @imported.imported_count) } },
+              class: "btn-press min-h-11 cursor-pointer rounded-xl bg-white px-3 font-bold text-gray-900" %>
+      <% end %>
+      <% top_ups = @imported.fill_ups.where(full_tank: false).count %>
+      <% if params[:top_ups] == "1" %>
+        <%= link_to t("vehicles.fill_ups.all_fill_ups"), household_vehicles_path(household, view: "fill_ups", vehicle: @chosen&.id, imported: @imported.id), class: "inline-flex min-h-11 items-center font-bold text-blue-800 underline" %>
+      <% elsif top_ups.positive? %>
+        <%= link_to t("vehicles.fill_ups.see_top_ups", count: top_ups), household_vehicles_path(household, view: "fill_ups", vehicle: @chosen&.id, imported: @imported.id, top_ups: 1), class: "inline-flex min-h-11 items-center font-bold text-blue-800 underline" %>
+      <% end %>
+    </div>
+  <% end %>
+  <%= render "spend_chart" unless params[:top_ups] == "1" && @imported %>
+  <%= render "fill_up_rows", fill_ups: @fill_ups, empty: (t("vehicles.fill_ups.none_lately") if @earlier.to_i.positive?) %>
+  <% if @earlier.to_i.positive? %>
+    <% year = @earlier_year %>
+    <p class="flex flex-wrap items-center justify-between gap-2 px-1 text-sm text-gray-700" data-fill-ups-earlier>
+      <span><%= t("vehicles.fill_ups.since", date: l(@since, format: :vehicle_month), count: @earlier) %></span>
+      <%= link_to t("vehicles.fill_ups.show_year", year:), household_vehicles_path(household, view: "fill_ups", vehicle: @chosen&.id, since: Date.new(year, 1, 1).iso8601, anchor: "month-#{year}-12"),
+            class: "btn-press inline-flex min-h-11 items-center rounded-xl bg-blue-100 px-3 font-bold text-gray-900" %>
+    </p>
+  <% end %>
 </div>

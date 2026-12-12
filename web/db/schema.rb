@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_100001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -162,6 +162,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_100001) do
     t.index ["base", "quote", "rated_on"], name: "index_exchange_rates_on_base_and_quote_and_rated_on", unique: true
   end
 
+  create_table "fill_up_imports", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.bigint "household_id", null: false
+    t.bigint "user_id"
+    t.string "source", default: "scooter_helper", null: false
+    t.string "filename", null: false
+    t.string "sha256", null: false
+    t.jsonb "old_vehicles", default: [], null: false
+    t.jsonb "rows", default: [], null: false
+    t.integer "service_count", default: 0, null: false
+    t.jsonb "choices", default: {}, null: false
+    t.jsonb "before", default: {}, null: false
+    t.integer "imported_count", default: 0, null: false
+    t.integer "skipped_count", default: 0, null: false
+    t.datetime "expires_at", null: false
+    t.datetime "imported_at"
+    t.datetime "undone_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["household_id"], name: "index_fill_up_imports_on_household_id"
+    t.index ["user_id"], name: "index_fill_up_imports_on_user_id"
+  end
+
   create_table "fill_ups", force: :cascade do |t|
     t.bigint "household_id", null: false
     t.bigint "vehicle_id", null: false
@@ -185,7 +207,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_100001) do
     t.bigint "created_by_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.uuid "fill_up_import_id"
     t.index ["created_by_id"], name: "index_fill_ups_on_created_by_id"
+    t.index ["fill_up_import_id"], name: "index_fill_ups_on_fill_up_import_id"
     t.index ["filled_by_id"], name: "index_fill_ups_on_filled_by_id"
     t.index ["household_id", "invoice_no"], name: "index_fill_ups_on_household_id_and_invoice_no", unique: true, where: "(invoice_no IS NOT NULL)"
     t.index ["household_id"], name: "index_fill_ups_on_household_id"
@@ -1062,6 +1086,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_100001) do
     t.datetime "archived_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.uuid "fill_up_import_id"
+    t.index ["fill_up_import_id"], name: "index_vehicles_on_fill_up_import_id"
     t.index ["household_id"], name: "index_vehicles_on_household_id"
     t.check_constraint "fuel::text = ANY (ARRAY['92'::character varying, '95'::character varying, '98'::character varying, 'diesel'::character varying]::text[])", name: "vehicles_fuel"
     t.check_constraint "kind::text = ANY (ARRAY['car'::character varying, 'scooter'::character varying]::text[])", name: "vehicles_kind"
@@ -1080,6 +1106,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_100001) do
   add_foreign_key "drive_backup_files", "drive_backups", on_delete: :cascade
   add_foreign_key "drive_backups", "households"
   add_foreign_key "drive_backups", "users", column: "connected_by_id"
+  add_foreign_key "fill_up_imports", "households"
+  add_foreign_key "fill_up_imports", "users", on_delete: :nullify
+  add_foreign_key "fill_ups", "fill_up_imports", on_delete: :nullify
   add_foreign_key "fill_ups", "households"
   add_foreign_key "fill_ups", "payment_methods", on_delete: :nullify
   add_foreign_key "fill_ups", "users", column: "created_by_id", on_delete: :nullify
@@ -1170,5 +1199,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_100001) do
   add_foreign_key "utility_accounts", "categories"
   add_foreign_key "utility_accounts", "households"
   add_foreign_key "utility_accounts", "payment_methods"
+  add_foreign_key "vehicles", "fill_up_imports", on_delete: :nullify
   add_foreign_key "vehicles", "households"
 end

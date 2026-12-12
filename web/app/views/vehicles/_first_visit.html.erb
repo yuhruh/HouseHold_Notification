@@ -17,6 +17,8 @@
     <%= link_to new_household_vehicle_path(Current.household), class: "btn-press flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-200 px-4 py-2.5 text-lg font-bold text-gray-900" do %>
       <span aria-hidden="true">+</span><span><%= t("vehicles.first_visit.add") %></span>
     <% end %>
+    <p class="text-center text-sm text-gray-700"><%= t("vehicles.first_visit.have_old") %>
+      <%= link_to t("vehicles.first_visit.import"), new_household_fill_up_import_path(Current.household), class: "inline-flex min-h-11 items-center font-bold text-blue-800 underline" %></p>
   <% else %>
     <p class="text-center text-sm text-gray-700"><%= t("vehicles.first_visit.viewer") %></p>
   <% end %>

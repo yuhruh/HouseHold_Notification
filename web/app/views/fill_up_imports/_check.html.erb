@@ -1,0 +1,149 @@
+<%# Step 2: the numbers, then what needs a look (fill-ups that look like ones logged here, ones out of
+    order, guessed top-ups, amounts that aren't price × litres), one question (the discount's name), what
+    changes on your vehicles, and Import. Amber is "have a look"; nothing is wrong with the rest %>
+<% household = Current.household %>
+<% currency = household.default_currency.presence || "TWD" %>
+<% names = plan.vehicles.to_h { [ it, plan.target_vehicle(it.target)&.display_name || it.name ] } %>
+<% count = plan.to_import.size + plan.replacing.size %>
+<% look = "card-raised space-y-2 rounded-2xl border-amber-700 bg-amber-50 p-4" %>
+<% row_line = ->(row) { safe_join([ l(row.date, format: :vehicle_day_year), names[row.old_vehicle], "#{km(row.odometer)} km", "#{number_with_precision(row.litres, precision: 2, strip_insignificant_zeros: true)} L", money(row.paid, currency) ], " · ") } %>
+<dl class="grid grid-cols-2 gap-2 sm:grid-cols-4" data-import-counts>
+  <% [ [ :in_file, plan.rows.size ], [ :already, plan.repeats.size ], [ :look, plan.need_a_look.size ], [ :fine, plan.fine.size ] ].each do |key, number| %>
+    <div class="card-raised rounded-2xl bg-white p-3 text-center <%= 'bg-amber-50' if key == :look && number.positive? %>">
+      <dt class="text-xs font-bold text-gray-700"><%= t(".count_#{key}") %></dt>
+      <dd class="text-2xl font-extrabold"><%= number_with_delimiter(number) %></dd>
+    </div>
+  <% end %>
+</dl>
+
+<% if plan.nothing_new? %>
+  <section class="card-raised space-y-2 rounded-2xl bg-white p-4" data-nothing-new>
+    <h2 class="text-lg font-bold"><%= t(".nothing_new") %></h2>
+    <p class="text-gray-700"><%= t(".nothing_new_body", count: plan.repeats.size) %></p>
+  </section>
+  <%= link_to "‹ #{t('fill_up_imports.new.back')}", household_vehicles_path(household), class: "inline-flex min-h-11 items-center font-bold text-blue-800" %>
+<% else %>
+<%= form_with url: commit_household_fill_up_import_path(household, plan.import), class: "space-y-4", data: { turbo: false } do |f| %>
+  <% if plan.repeats.any? %>
+    <details class="card-raised rounded-2xl bg-white p-4" data-import-repeats>
+      <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-bold"><span><%= t(".repeats", count: plan.repeats.size) %></span><span class="text-sm text-blue-800"><%= t(".show") %> ›</span></summary>
+      <p class="text-sm text-gray-700"><%= t(".repeats_body") %></p>
+      <ul class="mt-2 divide-y divide-gray-200 text-sm"><% plan.repeats.first(50).each do |row| %><li class="py-1.5"><%= row_line.(row) %></li><% end %></ul>
+    </details>
+  <% end %>
+
+  <% if plan.nears.any? %>
+    <section class="<%= look %>" data-import-near>
+      <h2 class="font-bold">⚠ <%= t(".near", count: plan.nears.size) %></h2>
+      <p class="text-sm text-gray-700"><%= t(".near_body") %></p>
+      <% plan.nears.each do |row| %>
+        <fieldset class="space-y-2 rounded-xl border-[1.5px] border-amber-300 bg-white p-3">
+          <legend class="sr-only"><%= l(row.date, format: :vehicle_day_year) %></legend>
+          <p class="text-sm"><b><%= t(".near_here") %></b> <%= safe_join([ "#{km(row.existing.odometer)} km", "#{number_with_precision(row.existing.litres, precision: 2, strip_insignificant_zeros: true)} L", money(row.existing.paid, row.existing.currency) ], " · ") %></p>
+          <p class="text-sm"><b><%= t(".near_file") %></b> <%= row_line.(row) %></p>
+          <div class="flex flex-wrap gap-2">
+            <% %w[keep file both].each do |choice| %>
+              <label class="has-checked:border-gray-900 has-checked:bg-amber-200 flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border-[1.5px] border-gray-400 bg-white px-3 py-1.5 text-sm font-semibold">
+                <%= radio_button_tag "choices[near][#{row.id}]", choice, row.choice == choice, class: "h-4 w-4" %><%= t(choice == "file" ? ".near_file_choice" : ".near_#{choice}") %>
+              </label>
+            <% end %>
+          </div>
+        </fieldset>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if plan.backwards.any? %>
+    <section class="<%= look %>" data-import-backwards>
+      <h2 class="font-bold">⚠ <%= t(".backwards", count: plan.backwards.size) %></h2>
+      <p class="text-sm text-gray-700"><%= t(".backwards_body") %></p>
+      <% plan.backwards.each do |row| %>
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border-[1.5px] border-amber-300 bg-white p-3 text-sm">
+          <span><%= row_line.(row) %></span>
+          <span class="flex gap-2">
+            <% %w[import skip].each do |choice| %>
+              <label class="has-checked:border-gray-900 has-checked:bg-amber-200 flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border-[1.5px] border-gray-400 bg-white px-3 py-1.5 font-semibold">
+                <%= radio_button_tag "choices[backwards][#{row.id}]", choice, row.choice == choice, class: "h-4 w-4" %><%= t(".backwards_#{choice}") %>
+              </label>
+            <% end %>
+          </span>
+        </div>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% guesses = plan.rows.select { it.guessed_top_up && (it.imported? || it.replaces?) } %>
+  <% if guesses.any? %>
+    <section class="<%= look %>" data-import-top-ups>
+      <h2 class="font-bold">⚠ <%= t(".top_ups", count: guesses.size) %></h2>
+      <p class="text-sm text-gray-700"><%= t(".top_ups_body", ratio: Vehicles::ScooterHelper::Planner::TOP_UP_RATIO) %></p>
+      <% guesses.each_with_index do |row, index| %>
+        <% if index == 3 %><details class="space-y-2" data-import-more><summary class="flex min-h-11 cursor-pointer items-center text-sm font-bold text-blue-800"><%= t(".show_more", count: guesses.size - 3) %> ›</summary><% end %>
+        <label class="mt-2 flex cursor-pointer items-start gap-3 rounded-xl border-[1.5px] border-amber-300 bg-white p-3 text-sm">
+          <%= hidden_field_tag "choices[top_up][#{row.id}]", "0", id: nil %>
+          <%= check_box_tag "choices[top_up][#{row.id}]", "1", !row.full_tank, class: "mt-0.5 h-5 w-5 shrink-0" %>
+          <span class="min-w-0 flex-1">
+            <b><%= t(".top_up_label") %></b> · <%= row_line.(row) %>
+            <span class="block text-gray-700"><%= t(".top_up_why", km: km(row.km), litres: number_with_precision(row.litres, precision: 1), ratio: km_per_litre(row.ratio)) %></span>
+          </span>
+        </label>
+        <% if index >= 3 && index == guesses.size - 1 %></details><% end %>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if plan.mismatches.any? %>
+    <section class="<%= look %>" data-import-amounts>
+      <h2 class="font-bold">⚠ <%= t(".amounts", count: plan.mismatches.size) %></h2>
+      <p class="text-sm text-gray-700"><%= t(".amounts_body") %></p>
+      <ul class="space-y-2">
+        <% plan.mismatches.each do |row| %>
+          <li class="rounded-xl border-[1.5px] border-amber-300 bg-white p-3 text-sm">
+            <%= row_line.(row) %>
+            <span class="block text-gray-700"><%= t(".amount_line", expected: money(row.expected, currency), paid: money(row.paid, currency)) %></span>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+
+  <% if plan.future.any? %>
+    <p class="text-sm text-gray-700" data-import-future><%= t(".future", count: plan.future.size) %></p>
+  <% end %>
+
+  <% if plan.discounts.any? %>
+    <section class="card-raised space-y-2 rounded-2xl bg-white p-4" data-import-discount>
+      <h2 class="font-bold"><%= t(".question") %></h2>
+      <%= label_tag "choices_discount_kind", t(".discount_kind", count: plan.discounts.size), class: "block text-sm text-gray-700" %>
+      <%= text_field_tag "choices[discount_kind]", plan.import.choices["discount_kind"], id: "choices_discount_kind", maxlength: 40, list: "import-discount-kinds",
+            placeholder: t(".discount_placeholder"), class: "w-full rounded-xl border-[1.5px] border-gray-400 px-3 py-2" %>
+      <datalist id="import-discount-kinds"><% household.fill_ups.where.not(discount_kind: nil).distinct.pluck(:discount_kind).first(20).each do |kind| %><option value="<%= kind %>"></option><% end %></datalist>
+      <p class="text-xs text-gray-600"><%= t(".discount_blank") %></p>
+    </section>
+  <% end %>
+
+  <% changes = plan.start_changes %>
+  <% added = plan.new_vehicles %>
+  <% if changes.any? || added.any? %>
+    <section class="card-raised space-y-2 rounded-2xl bg-white p-4" data-import-vehicle-changes>
+      <h2 class="font-bold"><%= t(".changes") %></h2>
+      <ul class="list-disc space-y-1 pl-5 text-sm">
+        <% changes.each do |vehicle, from, to| %><li><%= t(".start_change", name: vehicle.display_name, from: km(from), to: km(to)) %></li><% end %>
+        <% added.each do |old| %><li><%= t(old.target == "sold" ? ".adds_sold" : ".adds", name: old.name) %></li><% end %>
+      </ul>
+    </section>
+  <% end %>
+
+  <section class="card-raised space-y-1 rounded-2xl bg-white p-4" data-import-fine>
+    <h2 class="font-bold"><%= t(".fine", count: plan.fine.size) %></h2>
+    <p class="text-sm text-gray-700"><%= t(".fine_body") %></p>
+  </section>
+
+  <section class="card-raised space-y-3 rounded-2xl bg-blue-50 p-4" data-import-ready>
+    <p class="font-bold"><%= t(".ready", count:) %></p>
+    <p class="text-sm text-gray-700"><%= t(".ready_body") %></p>
+    <%= f.button t(".import", count:), class: "btn-press flex min-h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-blue-200 px-4 py-2.5 text-lg font-bold text-gray-900", data: { disable_with: false } %>
+  </section>
+<% end %>
+<%= link_to "‹ #{t('.back')}", household_fill_up_import_path(household, plan.import), class: "inline-flex min-h-11 items-center font-bold text-blue-800" %>
+<% end %>

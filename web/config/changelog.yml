@@ -3,6 +3,16 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.43.0"
+  date: 2026-12-12
+  en:
+    - "Vehicles: Import old fill-ups from a Scooter Helper (機車小幫手) backup, so km/L and spend go back years. Choose the backup file, say which of your vehicles each old one is (a matching plate is picked for you), check, then Import."
+    - "Before anything is saved, the check shows fill-ups already here (skipped), ones that look like one you logged (keep yours, use the file's or keep both), ones that look like top-ups (the old app doesn't say), and amounts that aren't price × litres: what you paid is always kept."
+    - "After importing, a green ✓ line has Undo for the whole import, until you edit one of its fill-ups. Fill-ups now shows the last 12 months, with a button for each earlier year."
+  zh-TW:
+    - "車輛：可以從「機車小幫手」的備份檔匯入舊加油紀錄，km/L 和油錢就能看到好幾年前。選備份檔、選每台舊車對應你的哪台車（車牌相同會自動選好）、檢查，再按匯入。"
+    - "存檔之前，檢查頁會列出已經有的紀錄（略過）、很像你記過的紀錄（保留你的、用檔案的或兩筆都留）、看起來是補油的紀錄（舊 App 沒有記），以及金額不等於單價 × 公升的紀錄：實付金額一律照原樣保留。"
+    - "匯入後會出現綠色的 ✓ 訊息和「復原」，在你編輯其中任何一筆之前，都可以收回整次匯入。加油紀錄現在先顯示最近 12 個月，更早的每年一個按鈕。"
 - version: "1.42.0"
   date: 2026-12-12
   en:

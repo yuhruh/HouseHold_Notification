@@ -11,6 +11,7 @@ class Vehicle < ApplicationRecord
 
   belongs_to :household
   has_many :fill_ups, dependent: :destroy
+  belongs_to :fill_up_import, optional: true # added by an import (Undo takes it away)
 
   enum :kind, KINDS, validate: true
 

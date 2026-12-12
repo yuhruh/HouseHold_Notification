@@ -1,0 +1,22 @@
+<%# Import old fill-ups: 1 Vehicles (which of yours each old one is), 2 Check (repeats, what needs a
+    look, one question), then Import. The preview lasts an hour; nothing is saved until Import %>
+<% content_for :title, t("fill_up_imports.new.title") %>
+<div class="mx-auto w-full max-w-2xl space-y-5 py-4" data-fill-up-import data-step="<%= @step %>">
+  <%= page_title("import.png", t("fill_up_imports.new.title")) %>
+  <%= render "shared/flash" %>
+  <ol class="flex items-center gap-2 text-sm font-bold" aria-label="<%= t(".steps") %>">
+    <% %w[vehicles check import].each_with_index do |step, index| %>
+      <% now = step == @step %>
+      <li class="flex items-center gap-1.5 <%= now ? 'text-gray-900' : 'text-gray-500' %>" <%= 'aria-current="step"'.html_safe if now %>>
+        <span class="flex h-6 w-6 items-center justify-center rounded-full border-[1.5px] <%= now ? 'border-gray-900 bg-blue-200' : 'border-gray-400 bg-white' %>"><%= index + 1 %></span>
+        <%= t(".step_#{step}") %>
+      </li>
+      <% if index < 2 %><li aria-hidden="true" class="h-px flex-1 bg-gray-300"></li><% end %>
+    <% end %>
+  </ol>
+  <p class="text-sm text-gray-700">
+    <%= t(".file_line", name: @import.filename, fill_ups: @import.rows.size, vehicles: @plan.vehicles.size) %>
+    <% if @import.service_count.positive? %><span class="block text-gray-600"><%= t(".services_later", count: @import.service_count) %></span><% end %>
+  </p>
+  <%= render(@step == "check" ? "check" : "vehicles", plan: @plan) %>
+</div>

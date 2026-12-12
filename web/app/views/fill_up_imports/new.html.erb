@@ -1,0 +1,26 @@
+<%# Import old fill-ups, step 0: where the Scooter Helper backup is, and choosing it. Nothing is saved
+    until Import on the last step %>
+<% content_for :title, t(".title") %>
+<div class="mx-auto w-full max-w-xl space-y-5 py-4" data-fill-up-import-new>
+  <%= page_title("import.png", t(".title")) %>
+  <%= render "shared/flash" %>
+  <p class="text-gray-700"><%= t(".intro") %></p>
+  <section class="card-raised space-y-3 rounded-2xl bg-white p-4">
+    <h2 class="font-bold"><%= t(".where") %></h2>
+    <ol class="space-y-3">
+      <% %w[backup phone computer].each_with_index do |key, index| %>
+        <li class="flex items-start gap-3">
+          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-[1.5px] border-gray-800 bg-blue-100 text-sm font-bold"><%= index + 1 %></span>
+          <span class="pt-0.5"><%= t(".step_#{key}_html") %></span>
+        </li>
+      <% end %>
+    </ol>
+  </section>
+  <%= form_with url: household_fill_up_imports_path(Current.household), multipart: true, class: "space-y-3", data: { turbo: false } do |f| %>
+    <%= f.label :file, t(".file"), class: "block font-semibold" %>
+    <%= f.file_field :file, required: true, class: "block w-full rounded-xl border-[1.5px] border-gray-400 bg-white p-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-blue-100 file:px-3 file:py-2 file:font-bold" %>
+    <%= f.button t(".choose"), class: "btn-press flex min-h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-blue-200 px-4 py-2.5 text-lg font-bold text-gray-900" %>
+  <% end %>
+  <p class="text-sm text-gray-600"><%= t(".nothing_yet") %></p>
+  <%= link_to "‹ #{t('.back')}", household_vehicles_path(Current.household), class: "inline-flex min-h-11 items-center font-bold text-blue-800" %>
+</div>

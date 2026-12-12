@@ -3,6 +3,7 @@ en:
     formats:
       vehicle_month: "%B %Y"
       vehicle_day: "%b %d"
+      vehicle_day_year: "%b %-d, %Y"
       vehicle_chart_month: "%b"
   layouts:
     header:
@@ -67,6 +68,8 @@ en:
       add: "Add your first vehicle"
       footnote: "Fuel stays here, apart from Bills."
       viewer: "Ask an owner of this household to add a vehicle."
+      have_old: "Have old records in Scooter Helper?"
+      import: "Import them"
     picker:
       label: "Vehicle"
       all: "All"
@@ -86,6 +89,7 @@ en:
       scan: "Or scan the e-invoice"
       so_far: "%{period} so far"
       edit_vehicle: "Edit %{name}"
+      import: "Import old fill-ups"
     sentences:
       your_car: "Your car"
       your_scooter: "Your scooter"
@@ -118,6 +122,22 @@ en:
       paid_per_litre_html: "paid <b>%{price}/L</b>"
       same: "same"
       by: "by %{name}"
+      none_lately: "No fill-ups in the last 12 months."
+      since:
+        one: "That's since %{date} · 1 earlier"
+        other: "That's since %{date} · %{count} earlier"
+      show_year: "Show %{year}"
+      imported:
+        one: "Imported 1 fill-up"
+        other: "Imported %{count} fill-ups"
+      undo_import: "Undo this import"
+      undo_confirm:
+        one: "Take back the 1 imported fill-up?"
+        other: "Take back all %{count} imported fill-ups?"
+      see_top_ups:
+        one: "See the 1 top-up"
+        other: "See the %{count} top-ups"
+      all_fill_ups: "All fill-ups"
       why:
         pump_up: "Pump price went up %{amount}"
         pump_down: "Pump price went down %{amount}"
@@ -183,6 +203,8 @@ en:
       type_hint: "From the pump or a paper receipt"
       remembered: "Next time this opens on the way you picked last."
       scanned_banner: "Filled in from your e-invoice"
+      imported: "Imported from Scooter Helper on %{date}."
+      imported_top_up: " The old app doesn't say if it was filled to full; it's marked a top-up because +%{km} km on %{litres} L would be %{ratio} km/L."
       scanned: "scanned"
       undo_scan: "Type it in instead"
       last_odometer: "Last %{km} km"
@@ -229,3 +251,122 @@ en:
       saved: "Fill-up saved."
     destroy:
       deleted: "Fill-up deleted."
+  fill_up_imports:
+    expired: "That import was left over an hour, so it was cleared. Choose the file again."
+    new:
+      title: "Import old fill-ups"
+      intro: "Have years of fill-ups in the Scooter Helper (機車小幫手) app? Bring them in, so km/L and spend go back that far."
+      where: "Where the file is"
+      step_backup_html: "In Scooter Helper, make a <b>backup</b>. It saves a file named like <b>scooter-helper-20261212-171837</b>."
+      step_phone_html: "On the same phone, it's in <b>Downloads</b>: choose it below."
+      step_computer_html: "On a computer, send the file to yourself first (by email or Drive), then choose it here."
+      file: "Backup file"
+      choose: "Choose backup file"
+      nothing_yet: "Nothing is saved yet: next you'll see which vehicles the fill-ups go to and anything that needs a look."
+      back: "Back to vehicles"
+    failed:
+      title: "This isn't a Scooter Helper backup"
+      no_file: "No file was chosen."
+      too_large: "The file is bigger than %{size}; a Scooter Helper backup is much smaller."
+      not_sqlite: "The file isn't a backup from the app. Make a backup in Scooter Helper, and choose the file it saves."
+      not_backup: "The file isn't laid out like a Scooter Helper backup (no vehicles or fill-ups in it)."
+      too_many: "The file has more than %{rows} fill-ups, more than one import can take."
+      no_fill_ups: "The backup has no fill-ups in it."
+      nothing_saved: "Nothing was saved."
+      again: "Choose another file"
+    show:
+      steps: "Steps"
+      step_vehicles: "Vehicles"
+      step_check: "Check"
+      step_import: "Import"
+      file_line: "%{name}: %{fill_ups} fill-ups for %{vehicles} vehicles."
+      services_later:
+        one: "Its 1 service record isn't imported yet: service records come with the Service page."
+        other: "Its %{count} service records aren't imported yet: service records come with the Service page."
+    vehicles:
+      same_plate: "Same plate"
+      not_yours: "Not one of yours"
+      span:
+        one: "1 fill-up · %{from} · %{first} km"
+        other: "%{count} fill-ups · %{from} – %{to} · %{first} → %{last} km"
+      goes_to: "Its fill-ups go to:"
+      sold: "sold"
+      new: "+ New %{kind}"
+      add_sold: "Add as sold"
+      skip: "Skip"
+      sold_why: "No vehicle of yours has its plate, and it hasn't been filled up in over a year, so it's added as sold: its fill-ups count in their months, and it stays out of your lists."
+      next: "Next: check ›"
+    check:
+      count_in_file: "In the file"
+      count_already: "Already here"
+      count_look: "Need a look"
+      count_fine: "Fine"
+      nothing_new: "Nothing new"
+      nothing_new_body:
+        one: "The 1 fill-up in this file is already here."
+        other: "All %{count} fill-ups in this file are already here."
+      repeats:
+        one: "1 already here: skipped"
+        other: "%{count} already here: skipped"
+      repeats_body: "Same vehicle, same day, same odometer as one logged here."
+      show: "Show"
+      near:
+        one: "1 looks like one you logged"
+        other: "%{count} look like ones you logged"
+      near_body: "Same day, and the odometer or litres nearly the same."
+      near_here: "Here:"
+      near_file: "File:"
+      near_keep: "Keep mine"
+      near_file_choice: "Use the file's"
+      near_both: "Keep both"
+      backwards:
+        one: "1 odometer goes backwards"
+        other: "%{count} odometers go backwards"
+      backwards_body: "Lower than a reading from an earlier day: perhaps a typing slip in the old app."
+      backwards_import: "Import anyway"
+      backwards_skip: "Skip"
+      top_ups:
+        one: "1 looks like a top-up"
+        other: "%{count} look like top-ups"
+      top_ups_body: "The old app doesn't say if you filled to full. These went more than %{ratio}× your usual km per litre since the fill-up before, so they're marked top-ups: their litres count in the next full tank. Untick any that was a full tank."
+      top_up_label: "Top-up"
+      top_up_why: "+%{km} km on %{litres} L would be %{ratio} km/L"
+      show_more:
+        one: "Show 1 more"
+        other: "Show %{count} more"
+      amounts:
+        one: "1 amount isn't price × litres"
+        other: "%{count} amounts aren't price × litres"
+      amounts_body: "What you paid is kept exactly; the difference shows as a discount on the total."
+      amount_line: "Price × litres − discount: %{expected} · paid %{paid}, kept"
+      future:
+        one: "1 fill-up dated after today is skipped."
+        other: "%{count} fill-ups dated after today are skipped."
+      question: "One question"
+      discount_kind:
+        one: "1 fill-up had a discount. What was it?"
+        other: "%{count} fill-ups had a discount. What was it?"
+      discount_placeholder: "e.g. Card discount"
+      discount_blank: "Left blank, they show just the amount saved."
+      changes: "Changes to your vehicles"
+      start_change: "%{name}: starting odometer %{from} → %{to} km (its first imported reading)"
+      adds: "Adds %{name}"
+      adds_sold: "Adds %{name} as sold"
+      fine:
+        one: "1 fine as it is"
+        other: "%{count} fine as they are"
+      fine_body: "Full tanks, and price × litres − discount is what was paid."
+      ready:
+        one: "Ready to import 1 fill-up"
+        other: "Ready to import %{count} fill-ups"
+      ready_body: "Filled by you. Undo takes the whole import back, until you edit one of them."
+      import:
+        one: "Import 1 fill-up"
+        other: "Import %{count} fill-ups"
+      back: "Back to vehicles step"
+    undo:
+      done:
+        one: "Import undone: 1 fill-up taken back."
+        other: "Import undone: %{count} fill-ups taken back."
+      not_latest: "Only the latest import can be undone."
+      blocked: "One of its fill-ups was changed since, so it can't be undone as a whole. Delete fill-ups one by one instead."

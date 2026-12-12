@@ -77,6 +77,9 @@ gem "letter_opener", "~> 1.10", group: :development
 
 gem "csv", "~> 3.3"
 
+# Reads the SQLite backup of the Scooter Helper app, to import old fill-ups (read-only)
+gem "sqlite3", "~> 2.7"
+
 gem "omniauth-google-oauth2", "~> 1.2"
 gem "omniauth-rails_csrf_protection", "~> 2.0"
 

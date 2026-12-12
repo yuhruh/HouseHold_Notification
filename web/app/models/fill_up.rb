@@ -12,6 +12,7 @@ class FillUp < ApplicationRecord
   belongs_to :payment_method, optional: true
   belongs_to :filled_by, class_name: "User", optional: true
   belongs_to :created_by, class_name: "User", optional: true
+  belongs_to :fill_up_import, optional: true # brought in from another app's backup
 
   normalizes :discount_kind, with: ->(text) { text.to_s.squish.presence }
   normalizes :station, with: ->(text) { text.to_s.squish.presence }

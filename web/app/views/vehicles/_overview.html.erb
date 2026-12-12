@@ -40,6 +40,9 @@
           <%= link_to t("vehicles.overview.edit_vehicle", name: vehicle.display_name), edit_household_vehicle_path(household, vehicle), class: "inline-flex min-h-11 items-center font-semibold text-blue-800 underline" %>
         <% end %>
       </p>
+      <%= link_to new_household_fill_up_import_path(household), class: "btn-press inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm font-bold text-gray-900", data: { import_old_fill_ups: true } do %>
+        <%= image_tag "icons/import.png", alt: "", class: "h-5 w-5 object-contain" %><%= t("vehicles.overview.import") %>
+      <% end %>
     <% end %>
     <p class="px-1 text-xs text-gray-600"><%= t("vehicles.index.service_soon") %></p>
   </div>

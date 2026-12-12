@@ -8,4 +8,5 @@ class FillUpPolicy < ApplicationPolicy
   alias_method :destroy?, :write?
   alias_method :scan?, :write?
   alias_method :scanned?, :write?
+  alias_method :import?, :write?
 end

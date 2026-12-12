@@ -20,6 +20,13 @@
   <% if fill_up.errors.any? %>
     <ul class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"><% fill_up.errors.full_messages.each do |m| %><li><%= m %></li><% end %></ul>
   <% end %>
+  <% if fill_up.persisted? && fill_up.fill_up_import %>
+    <% before = fill_up.vehicle.fill_ups.where(odometer: ...fill_up.odometer).maximum(:odometer) unless fill_up.full_tank %>
+    <p class="rounded-xl border-[1.5px] border-amber-700 bg-amber-50 px-3 py-2 text-sm text-amber-950" data-imported-note>
+      <%= t("fill_ups.form.imported", date: l(fill_up.fill_up_import.imported_at.to_date, format: :vehicle_day_year)) %>
+      <% if before && fill_up.litres.positive? %><%= t("fill_ups.form.imported_top_up", km: km(fill_up.odometer - before), litres: number_with_precision(fill_up.litres, precision: 1), ratio: km_per_litre((fill_up.odometer - before) / fill_up.litres)) %><% end %>
+    </p>
+  <% end %>
   <% if scanned.any? %>
     <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-green-700 bg-green-50 px-3 py-2 text-sm text-green-900">
       <span class="flex items-center gap-2"><%= image_tag "icons/import.png", alt: "", class: "h-5 w-5 object-contain" %><b><%= t("fill_ups.form.scanned_banner") %></b><% if fill_up.invoice_no %> · <%= fill_up.invoice_no %><% end %></span>

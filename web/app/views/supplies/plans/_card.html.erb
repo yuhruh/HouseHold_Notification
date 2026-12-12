@@ -1,0 +1,56 @@
+<%# Plan a purchase, open: How many (− n +, starting at the last pack's size) and the date on the
+    pack; with no usage rate yet, also "how long does one last?". The form reloads only the
+    "supply_plan_result" frame (supplies/plans/_result) as you type (plan-purchase), so the fields
+    keep their focus. Close loads the item page into the "supply_plan" frame: the row again %>
+<% field = "block w-full rounded-md border border-gray-400 bg-white px-3 py-2 shadow-sm focus:outline-blue-600" %>
+<section class="card-raised space-y-3 rounded-2xl bg-white p-4" aria-labelledby="supply-plan-title" data-controller="plan-purchase" data-plan-card>
+  <div class="flex items-center gap-2.5">
+    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-900"><%= render "supplies/plans/icon" %></span>
+    <h2 id="supply-plan-title" class="min-w-0 flex-1 text-lg font-bold"><%= t("supplies.plan.title") %></h2>
+    <%= link_to t("supplies.plan.close"), household_supply_path(Current.household, supply), data: { turbo_frame: "supply_plan" },
+          class: "btn-press shrink-0 rounded-xl bg-gray-100 px-3 py-1.5 text-sm font-bold text-gray-900" %>
+  </div>
+  <%= form_with url: household_supply_plan_path(Current.household, supply), method: :get, class: "space-y-3",
+        data: { turbo_frame: "supply_plan_result", plan_purchase_target: "form" } do %>
+    <div class="grid grid-cols-[auto_minmax(0,1fr)] items-end gap-3">
+      <div>
+        <label for="plan_quantity" class="block text-sm font-medium"><%= t("supplies.plan.how_many") %></label>
+        <div class="mt-1 inline-flex h-11 items-stretch overflow-hidden rounded-xl border-2 border-gray-800 bg-white">
+          <button type="button" data-action="plan-purchase#step" data-plan-purchase-by-param="-1" aria-label="<%= t("supplies.plan.fewer") %>"
+                  class="w-11 cursor-pointer bg-gray-100 text-xl font-extrabold text-gray-900">−</button>
+          <input type="number" id="plan_quantity" name="quantity" value="<%= plan.quantity %>" min="1" max="<%= Supplies::PlanPurchase::MAX %>" step="1" inputmode="numeric"
+                 data-plan-purchase-target="quantity" data-action="input->plan-purchase#changed"
+                 class="w-16 border-0 bg-white text-center text-lg font-extrabold text-gray-900 [appearance:textfield] focus:outline-blue-600 [&::-webkit-inner-spin-button]:appearance-none">
+          <button type="button" data-action="plan-purchase#step" data-plan-purchase-by-param="1" aria-label="<%= t("supplies.plan.more") %>"
+                  class="w-11 cursor-pointer bg-gray-100 text-xl font-extrabold text-gray-900">+</button>
+        </div>
+      </div>
+      <div>
+        <label for="plan_expires_on" class="block text-sm font-medium"><%= t("supplies.plan.expires") %></label>
+        <input type="date" id="plan_expires_on" name="expires_on" value="<%= plan.expires_on&.iso8601 %>" class="mt-1 <%= field %>"
+               data-action="input->plan-purchase#changed change->plan-purchase#changed">
+      </div>
+    </div>
+    <% if last %>
+      <p class="-mt-1 text-xs text-gray-600"><%= t("supplies.plan.last_pack", amount: supply_count(supply, last.quantity),
+                                                   details: [ last.store.presence, l(last.purchased_on, format: :supply_day) ].compact.join(t("supplies.plan.separator"))) %></p>
+    <% end %>
+    <% unless forecast.enough_data? %>
+      <%# No usage rate yet: a guess for this check only (the item's own guess is set on Edit) %>
+      <div class="space-y-1.5 rounded-xl border-[1.5px] border-dashed border-gray-500 bg-gray-50 p-3">
+        <label for="plan_days" class="block text-sm font-bold"><%= t("supplies.plan.ask_title", unit: t("supplies.units.#{supply.unit}_one")) %></label>
+        <span class="flex items-center gap-2 text-sm font-semibold">
+          <%= t("supplies.plan.ask_about") %>
+          <input type="number" id="plan_days" name="days" value="<%= plan.days_per_unit %>" min="1" max="<%= Supplies::PlanPurchase::MAX %>" step="1" inputmode="numeric"
+                 data-action="input->plan-purchase#changed" class="w-20 rounded-md border border-gray-400 bg-white px-2 py-1.5 text-base">
+          <%= t("supplies.plan.ask_days") %>
+        </span>
+        <p class="text-xs text-gray-600"><%= t("supplies.plan.ask_hint") %></p>
+      </div>
+    <% end %>
+    <noscript><button type="submit" class="btn-press cursor-pointer rounded-xl bg-blue-200 px-3.5 py-2 text-sm font-bold text-gray-900"><%= t("supplies.plan.check") %></button></noscript>
+    <%= turbo_frame_tag "supply_plan_result" do %>
+      <%= render "supplies/plans/result", supply:, forecast:, plan: %>
+    <% end %>
+  <% end %>
+</section>

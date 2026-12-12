@@ -33,6 +33,7 @@ class Supplies::PurchasesController < ApplicationController
     # Some still left with an expiry date: named under Expires, so this one's date gets entered too
     @use_first = @supply.forecast.brands.batches.first
     @use_first = nil unless @use_first&.expires_on
+    from_plan
   end
 
   def create
@@ -51,6 +52,18 @@ class Supplies::PurchasesController < ApplicationController
   end
 
   private
+
+  # Bought them? Restock 12 › from Plan a purchase (supplies/plans): how many and the expiry date
+  # filled in from the plan, and its answer under Expires ("From your plan: …")
+  def from_plan
+    return unless params[:plan] == "1"
+    inputs = Supplies::PlanPurchase.inputs(params)
+    return unless Supplies::PlanPurchase.whole(params[:quantity]) && inputs[:expires_on]
+    @purchase.quantity = inputs[:quantity]
+    @purchase.expires_on = inputs[:expires_on]
+    plan = Supplies::PlanPurchase.new(@supply, forecast: @supply.forecast, **inputs.except(:anyway))
+    @plan = plan if plan.state.in?(%i[fits left none])
+  end
 
   def set_supply
     @supply = Current.household.supplies.active.includes(:purchases, :counts, :prices, :barcodes).find(params[:supply_id])

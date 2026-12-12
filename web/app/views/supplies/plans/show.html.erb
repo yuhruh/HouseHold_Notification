@@ -1,0 +1,15 @@
+<% content_for :title, t("supplies.plan.title") %>
+<%# In the item page's "supply_plan" frame, the card alone. Opened on its own (no JavaScript, or a
+    link opened in a new tab), it is a page with the item's name over the card %>
+<% if turbo_frame_request? %>
+  <%= turbo_frame_tag "supply_plan" do %>
+    <%= render "supplies/plans/card", supply: @supply, forecast: @forecast, plan: @plan, last: @last %>
+  <% end %>
+<% else %>
+  <div class="mx-auto w-full max-w-3xl space-y-5 py-4">
+    <h1 class="text-2xl font-bold sm:text-3xl"><%= link_to @supply.name, household_supply_path(Current.household, @supply), class: "hover:underline" %></h1>
+    <%= turbo_frame_tag "supply_plan" do %>
+      <%= render "supplies/plans/card", supply: @supply, forecast: @forecast, plan: @plan, last: @last %>
+    <% end %>
+  </div>
+<% end %>

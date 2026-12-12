@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.44.0"
+  date: 2026-12-13
+  en:
+    - "Supplies: Plan a purchase, under Stock Forecast on an item's page. Type how many you'd buy and the date on the pack, and see whether you'd use them all before they expire. What you have is used first, at the rate you use it."
+    - "If some would be left, it says how many, with Buy 12 anyway or Buy 10 instead (the most you'd use up in time). Then Bought them? Restock opens with the number and the date filled in. Nothing is saved until Restock."
+  zh-TW:
+    - "日用品：物品頁的「庫存預測」下面多了「購買試算」。輸入想買的數量和包裝上的到期日，就知道到期前用不用得完。會先用掉現有的，再照你平常用的速度算。"
+    - "如果會剩，會說約剩幾個，並可選「還是買 12 瓶」或「改買 10 瓶」（到期前用得完的最多數量）。接著按「買好了？補貨」，會開啟補貨並填好數量和到期日。按補貨存檔之前，什麼都不會存。"
 - version: "1.43.0"
   date: 2026-12-12
   en:

@@ -1,0 +1,113 @@
+<%# Plan a purchase's answer (Supplies::PlanPurchase), reloaded alone as the fields change:
+    - the bar from today: grey what you have, blue the new ones used before the date, striped amber
+      the ones still there after it, a red line on the date (aria-hidden: the words say the same)
+    - the answer: blue all used, amber some left (Buy 12 anyway / Buy 10 instead), red none in time or
+      a date that has passed, dashed grey while a date or a rate is missing. No green: green is done
+    - "How we worked it out", and once decided, Bought them? Restock 12 › (filled in from the plan) %>
+<% state = plan.state %>
+<% kept = plan.kept? %>
+<% day = ->(date) { l(date, format: :supply_day) } %>
+<% amount = ->(count) { supply_count(supply, count) } %>
+<% days = ->(count) { t("supplies.plan.days", count:) } %>
+<% title = "text-base font-extrabold [overflow-wrap:anywhere]" %>
+<% choice = "btn-press min-h-11 flex-1 cursor-pointer rounded-xl px-3 py-2 text-sm font-bold" %>
+<div class="space-y-3" data-plan-state="<%= kept ? "kept" : state %>">
+  <% if (bar = plan.segments) && state != :past %>
+    <div class="relative pt-5 pb-6" aria-hidden="true" data-plan-bar>
+      <div class="flex h-7 overflow-hidden rounded-lg border-[1.5px] border-gray-700 bg-white text-xs font-extrabold whitespace-nowrap">
+        <% if bar.have.positive? %><span class="flex items-center justify-center overflow-hidden bg-gray-300 text-gray-800" style="width: <%= bar.have %>%"><%= plan.on_hand_rounded if plan.on_hand_rounded.positive? %></span><% end %>
+        <% if bar.used.positive? %><span class="flex items-center justify-center overflow-hidden bg-blue-300 text-blue-950" style="width: <%= bar.used %>%"><%= plan.used %></span><% end %>
+        <% if bar.over.positive? %><span class="plan-over flex items-center justify-center overflow-hidden text-amber-950" style="width: <%= bar.over %>%">~<%= plan.left %></span><% end %>
+        <% if bar.pending.positive? %><span class="plan-pending flex items-center justify-center overflow-hidden text-gray-600" style="width: <%= bar.pending %>%"><%= t("supplies.plan.bar_new", count: plan.quantity) %></span><% end %>
+      </div>
+      <% if bar.line %>
+        <span class="absolute top-1 bottom-3 border-l-[2.5px] border-red-700" style="left: <%= bar.line %>%">
+          <span class="absolute -top-1 whitespace-nowrap bg-white px-0.5 text-[11px] font-extrabold text-red-700 <%= bar.line > 55 ? "right-1" : "left-1" %>"><%= t("supplies.plan.bar_expires", date: day.(plan.expires_on)) %></span>
+        </span>
+      <% end %>
+      <span class="absolute bottom-0 left-0 text-[11px] font-bold text-gray-600"><%= t("supplies.plan.today") %></span>
+      <% if bar.have >= 18 && (bar.line.nil? || (bar.line - bar.have).abs >= 18) %>
+        <span class="absolute bottom-0 -translate-x-1/2 text-[11px] font-bold text-gray-600" style="left: <%= bar.have %>%"><%= day.(plan.start_on) %></span>
+      <% end %>
+    </div>
+    <p class="-mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-700" aria-hidden="true">
+      <span><span class="mr-1 inline-block h-3 w-3 rounded-sm border border-gray-700 bg-gray-300 align-[-2px]"></span><%= t("supplies.plan.legend_have") %></span>
+      <span><span class="mr-1 inline-block h-3 w-3 rounded-sm border border-gray-700 bg-blue-300 align-[-2px]"></span><%= t("supplies.plan.legend_new") %></span>
+      <% if bar.over.positive? %><span><span class="plan-over mr-1 inline-block h-3 w-3 rounded-sm border border-gray-700 align-[-2px]"></span><%= t("supplies.plan.legend_over") %></span><% end %>
+    </p>
+  <% end %>
+
+  <% tone = if state == :fits then "border-blue-400 bg-blue-50 text-blue-950"
+            elsif state == :left || (state == :none && kept) then "border-amber-600 bg-amber-50 text-amber-950"
+            elsif state.in?(%i[none past]) then "border-red-600 bg-red-50 text-red-950"
+            else "border-dashed border-gray-500 bg-gray-50 text-gray-900" end %>
+  <div role="status" class="space-y-1 rounded-xl border-[1.5px] px-3 py-2.5 <%= tone %>" data-plan-answer>
+    <% case state %>
+    <% when :ask %>
+      <p class="<%= title %>"><%= t("supplies.plan.ask_waiting_title") %></p>
+      <p class="text-sm"><%= t("supplies.plan.ask_waiting_hint", unit: t("supplies.units.#{supply.unit}_one")) %></p>
+    <% when :waiting %>
+      <p class="<%= title %>"><%= t("supplies.plan.waiting_title") %></p>
+      <p class="text-sm"><%= t("supplies.plan.waiting_hint") %></p>
+    <% when :past %>
+      <p class="<%= title %>"><%= t("supplies.plan.past_title") %></p>
+      <p class="text-sm"><%= t("supplies.plan.past_hint") %></p>
+    <% when :fits %>
+      <p class="<%= title %>"><%= t("supplies.plan.fits_title", amount: amount.(plan.quantity)) %></p>
+      <p class="text-sm"><%= t("supplies.plan.fits_hint", date: day.(plan.last_on), days: days.(plan.spare_days)) %></p>
+    <% else %>
+      <% if kept %>
+        <p class="<%= title %>"><%= t("supplies.plan.kept_title", count: plan.quantity, amount: amount.(plan.quantity), left: amount.(plan.left), date: day.(plan.expires_on)) %></p>
+        <p class="text-sm"><%= t("supplies.plan.kept_hint") %></p>
+      <% elsif state == :left %>
+        <p class="<%= title %>"><%= t("supplies.plan.left_title", left: amount.(plan.left), left_count: plan.left, amount: amount.(plan.quantity)) %></p>
+        <p class="text-sm"><%= t("supplies.plan.left_hint", amount: amount.(plan.instead), date: day.(plan.expires_on)) %></p>
+      <% else %>
+        <p class="<%= title %>"><%= t("supplies.plan.none_title") %></p>
+        <p class="text-sm"><%= t("supplies.plan.none_hint", start: day.(plan.start_on), date: day.(plan.expires_on), again: day.(plan.check_again_on)) %></p>
+      <% end %>
+      <% unless kept %>
+        <div class="flex gap-2 pt-1.5">
+          <button type="submit" name="anyway" value="1" class="<%= choice %> bg-white text-gray-900" data-plan-anyway>
+            <%= t("supplies.plan.anyway", count: plan.quantity, amount: amount.(plan.quantity)) %>
+          </button>
+          <% if plan.instead %>
+            <button type="submit" name="set_quantity" value="<%= plan.instead %>" class="<%= choice %> bg-amber-100 text-amber-950" data-plan-instead
+                    data-action="plan-purchase#take" data-plan-purchase-quantity-param="<%= plan.instead %>">
+              <%= t("supplies.plan.instead", count: plan.instead, amount: amount.(plan.instead)) %>
+            </button>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+
+  <% if state.in?(%i[fits left none]) %>
+    <details class="group text-sm">
+      <summary class="cursor-pointer font-bold text-blue-800"><%= t("supplies.plan.how") %></summary>
+      <ol class="mt-1.5 list-decimal space-y-0.5 rounded-lg border border-gray-200 bg-gray-50 py-2 pr-3 pl-7 text-gray-700">
+        <li><%= plan.on_hand_rounded.positive? ? t("supplies.plan.step_have", amount: amount.(plan.on_hand_rounded), date: day.(plan.start_on)) : t("supplies.plan.step_nothing") %></li>
+        <% if plan.days_until_expiry.positive? %>
+          <li><%= t("supplies.plan.step_use", rate: supply_rate_text(supply, plan.rate), days: days.(plan.days_until_expiry), date: day.(plan.expires_on), used: amount.(plan.used)) %></li>
+        <% else %>
+          <li><%= t("supplies.plan.step_late", date: day.(plan.expires_on)) %></li>
+        <% end %>
+        <li><%= state == :fits ? t("supplies.plan.step_fits", amount: amount.(plan.quantity), days: days.(plan.spare_days))
+                               : t("supplies.plan.step_left", count: plan.quantity, used: plan.used, left: amount.(plan.left), date: day.(plan.expires_on)) %></li>
+        <% if plan.guessed? %><li class="list-none -ml-4 text-xs"><%= t("supplies.plan.step_guess") %></li><% end %>
+      </ol>
+    </details>
+  <% end %>
+
+  <% if plan.ready? %>
+    <div class="space-y-1">
+      <%= link_to t("supplies.plan.restock", count: plan.quantity, amount: amount.(plan.quantity)),
+            new_household_supply_purchase_path(Current.household, supply, plan: 1, quantity: plan.quantity, expires_on: plan.expires_on.iso8601, days: (plan.days_per_unit if plan.guessed?)),
+            data: { **modal_link_data, plan_restock: true },
+            class: "btn-press flex min-h-11 w-full items-center justify-center rounded-xl bg-green-100 px-3 py-2 text-sm font-bold text-green-900" %>
+      <p class="text-center text-xs text-gray-600"><%= t("supplies.plan.restock_hint", amount: amount.(plan.quantity), date: day.(plan.expires_on)) %></p>
+    </div>
+  <% else %>
+    <p class="text-xs text-gray-600"><%= t("supplies.plan.nothing_saved") %></p>
+  <% end %>
+</div>

@@ -1,0 +1,11 @@
+<%# Plan a purchase, closed: one row under Stock Forecast on the item page. It loads the card
+    (supplies/plans#show) into the "supply_plan" frame around it, in the same place %>
+<%= link_to household_supply_plan_path(Current.household, supply), data: { turbo_frame: "supply_plan", plan_row: true },
+      class: "card-raised flex min-h-15 items-center gap-3 rounded-2xl bg-white px-4 py-2.5 text-gray-900 hover:bg-gray-50" do %>
+  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-900"><%= render "supplies/plans/icon" %></span>
+  <span class="min-w-0 flex-1">
+    <span class="block font-bold"><%= t("supplies.plan.title") %></span>
+    <span class="block text-sm text-gray-600"><%= t("supplies.plan.row_hint") %></span>
+  </span>
+  <span class="text-2xl font-extrabold text-blue-900" aria-hidden="true">›</span>
+<% end %>

@@ -134,6 +134,7 @@ Rails.application.routes.draw do
       resource :stock_details, only: %i[new create], controller: "supplies/stock_details"
       resources :barcodes, only: :destroy, controller: "supplies/barcodes"
       resource :combine, only: %i[new create], controller: "supplies/combines"
+      resource :plan, only: :show, controller: "supplies/plans"
     end
     resources :payment_methods, except: %i[show destroy] do
       post :archive, on: :member

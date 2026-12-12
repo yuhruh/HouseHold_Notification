@@ -391,12 +391,15 @@ module SuppliesHelper
   end
 
   # "about 3 a week", or "about 1 every 5 days" for slower ones
-  def supply_rate(supply, forecast)
-    per_week = forecast.rate * 7
+  def supply_rate(supply, forecast) = supply_rate_text(supply, forecast.rate)
+
+  # "about 7 bottles a week", "about 1 bottle every 12 days": a rate in units per day
+  def supply_rate_text(supply, rate)
+    per_week = rate * 7
     if per_week >= 1
       t("supplies.show.rate_week", amount: supply_count(supply, per_week.round))
     else
-      t("supplies.show.rate_days", amount: supply_count(supply, 1), days: (1 / forecast.rate).round)
+      t("supplies.show.rate_days", amount: supply_count(supply, 1), days: (1 / rate).round)
     end
   end
 

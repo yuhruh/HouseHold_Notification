@@ -19,8 +19,11 @@ export default class extends Controller {
     this.query.removeEventListener("change", this.update)
   }
 
+  // On a phone the page opens in place of the whole page, even from inside a frame (Plan a purchase's
+  // Restock is in the item page's "supply_plan" frame), which would otherwise look for it in that frame
   route() {
     if (this.query.matches) this.element.dataset.turboFrame = "modal"
+    else if (this.element.closest("turbo-frame")) this.element.dataset.turboFrame = "_top"
     else delete this.element.dataset.turboFrame
   }
 }

@@ -1,11 +1,12 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Supplies' lists put themselves in order. "Used 1" and the toast's Undo (a count saved or taken back)
-// redraw the card or row where it is; right after, this fetches the same view again and morphs the
+// Supplies' lists put themselves in order. "Used 1" and Undo (a count saved or taken back)
+// redraw the card or row where it is; once its ✓ line is gone, this fetches the same view again and morphs the
 // list to match it, so the item moves to where a refresh would put it, and the tab counts, To Buy's
 // group headings, "Next up" and "About a month" follow. The page doesn't scroll, and the toast (with
-// its Undo) or the "used up" pop-up stays as it is, and so does a "Which one did you use?" menu that came
-// back open after a pick (data-kept: the fresh page has it closed).
+// its Undo) or the "used up" pop-up stays as it is, and so does any menu that is open (a "Which one did
+// you use?" menu that came back open after a pick, or one opened while a ✓ line showed: the fresh page has
+// it closed) and an item asking "Used 1 bottle of Shampoo?" (data-asking).
 // Only the latest answer is drawn, so taps in a row can't leave an older order on screen. Items slide
 // to their new place, the one that travels furthest on top; with Reduce Motion on they just move.
 export default class extends Controller {
@@ -13,8 +14,24 @@ export default class extends Controller {
 
   disconnect() { this.latest = null }
 
+  // After Used (and the Undo on its ✓ line) the item stays put while its ✓ line shows: the list moves
+  // it once the line goes (lineGone). A pick in "Which one did you use?" (`from`) has no line
   changed(event) {
-    if (event.detail.success && event.target.matches("form[action*='/counts']")) this.reorder()
+    const form = event.target
+    if (!event.detail.success || !form.matches("form[action*='/counts']")) return
+    if (this.bringsLine(form)) return
+    this.reorder()
+  }
+
+  bringsLine(form) {
+    const has = (name) => form.querySelector(`input[name='${name}']`)
+    return has("line") || (has("used_one") && !has("from"))
+  }
+
+  // A ✓ line went: put the list in order once no other one is showing
+  lineGone(event) {
+    const others = [ ...this.element.querySelectorAll("[data-controller~='used-line']") ].filter((line) => line !== event.target)
+    if (others.length === 0) this.reorder()
   }
 
   async reorder() {
@@ -30,7 +47,7 @@ export default class extends Controller {
     if (request !== this.latest || !fresh) return
 
     const before = this.tops()
-    window.Turbo.morphChildren(this.element, fresh, { callbacks: { beforeNodeMorphed: (element) => element.id !== "supply_toast" && !element.matches?.("details[open][data-kept]") } })
+    window.Turbo.morphChildren(this.element, fresh, { callbacks: { beforeNodeMorphed: (element) => element.id !== "supply_toast" && !element.matches?.("details[open]") && !(element.matches?.("li") && element.querySelector("[data-asking]")) } })
     this.slide(before)
   }
 

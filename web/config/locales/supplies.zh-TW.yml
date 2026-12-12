@@ -248,12 +248,17 @@ zh-TW:
       used_one_batch_label: "用掉一個：%{batch}"
       no_purchase: "沒有購買紀錄"
       add_details: "補上資料 ›"
+    used_ask:
+      question: "%{item} 用掉 %{amount}？"
+      "yes": "確定，記下"
+      cancel: "取消"
     used_more:
       open: "%{item} 用掉不只 1 個"
       question: "用掉了幾%{unit}？"
       other: "其他"
       other_label: "用掉幾%{unit}"
       save: "儲存"
+      save_amount: "記下：用掉 %{amount}"
       left: "剩 %{left}"
       whole: "請輸入 1 以上的整數。"
       too_many: "只剩 %{left}。"

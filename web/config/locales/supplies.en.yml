@@ -248,12 +248,17 @@ en:
       used_one_batch_label: "Used one: %{batch}"
       no_purchase: "No purchase logged"
       add_details: "Add details ›"
+    used_ask:
+      question: "Used %{amount} of %{item}?"
+      "yes": "Yes, save"
+      cancel: "Cancel"
     used_more:
       open: "Used more than 1: %{item}"
       question: "How many %{unit} did you use?"
       other: "Other"
       other_label: "How many %{unit}"
       save: "Save"
+      save_amount: "Save: used %{amount}"
       left: "%{left} left"
       whole: "Type a whole number, 1 or more."
       too_many: "Only %{left} left."

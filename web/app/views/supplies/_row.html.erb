@@ -33,8 +33,8 @@
   </div>
   <p class="mt-1 text-[13px]/[18px] text-gray-600 lg:mt-0 lg:text-xs"><%= last ? supply_parts([ last.store.presence, supply_price_line(last) ]) : t("supplies.index.no_purchase") %></p>
   <div class="mt-2 flex flex-wrap items-center justify-between gap-2 lg:mt-0 lg:justify-end">
-    <%= link_to household_supply_path(Current.household, supply), "aria-label": t("supplies.index.details_label", item: supply.name),
+    <%= link_to household_supply_path(Current.household, supply), "aria-label": t("supplies.index.details_label", item: supply.name), data: { hide_while_asking: true },
           class: "btn-press inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-blue-200 px-3 py-1.5 text-[13px]/[18px] font-bold text-gray-900 lg:min-h-0 lg:py-1.5 lg:text-sm" do %><%= image_tag("icons/details.png", alt: "", class: "h-5 w-5 object-contain") %><span><%= t("records.index.open") %></span><% end %>
-    <%= render "supplies/actions", supply:, forecast:, menu: :row, menu_state: local_assigns[:menu_state] %>
+    <%= render "supplies/actions", supply:, forecast:, menu: :row, menu_state: local_assigns[:menu_state], line: local_assigns[:line] %>
   </div>
 </li>

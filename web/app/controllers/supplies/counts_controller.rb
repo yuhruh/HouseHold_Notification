@@ -1,6 +1,6 @@
-# −1 Used one (`amount`: Used 3 from "Used 1 ▾", 1 when not given) and "I have N left". From the list
-# or the item page the row and Forecast card update in place (Turbo Stream) with a toast that can
-# Undo; Undo deletes that count. With several brands in
+# −1 Used one (`amount`: Used 3 from "Used 1 ▾", or `other`, the number typed there; 1 when not given)
+# and "I have N left". From the list or the item page the row and Forecast card update in place (Turbo
+# Stream), with a ✓ line under the buttons after Used, else a toast, that can Undo; Undo deletes that count. With several brands in
 # stock, −1 comes with the brand picked (`product`) and the count with a number for each brand
 # (`supply_count[brands]`); the item's count is still one number (Supplies::Brands). On the item
 # page a brand restocked before it ran out has a −1 per batch (`batch`: the purchase's id).
@@ -107,7 +107,7 @@ class Supplies::CountsController < ApplicationController
   # whole number from 1 up to the last count ("2.5", "-1", "0" and more than that are refused);
   # Used 1 at 0 stays 0, as before
   def used_one
-    amount = params.key?(:amount) ? whole(params[:amount]) : 1
+    amount = params.key?(:amount) || params.key?(:other) ? whole(params[:other].presence || params[:amount]) : 1
     return refused(t("supplies.used_more.whole")) unless amount.is_a?(Integer) && amount.positive?
     return refused(t("supplies.used_more.too_many", left: helpers.supply_count(@supply, @supply.level))) if amount > 1 && amount > @supply.level
     return used_one_of_batch(amount) if params.key?(:batch)

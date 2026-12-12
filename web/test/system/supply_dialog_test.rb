@@ -49,6 +49,7 @@ class SupplyDialogTest < ActionDispatch::SystemTestCase
     sign_in
     visit household_supply_path(home, supply)
     find("button[aria-label='Used 1 roll: Toilet paper']").click
+    click_on "Yes, save"
     within("dialog[open]", wait: 5) do
       assert_text "Toilet paper"
       click_on "Later"
@@ -59,6 +60,7 @@ class SupplyDialogTest < ActionDispatch::SystemTestCase
     Supplies::RecordCount.call(supply, 1, user: users(:alex))
     visit household_supply_path(home, supply)
     find("button[aria-label='Used 1 roll: Toilet paper']").click
+    click_on "Yes, save"
     within("dialog[open]", wait: 5) { find("a[href='#{new_household_supply_purchase_path(home, supply)}']").click }
     assert_selector "dialog[open] input[name='supply_purchase[quantity]']", wait: 5
   end

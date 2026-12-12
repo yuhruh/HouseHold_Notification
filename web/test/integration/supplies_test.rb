@@ -848,7 +848,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     end
     assert_select "#row_supply_#{paper.id} details p", text: "用掉哪一個？", count: 0, msg: "one brand: −1 stays a single tap"
     assert_select "#row_supply_#{paper.id} details summary[aria-label=?]", "#{paper.name} 用掉不只 1 個", 1, "with a ▾ beside it for more"
-    assert_select "#row_supply_#{paper.id} form[action=?]", household_supply_counts_path(@home, paper), 6, "Used 1, then 2 · 3 · 4 · 6 and Other in the ▾ menu"
+    assert_select "#row_supply_#{paper.id} form[action=?]", household_supply_counts_path(@home, paper), 2, "Used 1, then the ▾ menu: pick a number, then Save"
     assert_select "#row_supply_#{paper.id} form[action=?] button", household_supply_counts_path(@home, paper), "用掉 1 捲"
     assert_select "#row_supply_#{paper.id} a[href=?]", new_household_supply_purchase_path(@home, paper), "補貨", "the same name as on the cards and the item's page: it opens the same form"
 
@@ -2044,34 +2044,51 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "Used 1 ▾: 2, 3, 4, 6 and Other save that many at once, and Undo puts them all back" do
+  test "Used 1 asks first; Used 1 ▾: 2, 3, 4, 6 and Other pick, Save records that many, and Undo puts them all back" do
     supply = create_item(level: 12)
     Supplies::RecordCount.call(supply, 12, user: users(:alex))
     counts = household_supply_counts_path(@home, supply)
 
     get household_supplies_path(@home, tab: "all")
     assert_select "#row_supply_#{supply.id}" do
-      assert_select "form button[aria-label='Toilet paper 用掉 1 捲']", "用掉 1 捲"
+      assert_select "form[data-action='submit->used-ask#ask'] button[aria-label='Toilet paper 用掉 1 捲']", "用掉 1 捲"
+      assert_select "[data-used-ask-target=panel][hidden]" do
+        assert_select "p", "Toilet paper 用掉 1 捲？"
+        assert_select "button[data-action='used-ask#cancel']", "取消"
+        assert_select "button[data-action='used-ask#yes']", "確定，記下"
+      end
+      assert_select "a[data-hide-while-asking]", 1, "Details steps aside while it asks"
       assert_select "details summary[aria-label='Toilet paper 用掉不只 1 個']"
       assert_select "details p", "用掉了幾捲？"
-      assert_select "details form button[aria-label='Toilet paper 用掉 3 捲']", "3"
-      assert_select "details form input[name=amount]", 5, "2 · 3 · 4 · 6, then Other"
-      assert_select "details form input[type=text][name=amount][inputmode=numeric][required]"
+      assert_select "details form[data-controller=used-more]" do
+        assert_select "input[type=radio][name=amount][aria-label='3 捲'][value='3']"
+        assert_select "input[type=radio][name=amount]", 4, "2 · 3 · 4 · 6 only pick"
+        assert_select "input[type=text][name=other][inputmode=numeric]"
+        assert_select "button[type=submit][data-template='記下：用掉 __AMOUNT__'][data-many='__N__ 捲']", "儲存"
+      end
       assert_select "details p", "剩 12 捲"
     end
 
-    post counts, params: { used_one: 1, amount: 3 }, as: :turbo_stream
+    post counts, params: { used_one: 1, amount: 3, other: "" }, as: :turbo_stream
     assert_response :success
-    assert_match "用掉 3 · 剩 9 捲", response.body
     count = supply.counts.order(:id).last
     assert_equal [ 9, true, 3 ], [ supply.reload.level, count.used_one, count.used_count ]
+    # The ✓ line with Undo under the buttons says it, not the toast at the bottom
+    assert_select "turbo-stream[target=row_supply_#{supply.id}] template [data-controller=used-line]", text: /用掉 3 · 剩 9 捲/ do
+      assert_select "form[action=?] input[name=line]", household_supply_count_path(@home, supply, count)
+    end
+    assert_select "turbo-stream[target=supply_toast] template *", 0
 
-    delete household_supply_count_path(@home, supply, count), as: :turbo_stream
-    assert_match "已復原 · 剩 12 捲", response.body
+    # Its Undo says so on the line, without Undo
+    delete household_supply_count_path(@home, supply, count), params: { line: 1 }, as: :turbo_stream
     assert_equal 12, supply.reload.level
+    assert_select "turbo-stream[target=row_supply_#{supply.id}] template [data-controller=used-line]", text: /已復原 · 剩 12 捲/ do
+      assert_select "form", 0
+    end
+    assert_select "turbo-stream[target=supply_toast] template *", 0
 
-    # Other: any number, digits typed on a Chinese keyboard too
-    post counts, params: { used_one: 1, amount: " １０ " }, as: :turbo_stream
+    # Other: any number, digits typed on a Chinese keyboard too; a number typed beats one picked
+    post counts, params: { used_one: 1, amount: "2", other: " １０ " }, as: :turbo_stream
     assert_response :success
     assert_equal [ 2, 10 ], [ supply.reload.level, supply.counts.order(:id).last.used_count ]
 
@@ -2099,8 +2116,14 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_equal 4, supply.reload.level
 
     get household_supply_path(@home, supply)
-    assert_select "button[disabled][aria-label='Toilet paper 用掉 6 捲']", 1, "more than the last count: off"
-    assert_select "button[disabled][aria-label='Toilet paper 用掉 4 捲']", 0
+    assert_select "input[type=radio][disabled][aria-label='6 捲']", 1, "more than the last count: off"
+    assert_select "input[type=radio][disabled][aria-label='4 捲']", 0
+
+    # Nothing picked or typed in the ▾ menu
+    assert_no_difference -> { supply.counts.count } do
+      post counts, params: { used_one: 1, other: "" }, as: :turbo_stream
+    end
+    assert_match "請輸入 1 以上的整數。", response.body
   end
 
   test "several brands: How many sits on top of Which one, and a brand with too few left is refused" do

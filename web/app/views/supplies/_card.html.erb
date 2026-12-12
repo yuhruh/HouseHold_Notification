@@ -34,7 +34,7 @@
     <% end %>
   </div>
   <div class="flex flex-wrap items-center gap-2">
-    <%= link_to household_supply_path(Current.household, supply), class: "btn-press inline-flex min-h-11 items-center gap-1 rounded-xl bg-blue-200 px-3 py-2 text-sm font-bold text-gray-900 lg:min-h-9 lg:py-1" do %><%= image_tag("icons/details.png", alt: "", class: "h-5 w-5 object-contain") %><span><%= t("records.index.open") %></span><svg class="hidden h-5 w-5 lg:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><% end %>
-    <%= render "supplies/actions", supply:, forecast:, menu: :card, menu_state: local_assigns[:menu_state] %>
+    <%= link_to household_supply_path(Current.household, supply), data: { hide_while_asking: true }, class: "btn-press inline-flex min-h-11 items-center gap-1 rounded-xl bg-blue-200 px-3 py-2 text-sm font-bold text-gray-900 lg:min-h-9 lg:py-1" do %><%= image_tag("icons/details.png", alt: "", class: "h-5 w-5 object-contain") %><span><%= t("records.index.open") %></span><svg class="hidden h-5 w-5 lg:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><% end %>
+    <%= render "supplies/actions", supply:, forecast:, menu: :card, menu_state: local_assigns[:menu_state], line: local_assigns[:line] %>
   </div>
 </li>

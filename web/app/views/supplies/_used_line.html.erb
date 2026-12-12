@@ -1,0 +1,14 @@
+<%# After Used (supplies/counts/update): a ✓ line under the item's buttons saying what was used and what's left,
+    with Undo, on the card, row or Forecast card you tapped, so the answer is where you looked. It goes after
+    8 seconds (used-line; a bar runs down), and only then does the list move the item to its new place
+    (supplies-order#lineGone). After its Undo (`line` param) it says "Undone · 3 bottles left", without Undo %>
+<div data-controller="used-line" role="status" class="relative flex basis-full items-center gap-2 overflow-hidden rounded-lg border-[1.5px] border-emerald-300 bg-emerald-50 py-1.5 pr-1.5 pl-2.5 text-sm font-bold text-emerald-900">
+  <svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>
+  <span class="min-h-8 min-w-0 flex-1 content-center [overflow-wrap:anywhere]"><%= line[:text] %></span>
+  <% if line[:count] %>
+    <%= button_to t("supplies.toast.undo"), household_supply_count_path(Current.household, supply, line[:count]), method: :delete,
+          params: { line: 1 }, form: { data: { turbo_stream: true } },
+          class: "btn-press cursor-pointer rounded-lg bg-white px-2.5 py-1 text-sm font-bold text-gray-900 [--press:2px]" %>
+  <% end %>
+  <span aria-hidden="true" class="used-line-timer absolute bottom-0 left-0 h-[3px] w-full origin-left bg-emerald-500"></span>
+</div>

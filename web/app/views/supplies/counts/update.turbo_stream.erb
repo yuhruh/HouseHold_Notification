@@ -3,15 +3,20 @@
 <% fixed = @toast == :fixed %>
 <%# @menu: a pick (or its Undo) in "Which one did you use?": that menu (row, card or page) comes back open %>
 <% state = ->(menu) { { picked: @picked } if @menu == menu } %>
-<%= turbo_stream.replace dom_id(@supply, :row) do %><%= render "supplies/row", supply: @supply, forecast: @forecast, menu_state: state.("row") %><% end %>
-<%= turbo_stream.replace dom_id(@supply, :card) do %><%= render "supplies/card", supply: @supply, forecast: @forecast, menu_state: state.("card") %><% end %>
-<%= turbo_stream.replace dom_id(@supply, :forecast) do %><%= render "supplies/forecast", supply: @supply, forecast: @forecast, menu_state: state.("page") %><% end %>
+<%# After Used (not a pick in that menu, which shows its own ✓ lines) and the Undo on its line: the ✓ line
+    under the item's buttons (supplies/used_line) says it, in place of the toast at the bottom %>
+<% line = if @toast == :used_one && !@menu then { text: toast_text, count: @count }
+          elsif @toast == :undone && params[:line].present? then { text: toast_text }
+          end %>
+<%= turbo_stream.replace dom_id(@supply, :row) do %><%= render "supplies/row", supply: @supply, forecast: @forecast, menu_state: state.("row"), line: %><% end %>
+<%= turbo_stream.replace dom_id(@supply, :card) do %><%= render "supplies/card", supply: @supply, forecast: @forecast, menu_state: state.("card"), line: %><% end %>
+<%= turbo_stream.replace dom_id(@supply, :forecast) do %><%= render "supplies/forecast", supply: @supply, forecast: @forecast, menu_state: state.("page"), line: %><% end %>
 <%= turbo_stream.replace dom_id(@supply, :history) do %><%= render "supplies/history", supply: @supply, history: @supply.history(@forecast), open: fixed %><% end %>
 <% if fixed %><%= turbo_stream.replace "modal" do %><%= turbo_frame_tag "modal" %><% end %><% end %>
 <%= turbo_stream.update "supply_toast" do %>
   <% if @toast.in?(%i[used_one counted]) && supply_used_up?(@forecast) %>
     <%= render "supplies/restock_prompt", count: @count %>
-  <% else %>
+  <% elsif !line %>
     <%= render "supplies/toast", text: toast_text, count: (@count if @toast.in?(%i[used_one counted])), restock: @forecast.needs_buying? && @toast == :used_one, error: @fix_error %>
   <% end %>
 <% end %>

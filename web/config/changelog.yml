@@ -3,6 +3,16 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.42.0"
+  date: 2026-12-12
+  en:
+    - "Supplies: Used 1 bottle now asks first (“Used 1 bottle of Shampoo? Cancel · Yes, save”), so a stray tap records nothing."
+    - "In the ▾ menu, 2 · 3 · 4 · 6 and Other only pick a number: Save records it and says how many (“Save: used 3 bottles”)."
+    - "Once saved, a green ✓ line with Undo shows right under the buttons you tapped, on the card, the row or the item's page, in place of the message at the bottom. The item moves to its new place in the list after the line goes."
+  zh-TW:
+    - "日用品：按「用掉 1 瓶」會先問一下（「洗髮精 用掉 1 瓶？取消 · 確定，記下」），不小心按到也不會記錄。"
+    - "▾ 選單裡的 2 · 3 · 4 · 6 和「其他」只是選數量，按「記下」才會記錄，按鈕上會寫用掉幾個（「記下：用掉 3 瓶」）。"
+    - "記下之後，綠色的 ✓ 訊息和「復原」會直接出現在你按的按鈕下方（卡片、列表或品項頁），不再出現在畫面底部。這行消失後，品項才會移到清單裡的新位置。"
 - version: "1.41.0"
   date: 2026-12-12
   en:

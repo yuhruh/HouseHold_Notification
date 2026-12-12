@@ -1,7 +1,7 @@
 require "test_helper"
 
-# "Used 1 roll ▾": the ▾ opens "How many rolls did you use?" (2, 3, 4, 6 save right away; Other takes any
-# number), and with several brands "Which one did you use?" gets 1 · 2 · 3 · Other on top (used-amount)
+# "Used 1 roll" asks first; "Used 1 roll ▾": the ▾ opens "How many rolls did you use?" (2, 3, 4, 6 and Other,
+# any number, pick; Save records it), and with several brands "Which one did you use?" gets 1 · 2 · 3 · Other on top (used-amount)
 class SupplyUsedMoreTest < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 390, 844 ]
 
@@ -24,41 +24,66 @@ class SupplyUsedMoreTest < ActionDispatch::SystemTestCase
     end
   end
 
-  test "phone: ▾ then 3 saves Used 3; Other refuses more than is left and saves any number up to it" do
+  test "phone: ▾ then 3 picks it and Save records Used 3; Other is off past what's left and saves any number up to it" do
     home = households(:home)
     paper = supply("Toilet paper", "roll", 12)
+    row = "#row_supply_#{paper.id}"
     sign_in
 
     visit household_supplies_path(home, tab: "all")
     shot "1-all"
     find("summary[aria-label='Used more than 1: Toilet paper']").click
-    assert_selector "#row_supply_#{paper.id} details[open] p", text: "How many rolls did you use?"
-    shot "2-open"
-    find("#row_supply_#{paper.id} button[aria-label='Used 3 rolls: Toilet paper']").click
-    assert_selector "#supply_toast", text: "Used 3 · 9 rolls left", wait: 5
+    assert_selector "#{row} details[open] p", text: "How many rolls did you use?"
+    within("#{row} details[open]") do
+      assert_selector "button[type=submit][disabled]", text: "Save"
+      shot "2-open"
+      find("label", exact_text: "3").click
+      assert_selector "button[type=submit]:not([disabled])", text: "Save: used 3 rolls"
+    end
+    assert_equal 12, paper.reload.level, "a number only picks"
+    within("#{row} details[open]") { click_on "Save: used 3 rolls" }
+    assert_selector "#{row} [role=status]", text: "Used 3 · 9 rolls left", wait: 5
     shot "3-saved"
     assert_equal 9, paper.reload.level
 
     find("summary[aria-label='Used more than 1: Toilet paper']").click
-    within("#row_supply_#{paper.id} details[open]") do
+    within("#{row} details[open]") do
       find("input[aria-label='How many rolls']").set("15")
-      click_on "Save"
+      assert_selector "button[type=submit][disabled]", text: "Save"
+      assert_selector "p.text-red-700", text: "9 rolls left"
+      shot "4-too-many"
+      find("input[aria-label='How many rolls']").set("５")
+      click_on "Save: used 5 rolls"
     end
-    assert_selector "#supply_toast", text: "Only 9 rolls left.", wait: 5
-    shot "4-too-many"
-    assert_equal 9, paper.reload.level
-
-    within("#row_supply_#{paper.id} details[open]") do
-      find("input[aria-label='How many rolls']").set("5")
-      click_on "Save"
-    end
-    assert_selector "#supply_toast", text: "Used 5 · 4 rolls left", wait: 5
+    assert_selector "#{row} [role=status]", text: "Used 5 · 4 rolls left", wait: 5
     assert_equal 4, paper.reload.level
 
     visit household_supply_path(home, paper)
     find("summary[aria-label='Used more than 1: Toilet paper']").click
-    assert_selector "#forecast_supply_#{paper.id} details[open] button[aria-label='Used 6 rolls: Toilet paper'][disabled]"
+    assert_selector "#forecast_supply_#{paper.id} details[open] input[type=radio][aria-label='6 rolls'][disabled]", visible: :all
     shot "5-item-page"
+  end
+
+  test "phone: Used 1 asks in place of the buttons; Yes saves, and the ✓ line with Undo shows on the card" do
+    home = households(:home)
+    paper = supply("Toilet paper", "roll", 3)
+    card = "#card_supply_#{paper.id}"
+    paper.favorites.create!(user: users(:alex))
+    sign_in
+
+    visit household_supplies_path(home, tab: "favorites")
+    find("button[aria-label='Used 1 roll: Toilet paper']").click
+    within(card) do
+      assert_text "Used 1 roll of Toilet paper?"
+      assert_no_text "Details"
+      assert_no_selector "a", text: "Restock"
+      shot "9-asks"
+      click_on "Yes, save"
+      assert_selector "[role=status]", text: "Used 1 · 2 rolls left", wait: 5
+      assert_selector "a", text: "Details"
+      shot "10-line"
+    end
+    assert_equal 2, paper.reload.level
   end
 
   test "several brands: pick how many, then the brand; one with too few left is off" do

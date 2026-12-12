@@ -18,10 +18,8 @@ module VehiclesHelper
             "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true")
   end
 
-  def fuel_icon(size: 20, css: "shrink-0")
-    tag.svg('<path d="M3 22h12"/><path d="M4 9h10"/><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.83a2 2 0 0 0-.59-1.42L18 5"/>'.html_safe,
-            class: css, width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true")
-  end
+  # The drawn pump and e-invoice (icons/log_fuel.png): logging a fill-up
+  def fuel_icon(css: "h-8 w-8 shrink-0 object-contain") = image_tag("icons/log_fuel.png", alt: "", class: css)
 
   def member_name(user) = user.display_name.presence || user.email_address.to_s.split("@").first
 

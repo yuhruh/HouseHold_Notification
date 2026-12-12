@@ -1,0 +1,50 @@
+<%# Overview: "Filled up today?" with a button per vehicle, then the month in sentences. On a computer the
+    spend bars and the latest fill-ups sit beside them %>
+<% household = Current.household %>
+<% icons = { "car" => vehicle_icon("car"), "scooter" => vehicle_icon("scooter"), fuel: fuel_icon, money: tag.b("NT$", class: "text-xs"),
+             gauge: image_tag("icons/odometer_gauge.png", alt: "", class: "h-5 w-5 object-contain") } %>
+<% backgrounds = { "car" => "bg-blue-100", "scooter" => "bg-blue-100", fuel: "bg-orange-100", money: "bg-violet-100", gauge: "bg-gray-100" } %>
+<% loggable = (@chosen && !@chosen.archived? ? [ @chosen ] : @vehicles) %>
+<div class="grid gap-4 lg:grid-cols-[26rem_1fr] lg:items-start">
+  <div class="space-y-4">
+    <% if writer && loggable.any? %>
+      <section class="card-raised space-y-3 rounded-2xl bg-blue-50 p-4" data-filled-today>
+        <h2 class="text-lg font-bold"><%= t("vehicles.overview.filled_today") %></h2>
+        <div class="flex gap-2">
+          <% loggable.first(4).each do |vehicle| %>
+            <%= link_to new_household_fill_up_path(household, vehicle_id: vehicle.id),
+                  data: { action: "fill-up-way#open", fill_up_way_vehicle_param: vehicle.id, fill_up_way_name_param: vehicle.display_name },
+                  class: "btn-press flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl bg-blue-200 px-2 py-2 font-bold text-gray-900 #{'text-sm' if loggable.size > 2}" do %>
+              <%= vehicle_icon(vehicle, size: 18) %><span class="truncate"><%= vehicle.display_name %></span>
+            <% end %>
+          <% end %>
+        </div>
+        <%= link_to scan_household_fill_ups_path(household, vehicle_id: loggable.first.id), data: { controller: "fill-up-way", action: "fill-up-way#remember", fill_up_way_way_param: "scan" },
+              class: "inline-flex min-h-11 items-center gap-2 text-sm font-bold text-blue-800 underline" do %>
+          <%= image_tag "icons/import.png", alt: "", class: "h-5 w-5 object-contain" %><%= t("vehicles.overview.scan") %>
+        <% end %>
+      </section>
+    <% end %>
+    <h2 class="px-1 text-sm font-extrabold text-gray-700"><%= t("vehicles.overview.so_far", period: @summary.period == "year" ? @summary.today.year : l(@summary.today, format: :vehicle_month)) %></h2>
+    <ul class="card-raised space-y-3 rounded-2xl bg-white p-4" data-vehicle-sentences>
+      <% vehicle_sentences(@summary).each do |icon, html| %>
+        <li class="flex items-start gap-3">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-gray-800 <%= backgrounds[icon] %>"><%= icons[icon] %></span>
+          <span class="pt-1.5 leading-snug"><%= html %></span>
+        </li>
+      <% end %>
+    </ul>
+    <% if writer %>
+      <p class="flex flex-wrap gap-x-4 gap-y-1 px-1 text-sm">
+        <% (@chosen ? [ @chosen ] : @vehicles).each do |vehicle| %>
+          <%= link_to t("vehicles.overview.edit_vehicle", name: vehicle.display_name), edit_household_vehicle_path(household, vehicle), class: "inline-flex min-h-11 items-center font-semibold text-blue-800 underline" %>
+        <% end %>
+      </p>
+    <% end %>
+    <p class="px-1 text-xs text-gray-600"><%= t("vehicles.index.service_soon") %></p>
+  </div>
+  <div class="hidden space-y-4 lg:block">
+    <%= render "spend_chart" %>
+    <%= render "fill_up_rows", fill_ups: @fill_ups, more: true %>
+  </div>
+</div>

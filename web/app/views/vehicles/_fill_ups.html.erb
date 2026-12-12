@@ -1,0 +1,6 @@
+<%# Fill-ups: the spend bars (a bar per vehicle per month; tapping one jumps to that vehicle's month), with
+    the fill-ups right below %>
+<div class="mx-auto max-w-3xl space-y-4">
+  <%= render "spend_chart" %>
+  <%= render "fill_up_rows", fill_ups: @fill_ups %>
+</div>

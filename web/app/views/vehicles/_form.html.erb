@@ -1,0 +1,85 @@
+<%# Add a vehicle / Edit: Car or Scooter, then Brand · Model · Year (廠牌 · 車型 · 年份), an optional
+    nickname (it tells two of the same kind apart), plate, usual fuel, odometer now and tank size %>
+<% field = "block w-full rounded-md border border-gray-400 px-3 py-2 shadow-sm focus:outline-blue-600" %>
+<% label = "block text-sm font-medium" %>
+<% hint = "mt-1 text-xs text-gray-600" %>
+<%= form_with model: [ Current.household, vehicle ], class: "space-y-4", data: { turbo_frame: "_top" } do |form| %>
+  <% if vehicle.errors.any? %>
+    <ul class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"><% vehicle.errors.full_messages.each do |m| %><li><%= m %></li><% end %></ul>
+  <% end %>
+  <fieldset>
+    <legend class="<%= label %>"><%= Vehicle.human_attribute_name(:kind) %></legend>
+    <div class="mt-1 grid grid-cols-2 gap-2">
+      <% Vehicle::KINDS.each_value do |kind| %>
+        <label class="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border-[1.5px] border-gray-400 bg-white font-bold text-gray-700 has-checked:border-2 has-checked:border-blue-900 has-checked:bg-blue-100 has-checked:text-blue-900 has-focus-visible:outline-2 has-focus-visible:outline-blue-600">
+          <%= form.radio_button :kind, kind, class: "sr-only" %><%= vehicle_icon(kind) %><%= t("vehicles.kinds.#{kind}") %>
+        </label>
+      <% end %>
+    </div>
+  </fieldset>
+  <div class="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_8rem]">
+    <div>
+      <%= form.label :brand, class: label %>
+      <%= form.text_field :brand, maxlength: 40, list: "vehicle-brands", autocomplete: "off", class: field %>
+      <datalist id="vehicle-brands"><% Vehicle::BRANDS.each do |brand| %><option value="<%= brand %>"></option><% end %></datalist>
+    </div>
+    <div>
+      <%= form.label :model, class: label %>
+      <%= form.text_field :model, maxlength: 40, class: field %>
+    </div>
+    <div class="col-span-2 sm:col-span-1">
+      <%= form.label :year, class: label %>
+      <%= form.select :year, (Date.current.year + 1).downto(1990).map { [ it, it ] }, { include_blank: t("vehicles.form.year_blank") }, class: field %>
+    </div>
+  </div>
+  <p class="-mt-2 <%= hint %>"><%= t("vehicles.form.brand_hint") %></p>
+  <div class="grid gap-3 sm:grid-cols-2">
+    <div>
+      <%= form.label :nickname, class: label %>
+      <%= form.text_field :nickname, maxlength: 30, class: field %>
+      <p class="<%= hint %>"><%= t("vehicles.form.nickname_hint") %></p>
+    </div>
+    <div>
+      <%= form.label :plate, class: label %>
+      <%= form.text_field :plate, maxlength: 12, autocapitalize: "characters", class: field %>
+      <p class="<%= hint %>"><%= t("vehicles.form.plate_hint") %></p>
+    </div>
+  </div>
+  <fieldset>
+    <legend class="<%= label %>"><%= Vehicle.human_attribute_name(:fuel) %></legend>
+    <div class="mt-1 flex flex-wrap gap-2">
+      <% Vehicle::FUELS.each do |fuel| %>
+        <label class="flex min-h-11 min-w-14 cursor-pointer items-center justify-center rounded-xl border-[1.5px] border-gray-400 bg-white px-3 font-bold text-gray-700 has-checked:border-2 has-checked:border-blue-900 has-checked:bg-blue-100 has-checked:text-blue-900 has-focus-visible:outline-2 has-focus-visible:outline-blue-600">
+          <%= form.radio_button :fuel, fuel, class: "sr-only" %><%= fuel_label(fuel) %>
+        </label>
+      <% end %>
+    </div>
+  </fieldset>
+  <div class="grid gap-3 sm:grid-cols-2">
+    <div>
+      <%= form.label :start_odometer, class: label %>
+      <div class="relative"><%= form.number_field :start_odometer, min: 0, max: Vehicle::MAX_ODOMETER, step: 1, inputmode: "numeric", class: "#{field} pr-12" %><span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-gray-600">km</span></div>
+      <p class="<%= hint %>"><%= t("vehicles.form.odometer_hint") %></p>
+    </div>
+    <div>
+      <%= form.label :tank_litres, class: label %>
+      <div class="relative"><%= form.number_field :tank_litres, min: 1, max: 200, step: 0.1, inputmode: "decimal", class: "#{field} pr-10" %><span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-gray-600">L</span></div>
+      <p class="<%= hint %>"><%= t("vehicles.form.tank_hint") %></p>
+    </div>
+  </div>
+  <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+    <%= cancel_link(household_vehicles_path(Current.household)) %>
+    <button type="submit" class="btn-press inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-blue-200 px-5 py-2 font-bold text-gray-900">
+      <%= image_tag "icons/save.png", alt: "", class: "h-5 w-5 object-contain" %><%= t("vehicles.form.save") %>
+    </button>
+  </div>
+<% end %>
+<% if vehicle.persisted? %>
+  <div class="mt-6 space-y-2 border-t border-gray-300 pt-4">
+    <%= button_to archive_household_vehicle_path(Current.household, vehicle), method: :patch, form: { data: { turbo_frame: "_top" } },
+          class: "btn-press inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-amber-100 px-4 py-2 font-bold text-amber-900" do %>
+      <%= image_tag "icons/archive.png", alt: "", class: "h-5 w-5 object-contain" %><%= vehicle.archived? ? t("vehicles.form.unarchive") : t("vehicles.form.archive") %>
+    <% end %>
+    <% unless vehicle.archived? %><p class="text-xs text-gray-600"><%= t("vehicles.form.archive_hint") %></p><% end %>
+  </div>
+<% end %>

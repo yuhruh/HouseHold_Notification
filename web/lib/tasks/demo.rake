@@ -40,7 +40,7 @@ namespace :demo do
 end
 
 module Demo
-  # Made-up bills and supplies: a year of history, a few bills still to pay, upkeep and taxes
+  # Made-up bills, supplies and vehicles: a year of history, a few bills still to pay, upkeep and taxes
   module Sample
     module_function
 
@@ -115,6 +115,34 @@ module Demo
         left - used
       end
       Supplies::StockChanged.call(milk)
+
+      vehicles(home, user, card)
+    end
+
+    # Vehicles: a car and a scooter with about three months of fill-ups, a card discount on most and one
+    # top-up, so km/L, the side-by-side bars and the price ▲▼ all have something to show. Made-up plates
+    def vehicles(home, user, card)
+      today = home.today
+      car = home.vehicles.create!(kind: "car", brand: "Toyota", model: "Corolla Altis", year: 2019, plate: "ABC-1234", fuel: "95",
+        tank_litres: 50, start_odometer: 40_300, position: 1)
+      scooter = home.vehicles.create!(kind: "scooter", brand: "Yamaha", model: "Cygnus Gryphus", year: 2022, plate: "XYZ-567", fuel: "92",
+        tank_litres: 6.1, start_odometer: 11_200, position: 2)
+      fill = ->(vehicle, days_ago, odometer, litres, price, discount: 1, full: true, station: "Riverside station") do
+        home.fill_ups.create!(vehicle:, filled_on: today - days_ago, odometer:, fuel: vehicle.fuel, litres:, unit_price: price,
+          discount_mode: "per_litre", discount_value: discount, discount_kind: ("Credit card" if discount), full_tank: full,
+          station:, payment_method: card, filled_by: user, created_by: user)
+      end
+      fill.(car, 88, 40_660, 25.8, 30.6)
+      fill.(car, 74, 41_020, 24.9, 30.9)
+      fill.(car, 60, 41_400, 26.6, 31.1)
+      fill.(car, 46, 41_740, 25.1, 30.8, station: "Hillside station")
+      fill.(car, 32, 42_105, 26.0, 30.5)
+      fill.(car, 25, 42_290, 8.0, 30.3, discount: nil, full: false)
+      fill.(car, 18, 42_470, 18.9, 30.3)
+      fill.(car, 4, 42_850, 26.4, 30.1, discount: 0.5)
+      [ [ 80, 11_360, 3.6, 29.6 ], [ 58, 11_515, 3.5, 29.9 ], [ 37, 11_680, 3.7, 29.4 ], [ 15, 11_838, 3.5, 29.2 ], [ 2, 12_000, 3.6, 29.0 ] ].each do |days_ago, odometer, litres, price|
+        fill.(scooter, days_ago, odometer, litres, price, discount: nil)
+      end
     end
   end
 end

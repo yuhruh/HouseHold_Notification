@@ -1,0 +1,12 @@
+<%# Overview · Fill-ups · Analysis, like Bills (records/_bills_switch) and Supplies (supplies/_switch): a phone
+    gets one full-width three-part switch, from 640px tabs on a line. The vehicle and period stay %>
+<% keep = { vehicle: @chosen&.id, period: (params[:period] if params[:period].present?) }.compact %>
+<nav aria-label="<%= t("vehicles.switch.label") %>"
+     class="tab-row grid grid-cols-3 gap-1 rounded-2xl border-2 border-(--card-line) bg-white p-1 sm:flex sm:gap-1 sm:rounded-none sm:border-0 sm:border-b-2 sm:border-transparent sm:bg-transparent sm:p-0">
+  <% VehiclesController::VIEWS.each do |view| %>
+    <% here = view == @view %>
+    <%= link_to t("vehicles.switch.#{view}"), household_vehicles_path(Current.household, view:, **keep),
+          class: "tab-card [--tab-card:var(--tab-sky)] flex min-h-11 items-center justify-center rounded-xl text-sm sm:-mb-0.5 sm:flex-1 sm:border-b-4 sm:px-5 sm:text-base #{here ? 'font-extrabold bg-blue-100 text-blue-900 sm:rounded-b-none sm:border-blue-800' : 'font-semibold text-gray-700 max-sm:hover:bg-gray-50 sm:rounded-none sm:border-transparent'}",
+          "aria-current": (here ? "page" : nil) %>
+  <% end %>
+</nav>

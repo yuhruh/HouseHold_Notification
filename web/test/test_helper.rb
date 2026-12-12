@@ -7,6 +7,7 @@ require_relative "test_helpers/reauth_test_helper"
 require_relative "test_helpers/photo_test_helper"
 require_relative "test_helpers/fake_drive"
 require_relative "test_helpers/bill_pdf_sample"
+require_relative "test_helpers/vehicle_test_helper"
 
 module ActiveSupport
   class TestCase
@@ -16,6 +17,7 @@ module ActiveSupport
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
     include PhotoTestHelper
+    include VehicleTestHelper
 
     # rate_limit counters live in the controllers' memory store; start each test from zero
     setup { ActionController::Base.cache_store.clear }

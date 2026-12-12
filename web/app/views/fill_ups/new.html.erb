@@ -1,0 +1,4 @@
+<% content_for :title, t("fill_ups.form.new_title") %>
+<%= render layout: "shared/modal_or_page", locals: { title: t("fill_ups.form.new_title"), icon: "add.png" } do %>
+  <%= render "form", fill_up: @fill_up, scanned: @scanned, seller_tax_id: @seller_tax_id %>
+<% end %>

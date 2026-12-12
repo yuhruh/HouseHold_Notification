@@ -27,6 +27,8 @@ class Household < ApplicationRecord
   has_many :receipt_imports
   has_many :receipt_sellers
   has_many :receipt_item_matches
+  has_many :vehicles
+  has_many :fill_ups
   has_one :drive_backup
   has_one :gas_account
   has_one :electricity_account

@@ -65,8 +65,18 @@ Rails.application.routes.draw do
     resource :dashboard, only: :show do
       get :drilldown, to: "dashboards/drilldowns#show"
     end
-    # Car: maintenance and mileage, under construction for now (a preview page only)
-    resource :car, only: :show
+    # Vehicles: the household's cars and scooters, their fill-ups, km/L and fuel analysis. The tab was
+    # called Car while it was a preview; its old address still opens it
+    get "car", to: redirect("/h/%{household_id}/vehicles")
+    resources :vehicles, only: %i[index new create edit update] do
+      patch :archive, on: :member
+    end
+    resources :fill_ups, only: %i[new create edit update destroy] do
+      collection do
+        get :scan
+        post :scan, action: :scanned
+      end
+    end
     resources :reminder_deliveries, only: :index do
       post :resend, on: :member
       post :send_by_email, on: :member

@@ -1,0 +1,66 @@
+<%# Fill-ups by month, newest first. Each row: the vehicle, km/L (a top-up says which full tank it went
+    into; a tank 5% or more under the average says how far), what was paid, the price per litre after the
+    discount with ▲▼ against the last fill-up of the same fuel, and why it moved. A row opens the fill-up %>
+<% household = Current.household %>
+<% currency = household.default_currency %>
+<% writer = policy(FillUp).write? %>
+<% names = (@vehicles + @archived).index_by(&:id) %>
+<% if fill_ups.empty? %>
+  <p class="card-raised rounded-2xl bg-white p-4 text-gray-700"><%= t("vehicles.fill_ups.empty") %></p>
+<% else %>
+  <section class="card-raised rounded-2xl bg-white px-4 pt-1 pb-2" data-fill-up-list>
+    <% fill_ups.group_by { it.filled_on.beginning_of_month }.each do |month, list| %>
+      <h3 id="month-<%= month.strftime('%Y-%m') %>" class="flex scroll-mt-24 justify-between gap-2 pt-3 pb-1 text-sm font-extrabold text-gray-700">
+        <span><%= @chosen ? "#{l(month, format: :vehicle_month)} · #{@chosen.display_name}" : t("vehicles.fill_ups.month_all", month: l(month, format: :vehicle_month)) %></span>
+        <span><%= money(@month_totals.fetch(month) { list.sum(&:paid) }, currency) %></span>
+      </h3>
+      <ul class="divide-y divide-gray-200 border-t border-gray-200">
+        <% list.each do |fill_up| %>
+          <% vehicle = names[fill_up.vehicle_id] %>
+          <% tanks = @summary.tanks(vehicle) %>
+          <% tank = tanks.tank(fill_up) %>
+          <% low = tanks.low_percent(fill_up) %>
+          <% change = @prices[fill_up] %>
+          <% into = tanks.counted_in(fill_up) %>
+          <% row = capture do %>
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-[1.5px] border-gray-300 bg-gray-50"><%= vehicle_icon(vehicle, size: 16) %></span>
+            <span class="min-w-0 flex-1">
+              <span class="flex flex-wrap items-center gap-x-1.5">
+                <b><%= l(fill_up.filled_on, format: :vehicle_day) %></b>
+                <span class="text-gray-600">· <%= vehicle.display_name %> · <%= fuel_label(fill_up.fuel) %></span>
+                <% if fill_up.top_up? %><span class="rounded-full border-[1.5px] border-gray-500 bg-gray-100 px-1.5 text-[11px] font-bold text-gray-700"><%= t("vehicles.fill_ups.top_up") %></span><% end %>
+                <% if low %><span class="rounded-full border-[1.5px] border-orange-700 bg-orange-50 px-1.5 text-[11px] font-bold text-orange-900">⚠ <%= t("vehicles.fill_ups.low", percent: low) %></span><% end %>
+                <span class="ml-auto font-bold">
+                  <% if tank %><%= km_per_litre(tank.km_per_litre) %> km/L
+                  <% elsif fill_up.top_up? %><span class="text-sm font-semibold text-gray-600"><%= into ? t("vehicles.fill_ups.counted_in", date: l(into.filled_on, format: :vehicle_day)) : t("vehicles.fill_ups.next_full") %></span><% end %>
+                </span>
+              </span>
+              <span class="block text-[13px] text-gray-700">
+                <%= number_with_precision(fill_up.litres, precision: 1) %> L · <%= t("vehicles.fill_ups.paid_per_litre_html", price: per_litre(fill_up.paid_per_litre, fill_up.currency)) %> <%= price_change_tag(change) %>
+              </span>
+              <span class="block text-[13px] text-gray-600">
+                <%= safe_join([ "#{km(fill_up.odometer)} km",
+                                ("+#{km(tank.km)} km" if tank),
+                                (t("vehicles.fill_ups.by", name: member_name(fill_up.filled_by)) if fill_up.filled_by),
+                                ("−#{money(fill_up.saved, fill_up.currency)} #{fill_up.discount_kind}".strip if fill_up.saved.positive?),
+                                fill_up.station ].compact, " · ") %>
+              </span>
+              <% if (why = price_change_reason(change, fill_up.currency)) %><span class="block text-xs text-gray-500 italic"><%= why %></span><% end %>
+            </span>
+            <b class="shrink-0"><%= money(fill_up.paid, fill_up.currency) %></b>
+          <% end %>
+          <li>
+            <% if writer %>
+              <%= link_to row, edit_household_fill_up_path(household, fill_up), class: "flex items-start gap-3 py-2.5 text-gray-900 hover:bg-gray-50", data: { fill_up_id: fill_up.id } %>
+            <% else %>
+              <div class="flex items-start gap-3 py-2.5" data-fill-up-id="<%= fill_up.id %>"><%= row %></div>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+    <% if local_assigns[:more] %>
+      <%= link_to "#{t('vehicles.switch.fill_ups')} ›", household_vehicles_path(household, view: "fill_ups", vehicle: @chosen&.id), class: "mt-1 inline-flex min-h-11 items-center text-sm font-bold text-blue-800" %>
+    <% end %>
+  </section>
+<% end %>

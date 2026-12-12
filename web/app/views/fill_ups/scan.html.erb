@@ -1,0 +1,56 @@
+<% content_for :title, t("fill_ups.scan.title") %>
+<%# The gas station's e-invoice: the same QR reader as Supplies' receipts (supply_scan_controller, mode
+    "receipt"). Once both codes are read it posts them to fill_ups#scanned, which opens the form filled in %>
+<% texts = t("supplies.scans.js").to_h %>
+<div class="mx-auto w-full max-w-xl space-y-5 py-4">
+  <%= page_title("import.png", t("fill_ups.scan.title")) %>
+  <%= render "shared/flash" %>
+  <div class="space-y-5" data-controller="supply-scan" data-supply-scan-mode-value="receipt" data-supply-scan-texts-value="<%= texts.to_json %>">
+    <p class="text-center text-sm text-gray-700"><%= t("fill_ups.scan.intro") %></p>
+    <div class="flex flex-col items-stretch gap-4 rounded-2xl border border-gray-300 bg-white p-4 sm:flex-row sm:items-center">
+      <div class="flex flex-col items-center gap-2 self-center rounded-md border border-gray-300 bg-white px-4 py-2" aria-hidden="true">
+        <span class="text-xs text-gray-500"><%= t("supplies.scans.show.receipt_picture") %></span>
+        <div class="flex gap-4">
+          <% [ [ "Left", t("supplies.scans.show.left_qr") ], [ "Right", t("supplies.scans.show.right_qr") ] ].each do |side, label| %>
+            <div class="flex flex-col items-center gap-1">
+              <span data-supply-scan-target="tick<%= side %>" class="flex h-14 w-14 items-center justify-center rounded-lg border-[3px] border-dashed border-gray-400 text-xl text-gray-400">▦</span>
+              <span data-supply-scan-target="label<%= side %>" class="text-xs font-semibold text-gray-600"><%= label %> · <%= texts[:qr_needed] %></span>
+            </div>
+          <% end %>
+        </div>
+      </div>
+      <div class="min-w-0 flex-1 space-y-1">
+        <p class="font-bold" data-supply-scan-target="qrCount"><%= t("supplies.scans.js.qr_count", count: 0) %></p>
+        <p class="text-sm text-gray-600"><%= t("supplies.scans.show.receipt_progress_hint") %></p>
+      </div>
+    </div>
+    <%= form_with url: scan_household_fill_ups_path(Current.household), method: :post, data: { supply_scan_target: "receiptForm", turbo: false }, html: { hidden: true } do %>
+      <%= hidden_field_tag :vehicle_id, params[:vehicle_id], id: nil %>
+      <%= hidden_field_tag :left, nil, data: { supply_scan_target: "left" } %>
+      <%= hidden_field_tag :right, nil, data: { supply_scan_target: "right" } %>
+    <% end %>
+    <p hidden role="status" aria-live="polite" data-supply-scan-target="message"></p>
+    <div hidden data-supply-scan-target="camera" class="space-y-2">
+      <video data-supply-scan-target="video" playsinline muted class="aspect-[4/3] w-full rounded-2xl bg-black object-cover"></video>
+      <div class="flex justify-center gap-2">
+        <button type="button" hidden data-supply-scan-target="light" data-action="supply-scan#toggleLight" class="btn-press cursor-pointer rounded-xl bg-white px-3 py-1.5 text-sm font-medium text-gray-900"><%= t("supplies.scans.show.light") %></button>
+        <button type="button" data-action="supply-scan#stop" class="btn-press cursor-pointer rounded-xl bg-amber-100 px-3 py-1.5 text-sm font-medium text-amber-900"><%= t("supplies.scans.show.stop") %></button>
+      </div>
+    </div>
+    <div data-supply-scan-target="drop" data-action="dragover->supply-scan#dragOver dragleave->supply-scan#dragLeave drop->supply-scan#drop"
+         class="card-raised space-y-3 rounded-2xl border-2 border-dashed border-gray-400 bg-white p-6 text-center">
+      <button type="button" data-action="supply-scan#start" class="btn-press inline-flex cursor-pointer items-center gap-2 rounded-xl bg-blue-200 px-4 py-2.5 font-bold text-gray-900 lg:hidden"><%= t("supplies.scans.show.use_camera") %></button>
+      <p class="hidden text-gray-700 lg:block"><%= t("supplies.scans.show.drop_here") %></p>
+      <div class="flex flex-wrap justify-center gap-2">
+        <button type="button" data-action="supply-scan#choose" class="btn-press cursor-pointer rounded-xl bg-white px-3.5 py-2 font-medium text-gray-900"><%= t("supplies.scans.show.choose_photo") %></button>
+        <button type="button" data-action="supply-scan#start" class="btn-press hidden cursor-pointer rounded-xl bg-white px-3.5 py-2 font-medium text-gray-900 lg:inline-block"><%= t("supplies.scans.show.use_webcam") %></button>
+      </div>
+      <p class="text-xs text-gray-600"><%= t("supplies.scans.show.photo_private") %></p>
+      <input type="file" accept="image/*,.heic,.heif" hidden data-supply-scan-target="photo" data-action="change->supply-scan#readPhoto">
+    </div>
+  </div>
+  <p class="text-center">
+    <%= link_to t("fill_ups.scan.type_instead"), new_household_fill_up_path(Current.household, vehicle_id: params[:vehicle_id]),
+          data: { controller: "fill-up-way", action: "fill-up-way#remember", fill_up_way_way_param: "type" }, class: "inline-flex min-h-11 items-center font-bold text-blue-800 underline" %>
+  </p>
+</div>

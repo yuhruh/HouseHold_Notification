@@ -3,6 +3,20 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.41.0"
+  date: 2026-12-12
+  en:
+    - "Car is now Vehicles, and it works: add your cars and scooters (Brand · Model · Year, and a nickname to tell two apart), then log each fill-up with its odometer, litres, price per litre and any discount, per litre or on the total."
+    - "Log a fill-up by scanning the gas station's e-invoice (litres, price, date and the discount line are filled in) or by typing it in. You choose once and it's remembered on that device. Who filled up is you, unless you change it."
+    - "Vehicles shows km/L for each full tank (a top-up counts in the next one), cost per km, fuel spend per month with a bar for each vehicle side by side, and what discounts saved."
+    - "Each fill-up shows what you really paid per litre after the discount, with ▲ or ▼ against the last fill-up of the same fuel and a line saying why: the pump price moved, or the discount did."
+    - "Fuel stays in Vehicles: it doesn't go into Bills or Expense Analysis."
+  zh-TW:
+    - "「汽車」改名為「車輛」，而且可以用了：新增你的汽車和機車（廠牌 · 車型 · 年份，兩台同類的車可以取暱稱分辨），每次加油記下里程、公升數、每公升價格和折扣（每公升折或總金額折）。"
+    - "記錄加油可以掃描加油站的電子發票（公升數、價格、日期和折扣都會自動填好），也可以手動輸入。選一次之後，這台裝置會記住。「誰加的」預設是你，也可以改。"
+    - "車輛頁會算出每箱油的 km/L（補油會算進下一次加滿）、每公里花費、每月油錢（每台車一根長條，並排比較），還有折扣省了多少。"
+    - "每筆加油都會寫出扣掉折扣後實際每公升付多少，和上次加同一種油相比 ▲ 或 ▼，並說明原因：油價變了，還是折扣變了。"
+    - "油錢只記在車輛頁，不會算進帳單或支出分析。"
 - version: "1.40.0"
   date: 2026-12-11
   en:

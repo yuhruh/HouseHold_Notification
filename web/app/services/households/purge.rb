@@ -12,7 +12,7 @@ module Households
         ImportBatchChange.where(import_batch_id: ImportBatch.where(household:).select(:id)).delete_all
         SupplyCount.where(supply_id: Supply.where(household:).select(:id)).delete_all
         SupplyCategoryColor.where(supply_category_id: SupplyCategory.where(household:).select(:id)).delete_all
-        [ ReceiptItemMatch, SupplyBarcode, SupplyPurchase, SupplyPrice, ReceiptImport, ReceiptSeller, Supply, SupplyCategory ].each { |model| model.where(household:).delete_all }
+        [ FillUp, Vehicle, ReceiptItemMatch, SupplyBarcode, SupplyPurchase, SupplyPrice, ReceiptImport, ReceiptSeller, Supply, SupplyCategory ].each { |model| model.where(household:).delete_all }
         [ Notification, ReminderDelivery, NotificationPreference, RecordEvent, ImportKey, ImportPreview, UtilityAccount, ForwardingInbox, Record, RecurringTemplate, ImportBatch, CategoryAlias, BillerCode, Category, PaymentKeyword, PaymentMethod ].each { |model| model.where(household:).delete_all }
         household.invitations.delete_all
         household.memberships.delete_all

@@ -1,0 +1,74 @@
+<%# Analysis: this month or this year, for All or one vehicle. Four numbers, the spend bars, km/L per tank
+    for each vehicle, discounts by kind, and the price per litre at the pump and after discounts %>
+<% household = Current.household %>
+<% currency = household.default_currency %>
+<% s = @summary %>
+<% keep = { view: "analysis", vehicle: @chosen&.id }.compact %>
+<% period_label = s.period == "year" ? s.today.year : l(s.today, format: :vehicle_month) %>
+<% stat = "rounded-xl border-[1.5px] border-gray-300 bg-gray-50 px-3 py-2" %>
+<div class="space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="text-lg font-bold"><%= t("vehicles.analysis.heading", period: period_label, who: @chosen ? @chosen.display_name : vehicles_who(s.vehicles)) %></h2>
+    <nav class="inline-flex overflow-hidden rounded-xl border-[1.5px] border-gray-400" aria-label="<%= t("vehicles.analysis.month") %> / <%= t("vehicles.analysis.year") %>">
+      <% %w[month year].each do |period| %>
+        <%= link_to t("vehicles.analysis.#{period}"), household_vehicles_path(household, period:, **keep), class: "flex min-h-11 items-center px-4 text-sm font-bold #{s.period == period ? 'bg-blue-900 text-white' : 'bg-white text-gray-700'}", "aria-current": (s.period == period ? "page" : nil) %>
+      <% end %>
+    </nav>
+  </div>
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4" data-vehicle-numbers>
+    <div class="<%= stat %>"><p class="text-xs font-bold text-gray-600"><%= t("vehicles.analysis.spent") %></p><p class="text-lg font-extrabold"><%= money(s.spent, currency) %></p><p class="text-xs text-gray-600"><%= t("vehicles.analysis.previous_#{s.period}", amount: money(s.previous_spent, currency)) %></p></div>
+    <div class="<%= stat %>"><p class="text-xs font-bold text-gray-600"><%= t("vehicles.analysis.driven") %></p><p class="text-lg font-extrabold"><%= km(s.km) %> km</p><p class="text-xs text-gray-600"><%= t("vehicles.analysis.litres", litres: number_with_precision(s.litres, precision: 1)) %></p></div>
+    <div class="<%= stat %>">
+      <p class="text-xs font-bold text-gray-600"><%= t("vehicles.analysis.cost_per_km") %></p>
+      <% costs = s.vehicles.reject(&:archived?).map { [ it, s.tanks(it).cost_per_km ] }.select(&:last) %>
+      <p class="text-lg font-extrabold"><%= costs.any? ? costs.map { per_litre(it.last, currency) }.join(" · ") : "–" %></p>
+      <p class="text-xs text-gray-600"><%= costs.size > 1 ? costs.map { it.first.display_name }.join(" · ") : t("vehicles.analysis.after_discounts") %></p>
+    </div>
+    <div class="<%= stat %>"><p class="text-xs font-bold text-gray-600"><%= t("vehicles.analysis.saved") %></p><p class="text-lg font-extrabold"><%= money(s.saved, currency) %></p><p class="text-xs text-gray-600"><%= s.saved.positive? ? t("vehicles.analysis.fill_ups_count", count: s.fill_ups.count { it.saved.positive? }) : t("vehicles.analysis.saved_none") %></p></div>
+  </div>
+  <div class="grid gap-4 lg:grid-cols-2">
+    <%= render "spend_chart" %>
+    <% s.vehicles.reject(&:archived?).each do |vehicle| %>
+      <% tanks = s.tanks(vehicle) %>
+      <% if tanks.tanks.any? %>
+        <% option, table = km_chart(tanks) %>
+        <%= render "chart", title: t("vehicles.analysis.km_per_litre", name: vehicle.display_name), note: t("vehicles.analysis.km_hint", avg: km_per_litre(tanks.average)), option:, table:, css: "h-48" %>
+      <% else %>
+        <section class="card-raised rounded-2xl bg-white p-4"><h2 class="font-bold"><%= t("vehicles.analysis.km_per_litre", name: vehicle.display_name) %></h2><p class="mt-1 text-sm text-gray-700"><%= t("vehicles.analysis.km_none") %></p></section>
+      <% end %>
+    <% end %>
+    <section class="card-raised space-y-2 rounded-2xl bg-white p-4" data-discounts>
+      <h2 class="font-bold"><%= t("vehicles.analysis.discounts", year: s.today.year) %></h2>
+      <% kinds = s.discounts_by_kind %>
+      <% if kinds.empty? %>
+        <p class="text-sm text-gray-700"><%= t("vehicles.analysis.saved_none") %></p>
+      <% else %>
+        <% top = kinds.first[1] %>
+        <ul class="space-y-1.5">
+          <% kinds.each do |kind, amount, count| %>
+            <li class="flex items-center gap-2 text-sm">
+              <span class="w-28 shrink-0 truncate"><%= kind || t("vehicles.analysis.no_kind") %></span>
+              <span class="h-3.5 flex-1 overflow-hidden rounded-full bg-gray-100" aria-hidden="true"><span class="block h-full rounded-full bg-violet-300" style="width: <%= (amount / top * 100).round %>%"></span></span>
+              <span class="w-28 shrink-0 text-right"><b><%= money(amount, currency) %></b> <span class="text-xs text-gray-600"><%= t("vehicles.analysis.fill_ups_count", count:) %></span></span>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </section>
+    <%# The chosen vehicle's fuel first, else the one with the most litres in the period %>
+    <% litres = s.fill_ups.group_by(&:fuel).transform_values { it.sum(&:litres) } %>
+    <% fuels = s.fuels.sort_by { [ it == @chosen&.fuel ? 0 : 1, -litres.fetch(it, 0) ] } %>
+    <% if fuels.any? %>
+      <% fuel = params[:fuel].presence_in(fuels) || fuels.first %>
+      <% option, table = price_chart(s, fuel) %>
+      <% switcher = capture do %>
+        <% if fuels.size > 1 %>
+          <span class="inline-flex overflow-hidden rounded-lg border-[1.5px] border-gray-400">
+            <% fuels.each do |f| %><%= link_to fuel_label(f), household_vehicles_path(household, period: s.period, fuel: f, **keep), class: "flex min-h-9 items-center px-3 text-sm font-bold #{f == fuel ? 'bg-blue-900 text-white' : 'bg-white text-gray-700'}", "aria-current": (f == fuel ? "page" : nil) %><% end %>
+          </span>
+        <% end %>
+      <% end %>
+      <%= render "chart", title: "#{t('vehicles.analysis.price')} · #{fuel_label(fuel)}", hint: switcher, option:, table:, css: "h-52" %>
+    <% end %>
+  </div>
+</div>

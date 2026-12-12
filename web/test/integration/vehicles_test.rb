@@ -1,0 +1,151 @@
+require "test_helper"
+
+class VehiclesTest < ActionDispatch::IntegrationTest
+  setup do
+    @home = households(:home)
+    travel_to Time.zone.local(2026, 12, 12, 12)
+  end
+
+  test "first visit: what the page is for, and one button to add a vehicle" do
+    sign_in_as users(:alex)
+    get household_vehicles_path(@home)
+    assert_response :success
+    assert_select "h1", text: "車輛" do
+      assert_select "img[src*=car]"
+    end
+    assert_select "[data-vehicles-first-visit]", text: /記錄你的汽車和機車.*記錄加油.*每公里花費.*每月油錢/m
+    assert_select "[data-vehicles-first-visit] a[href=?]", new_household_vehicle_path(@home), text: /新增第一台車/
+    # The tab is the page you're on, in the tab bar and the computer header, with no Soon tag
+    assert_select "nav[aria-label='主要頁面'] a[aria-current=page][href=?]", household_vehicles_path(@home), text: "車輛"
+    assert_select "header nav > a.bg-blue-100[aria-current=page][href=?]", household_vehicles_path(@home), text: "車輛"
+  end
+
+  test "the old Car address opens Vehicles" do
+    sign_in_as users(:alex)
+    get "/h/#{@home.id}/car"
+    assert_redirected_to "/h/#{@home.id}/vehicles"
+  end
+
+  test "add a car and a scooter: Brand · Model · Year; the second car needs a nickname" do
+    sign_in_as users(:alex)
+    get new_household_vehicle_path(@home)
+    assert_select "input[name='vehicle[kind]'][value=car][checked]"
+    assert_select "label", text: "廠牌"
+    assert_select "label", text: "車型"
+    assert_select "label", text: "年份"
+    assert_select "datalist#vehicle-brands option[value=Toyota]"
+
+    post household_vehicles_path(@home), params: { vehicle: { kind: "car", brand: "Toyota", model: "Corolla Altis", year: 2019, plate: "abc-1234", fuel: "95", start_odometer: 41_000 } }
+    assert_redirected_to household_vehicles_path(@home)
+    car = @home.vehicles.sole
+    assert_equal [ "Toyota", "Corolla Altis", 2019, "ABC-1234" ], [ car.brand, car.model, car.year, car.plate ]
+    follow_redirect!
+    assert_select ".flash, [role=status], body", text: /已新增汽車/
+
+    post household_vehicles_path(@home), params: { vehicle: { kind: "scooter", brand: "Yamaha", model: "Cygnus Gryphus", fuel: "92", start_odometer: 11_892 } }
+    assert_equal 2, @home.vehicles.count
+
+    post household_vehicles_path(@home), params: { vehicle: { kind: "car", brand: "Toyota", model: "Corolla Altis", fuel: "95" } }
+    assert_response :unprocessable_content
+    assert_select "ul.bg-red-50 li", text: /暱稱/
+  end
+
+  test "picker: none with one vehicle, chips with two, a list from three" do
+    sign_in_as users(:alex)
+    car = make_vehicle(@home)
+    get household_vehicles_path(@home)
+    assert_select "[data-vehicle-picker]", 0
+
+    scooter = make_vehicle(@home, kind: "scooter")
+    get household_vehicles_path(@home)
+    assert_select "[data-vehicle-picker=chips]" do
+      assert_select "a[aria-current=page]", text: "全部"
+      assert_select "a[href=?]", household_vehicles_path(@home, vehicle: car.id, view: "overview"), text: "汽車"
+      assert_select "a[href=?]", household_vehicles_path(@home, vehicle: scooter.id, view: "overview"), text: "機車"
+    end
+
+    make_vehicle(@home, model: "Sienta", nickname: "Mom's car")
+    get household_vehicles_path(@home)
+    assert_select "[data-vehicle-picker=list] summary", text: /全部車輛 · 3/
+    assert_select "[data-vehicle-picker=list] a", text: /Mom's car/
+  end
+
+  test "Overview, Fill-ups and Analysis, for All and for one vehicle" do
+    sign_in_as users(:alex)
+    car = make_vehicle(@home)
+    mock_car_fill_ups(car)
+    scooter = make_vehicle(@home, kind: "scooter", start_odometer: 11_892)
+    fill(scooter, "2026-12-01", 12_000, 3.5, 29.2, discount: nil)
+    fill(scooter, "2026-12-10", 12_304, 3.6, 29.0, discount: nil)
+
+    get household_vehicles_path(@home)
+    assert_select "[data-filled-today] a[href=?]", new_household_fill_up_path(@home, vehicle_id: car.id), text: /汽車/
+    assert_select "[data-filled-today] a[href=?]", new_household_fill_up_path(@home, vehicle_id: scooter.id), text: /機車/
+    assert_select "[data-vehicle-sentences] li", text: /你的汽車上一箱跑了 14.6 km\/L/
+    assert_select "[data-vehicle-sentences] li", text: /兩台車這個月的油錢是 NT\$1,532/
+    assert_select "[data-vehicle-sentences] li", text: /上個月是 NT\$1,740/
+    assert_select "dialog[data-fill-up-way-target=dialog]"
+
+    get household_vehicles_path(@home, view: "fill_ups")
+    assert_select "[data-controller=chart]"
+    assert_select "[data-fill-up-list] h3#month-2026-12", text: /2026年12月 · 全部車輛/
+    assert_select "[data-fill-up-list] li", 7
+    assert_select "[data-fill-up-list] li", text: /12月1日.*汽車.*14.3 km\/L.*▲ 0.3.*油價沒變，折扣比較少/m
+    assert_select "[data-fill-up-list] li", text: /11月26日.*補油.*算進12月1日/m
+    assert_select "[data-fill-up-list] li", text: /11月20日.*低 6%/m
+
+    get household_vehicles_path(@home, view: "fill_ups", vehicle: scooter.id)
+    assert_select "[data-fill-up-list] li", 2
+    assert_select "[data-fill-up-list] h3", text: /2026年12月 · 機車/
+
+    get household_vehicles_path(@home, view: "analysis")
+    assert_select "[data-vehicle-numbers]", text: /油錢\s*NT\$1,532/
+    assert_select "[data-discounts] li", text: /Credit card/
+    get household_vehicles_path(@home, view: "analysis", period: "year")
+    assert_select "nav a[aria-current=page]", text: "年"
+  end
+
+  test "a viewer sees everything but can't add or log" do
+    car = make_vehicle(@home)
+    mock_car_fill_ups(car)
+    sign_in_as users(:google_only)
+    get household_vehicles_path(@home)
+    assert_response :success
+    assert_select "[data-filled-today]", 0
+    assert_select "a[href=?]", new_household_vehicle_path(@home), 0
+    get household_vehicles_path(@home, view: "fill_ups")
+    assert_select "[data-fill-up-list] a", 0
+
+    post household_vehicles_path(@home), params: { vehicle: { kind: "car", fuel: "95" } }
+    assert_equal 1, @home.vehicles.count
+
+    sign_in_as users(:newbie)
+    get household_vehicles_path(@home)
+    assert_response :not_found
+  end
+
+  test "archive a sold car: it leaves the list, its fill-ups stay; bring it back" do
+    sign_in_as users(:alex)
+    car = make_vehicle(@home)
+    mock_car_fill_ups(car)
+    make_vehicle(@home, kind: "scooter")
+    patch archive_household_vehicle_path(@home, car)
+    assert car.reload.archived?
+    assert_equal 5, car.fill_ups.count
+    get household_vehicles_path(@home)
+    assert_select "[data-filled-today] a", text: /汽車/, count: 0
+    assert_select "[data-vehicle-picker=list] details summary", text: /已賣掉或封存（1）/
+
+    patch archive_household_vehicle_path(@home, car)
+    assert_not car.reload.archived?
+  end
+
+  test "English" do
+    sign_in_as users(:alex)
+    patch locale_path, params: { locale: "en" }
+    make_vehicle(@home)
+    get household_vehicles_path(@home)
+    assert_select "h1", text: "Vehicles"
+    assert_select "[data-filled-today] h2", "Filled up today?"
+  end
+end

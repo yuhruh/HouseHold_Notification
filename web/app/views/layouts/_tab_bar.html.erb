@@ -1,10 +1,10 @@
-<%# Phone and tablet tab bar (under 1550px): Bills (To Pay and All), Expense Analysis, Supplies and Car one
-    tap away at the bottom of every page (Car tagged Soon while it is under construction), and New (the Add new sheet) for owners and co-owners. The layout leaves room for it %>
+<%# Phone and tablet tab bar (under 1550px): Bills (To Pay and All), Expense Analysis, Supplies and Vehicles one
+    tap away at the bottom of every page, and New (the Add new sheet) for owners and co-owners. The layout leaves room for it %>
 <% tabs = [
   [ "records.png", t("layouts.header.bills"), household_pending_path(household), current == :bills ],
   [ "dashboard.png", t("layouts.header.analysis"), household_dashboard_path(household), current == :dashboard ],
   [ "ledger.png", t("layouts.header.supplies"), household_supplies_path(household), current == :supplies ],
-  [ "car.png", t("layouts.header.car"), household_car_path(household), current == :car ]
+  [ "car.png", t("layouts.header.vehicles"), household_vehicles_path(household), current == :vehicles ]
 ] %>
 <nav id="tab-bar" aria-label="<%= t("layouts.header.main_tabs") %>" class="fixed inset-x-0 bottom-0 z-40 border-t-2 border-(--card-line) bg-white pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 min-[1550px]:hidden">
   <ul class="mx-auto grid max-w-md items-end px-2 <%= writer ? 'grid-cols-5' : 'grid-cols-4' %>">
@@ -12,7 +12,6 @@
       <li><%= link_to path, class: "relative flex flex-col items-center gap-0.5 text-xs #{here ? 'font-extrabold text-blue-900' : 'font-semibold text-gray-700'}", "aria-current": (here ? "page" : nil), data: { tip: ("bills" if index.zero?) } do %>
         <span class="rounded-full px-4 py-1 <%= 'bg-blue-100' if here %>"><%= image_tag "icons/#{icon}", alt: "", class: "h-6 w-6 object-contain" %></span>
         <span><%= label %></span>
-        <% if icon == "car.png" %><span class="absolute -top-1.5 right-[6%] rounded-full border-[1.5px] border-amber-700 bg-amber-100 px-1 text-[10px] font-bold leading-4 text-amber-900"><%= t("layouts.header.soon") %></span><% end %>
         <% if index.zero? && due.positive? %><span class="absolute -top-1 right-[22%] rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white" aria-label="<%= t("layouts.header.due_count", count: due) %>"><%= due %></span><% end %>
       <% end %></li>
     <% end %>

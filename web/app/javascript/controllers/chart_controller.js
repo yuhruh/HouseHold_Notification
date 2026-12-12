@@ -50,6 +50,11 @@ export default class extends Controller {
 
   drill(params) {
     const data = params.data || {}
+    // A point may carry its own address (Vehicles: a month's bar opens that vehicle's month)
+    if (data.url) {
+      window.Turbo.visit(data.url)
+      return
+    }
     if (data.record_id) {
       window.Turbo.visit(this.recordUrlValue.replace("RECORD_ID", data.record_id))
       return

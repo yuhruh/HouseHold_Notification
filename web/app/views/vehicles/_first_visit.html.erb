@@ -1,0 +1,24 @@
+<%# No vehicle yet: what this page does, in three lines, and one button %>
+<div class="mx-auto max-w-xl space-y-4" data-vehicles-first-visit>
+  <section class="card-raised flex flex-col items-center gap-3 rounded-2xl bg-white p-6 text-center">
+    <%= image_tag "icons/car.png", alt: "", class: "h-24 w-24 object-contain" %>
+    <h2 class="text-xl font-bold"><%= t("vehicles.first_visit.title") %></h2>
+    <p class="text-gray-700"><%= t("vehicles.first_visit.body") %></p>
+  </section>
+  <ul class="card-raised space-y-3 rounded-2xl bg-white p-4">
+    <% [ [ fuel_icon, "bg-blue-100", :log_html ], [ image_tag("icons/odometer_gauge.png", alt: "", class: "h-5 w-5 object-contain"), "bg-orange-100", :see_html ], [ tag.b("NT$", class: "text-sm"), "bg-violet-100", :watch_html ] ].each do |icon, bg, key| %>
+      <li class="flex items-start gap-3">
+        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-gray-800 <%= bg %>"><%= icon %></span>
+        <span class="pt-1.5"><%= t("vehicles.first_visit.#{key}") %></span>
+      </li>
+    <% end %>
+  </ul>
+  <% if writer %>
+    <%= link_to new_household_vehicle_path(Current.household), class: "btn-press flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-200 px-4 py-2.5 text-lg font-bold text-gray-900" do %>
+      <span aria-hidden="true">+</span><span><%= t("vehicles.first_visit.add") %></span>
+    <% end %>
+  <% else %>
+    <p class="text-center text-sm text-gray-700"><%= t("vehicles.first_visit.viewer") %></p>
+  <% end %>
+  <p class="text-center text-sm text-gray-600"><%= t("vehicles.first_visit.footnote") %> <%= t("vehicles.index.service_soon") %></p>
+</div>

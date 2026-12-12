@@ -9,7 +9,7 @@
 <% nav_household = Current.household || households.find { |h| h.id == Current.user.last_household_id } || households.first %>
 <%# Bills (To Pay and All) or Expense Analysis: the page you're on, the unpaid bills due today or earlier
     for the red count, and New Record for owners and co-owners %>
-<% bills_page = { "pending" => :bills, "records" => (:bills if action_name == "index"), "dashboards" => :dashboard, "cars" => :car }[controller_name] %>
+<% bills_page = { "pending" => :bills, "records" => (:bills if action_name == "index"), "dashboards" => :dashboard, "vehicles" => :vehicles, "fill_ups" => :vehicles }[controller_name] %>
 <% bills_page = :supplies if controller_path == "supplies" || controller_path.start_with?("supplies/") %>
 <%# The other links' page, tinted like the Bills page you're on: Settings covers the pages it opens %>
 <% nav_page = case controller_path
@@ -43,8 +43,8 @@
           <%= link_to nav_label("dashboard.png", t("layouts.header.dashboard")), household_dashboard_path(nav_household), class: "inline-flex items-center gap-1 rounded-lg px-2 py-1 hover:underline hover:font-bold #{'bg-blue-100 font-bold text-blue-900' if bills_page == :dashboard}", "aria-current": (bills_page == :dashboard ? "page" : nil) %>
           <%= link_to nav_label("ledger.png", t("layouts.header.supplies")), household_supplies_path(nav_household), class: "inline-flex items-center gap-1 rounded-lg px-2 py-1 hover:underline hover:font-bold #{'bg-blue-100 font-bold text-blue-900' if bills_page == :supplies}", "aria-current": (bills_page == :supplies ? "page" : nil) %>
           <%# Car is under construction: its Soon tag goes at launch %>
-          <%= link_to household_car_path(nav_household), class: "inline-flex items-center gap-1 rounded-lg px-2 py-1 hover:underline hover:font-bold #{'bg-blue-100 font-bold text-blue-900' if bills_page == :car}", "aria-current": (bills_page == :car ? "page" : nil) do %>
-            <%= nav_label("car.png", t("layouts.header.car")) %><span class="rounded-full border-[1.5px] border-amber-700 bg-amber-100 px-1.5 text-xs font-bold text-amber-900"><%= t("layouts.header.soon") %></span>
+          <%= link_to household_vehicles_path(nav_household), class: "inline-flex items-center gap-1 rounded-lg px-2 py-1 hover:underline hover:font-bold #{'bg-blue-100 font-bold text-blue-900' if bills_page == :vehicles}", "aria-current": (bills_page == :vehicles ? "page" : nil) do %>
+            <%= nav_label("car.png", t("layouts.header.vehicles")) %>
           <% end %>
         </nav>
       <% elsif pending.positive? %>

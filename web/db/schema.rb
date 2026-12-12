@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_100001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -160,6 +160,41 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_120000) do
     t.date "published_on", null: false
     t.datetime "fetched_at", null: false
     t.index ["base", "quote", "rated_on"], name: "index_exchange_rates_on_base_and_quote_and_rated_on", unique: true
+  end
+
+  create_table "fill_ups", force: :cascade do |t|
+    t.bigint "household_id", null: false
+    t.bigint "vehicle_id", null: false
+    t.date "filled_on", null: false
+    t.integer "odometer", null: false
+    t.string "fuel", null: false
+    t.decimal "litres", precision: 7, scale: 2, null: false
+    t.decimal "unit_price", precision: 8, scale: 2, null: false
+    t.string "discount_mode", default: "per_litre", null: false
+    t.decimal "discount_value", precision: 10, scale: 2
+    t.string "discount_kind"
+    t.decimal "paid", precision: 12, scale: 2, null: false
+    t.boolean "paid_edited", default: false, null: false
+    t.string "currency", default: "TWD", null: false
+    t.boolean "full_tank", default: true, null: false
+    t.boolean "missed_before", default: false, null: false
+    t.string "station"
+    t.string "invoice_no"
+    t.bigint "payment_method_id"
+    t.bigint "filled_by_id"
+    t.bigint "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_fill_ups_on_created_by_id"
+    t.index ["filled_by_id"], name: "index_fill_ups_on_filled_by_id"
+    t.index ["household_id", "invoice_no"], name: "index_fill_ups_on_household_id_and_invoice_no", unique: true, where: "(invoice_no IS NOT NULL)"
+    t.index ["household_id"], name: "index_fill_ups_on_household_id"
+    t.index ["payment_method_id"], name: "index_fill_ups_on_payment_method_id"
+    t.index ["vehicle_id", "odometer"], name: "index_fill_ups_on_vehicle_id_and_odometer"
+    t.index ["vehicle_id"], name: "index_fill_ups_on_vehicle_id"
+    t.check_constraint "discount_mode::text = ANY (ARRAY['per_litre'::character varying, 'total'::character varying]::text[])", name: "fill_ups_discount_mode"
+    t.check_constraint "fuel::text = ANY (ARRAY['92'::character varying, '95'::character varying, '98'::character varying, 'diesel'::character varying]::text[])", name: "fill_ups_fuel"
+    t.check_constraint "litres > 0::numeric AND unit_price >= 0::numeric AND paid >= 0::numeric", name: "fill_ups_amounts"
   end
 
   create_table "forwarding_inboxes", force: :cascade do |t|
@@ -1012,6 +1047,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_120000) do
     t.check_constraint "type::text = ANY (ARRAY['GasAccount'::character varying, 'ElectricityAccount'::character varying, 'WaterAccount'::character varying]::text[])", name: "utility_accounts_type"
   end
 
+  create_table "vehicles", force: :cascade do |t|
+    t.bigint "household_id", null: false
+    t.string "kind", null: false
+    t.string "brand"
+    t.string "model"
+    t.integer "year"
+    t.string "nickname"
+    t.string "plate"
+    t.string "fuel", null: false
+    t.decimal "tank_litres", precision: 6, scale: 1
+    t.integer "start_odometer", default: 0, null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "archived_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["household_id"], name: "index_vehicles_on_household_id"
+    t.check_constraint "fuel::text = ANY (ARRAY['92'::character varying, '95'::character varying, '98'::character varying, 'diesel'::character varying]::text[])", name: "vehicles_fuel"
+    t.check_constraint "kind::text = ANY (ARRAY['car'::character varying, 'scooter'::character varying]::text[])", name: "vehicles_kind"
+  end
+
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "auth_handoffs", "users", on_delete: :cascade
@@ -1025,6 +1080,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_120000) do
   add_foreign_key "drive_backup_files", "drive_backups", on_delete: :cascade
   add_foreign_key "drive_backups", "households"
   add_foreign_key "drive_backups", "users", column: "connected_by_id"
+  add_foreign_key "fill_ups", "households"
+  add_foreign_key "fill_ups", "payment_methods", on_delete: :nullify
+  add_foreign_key "fill_ups", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "fill_ups", "users", column: "filled_by_id", on_delete: :nullify
+  add_foreign_key "fill_ups", "vehicles"
   add_foreign_key "forwarding_inboxes", "households"
   add_foreign_key "identities", "users"
   add_foreign_key "import_batch_changes", "import_batches"
@@ -1110,4 +1170,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_120000) do
   add_foreign_key "utility_accounts", "categories"
   add_foreign_key "utility_accounts", "households"
   add_foreign_key "utility_accounts", "payment_methods"
+  add_foreign_key "vehicles", "households"
 end

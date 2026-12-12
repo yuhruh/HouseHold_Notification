@@ -1,0 +1,23 @@
+<%# One chart card: the ECharts canvas (chart_controller; a bar may open its own address) and a "view as
+    table" toggle, as on Expense Analysis %>
+<section class="card-raised space-y-2 rounded-2xl bg-white p-4">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="font-bold"><%= title %></h2>
+    <% if local_assigns[:hint] %><span class="text-xs text-gray-600"><%= hint %></span><% end %>
+  </div>
+  <% if local_assigns[:note] %><p class="text-xs text-gray-700"><%= note %></p><% end %>
+  <div class="<%= local_assigns[:css] || 'h-56' %> w-full" role="img" aria-label="<%= title %>" data-controller="chart" data-chart-option-value="<%= option.to_json %>"></div>
+  <details class="text-sm">
+    <summary class="cursor-pointer text-gray-600"><%= t("vehicles.analysis.as_table") %></summary>
+    <div class="mt-2 overflow-x-auto">
+      <table class="w-full border-separate border-spacing-0 text-left">
+        <thead class="[&_th]:border-b [&_th]:border-gray-400"><tr><th class="pr-3"></th><% table[:columns].each do |c| %><th class="pr-3 text-center"><%= c %></th><% end %></tr></thead>
+        <tbody>
+          <% table[:rows].each do |label, values| %>
+            <tr><th class="pr-3 text-left font-semibold"><%= label %></th><% values.each do |v| %><td class="pr-3 text-center"><%= v %></td><% end %></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </details>
+</section>

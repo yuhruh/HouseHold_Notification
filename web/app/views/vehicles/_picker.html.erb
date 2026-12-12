@@ -1,0 +1,62 @@
+<%# Which vehicle: none with one vehicle; chips (All · Car · Scooter · +) with two; from three, or once one
+    is archived, one "All vehicles ▾" button that opens the list (year, brand, model, plate, odometer) %>
+<% household = Current.household %>
+<% keep = { view: @view, period: (params[:period] if params[:period].present?) }.compact %>
+<% chip = "inline-flex min-h-11 items-center gap-1.5 rounded-xl border-[1.5px] px-3 text-sm font-bold whitespace-nowrap" %>
+<% on = "border-2 border-blue-900 bg-blue-100 text-blue-900" %>
+<% off = "border-gray-400 bg-white text-gray-700 hover:bg-gray-50" %>
+<% add = policy(Vehicle).write? %>
+<% if @vehicles.size <= 1 && @archived.empty? %>
+  <% if add %>
+    <%= link_to new_household_vehicle_path(household), class: "#{chip} #{off} self-start", aria: { label: t("vehicles.picker.add") } do %>+ <span><%= t("vehicles.picker.add") %></span><% end %>
+  <% end %>
+<% elsif @vehicles.size == 2 && @archived.empty? %>
+  <nav aria-label="<%= t("vehicles.picker.label") %>" class="flex flex-wrap items-center gap-2" data-vehicle-picker="chips">
+    <%= link_to t("vehicles.picker.all"), household_vehicles_path(household, **keep), class: "#{chip} #{@chosen ? off : on}", "aria-current": (@chosen ? nil : "page") %>
+    <% @vehicles.each do |vehicle| %>
+      <% here = @chosen == vehicle %>
+      <%= link_to household_vehicles_path(household, vehicle: vehicle.id, **keep), class: "#{chip} #{here ? on : off}", "aria-current": (here ? "page" : nil) do %>
+        <%= vehicle_icon(vehicle, size: 18) %><span><%= vehicle.display_name %></span>
+      <% end %>
+    <% end %>
+    <% if add %><%= link_to "+", new_household_vehicle_path(household), class: "#{chip} #{off} px-3.5", aria: { label: t("vehicles.picker.add") } %><% end %>
+  </nav>
+<% else %>
+  <details class="group relative" data-controller="dropdown" data-vehicle-picker="list">
+    <summary class="<%= chip %> <%= off %> w-full cursor-pointer list-none justify-between text-base sm:w-80 [&::-webkit-details-marker]:hidden">
+      <span class="flex items-center gap-2">
+        <% if @chosen %><%= vehicle_icon(@chosen, size: 18) %><%= @chosen.display_name %><% else %><%= t("vehicles.picker.all_vehicles", count: @vehicles.size) %><% end %>
+      </span>
+      <svg class="h-4 w-4 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </summary>
+    <div class="absolute left-0 z-30 mt-2 w-[min(24rem,calc(100vw-2rem))] space-y-2 rounded-2xl border-2 border-(--card-line) bg-white p-3 shadow-lg">
+      <p class="font-bold"><%= t("vehicles.picker.sheet_title") %></p>
+      <ul class="divide-y divide-gray-200">
+        <% rows = [ [ nil, t("vehicles.picker.all_vehicles", count: @vehicles.size), t("vehicles.picker.all_hint") ] ] + @vehicles.map { [ it, it.display_name, [ it.description.presence, "#{km(it.odometer)} km" ].compact.join(" · ") ] } %>
+        <% rows.each do |vehicle, name, line| %>
+          <% here = @chosen == vehicle %>
+          <li>
+            <%= link_to household_vehicles_path(household, vehicle: vehicle&.id, **keep), class: "flex min-h-11 items-center gap-3 rounded-lg px-2 py-2 #{here ? 'bg-blue-50' : 'hover:bg-gray-50'}", "aria-current": (here ? "page" : nil) do %>
+              <span class="flex h-9 w-10 shrink-0 items-center justify-center rounded-lg border-[1.5px] border-gray-300 bg-gray-50"><%= vehicle ? vehicle_icon(vehicle) : tag.b(t("vehicles.picker.all"), class: "text-xs") %></span>
+              <span class="min-w-0 flex-1"><span class="block font-bold"><%= name %></span><span class="block text-xs text-gray-600"><%= line %></span></span>
+              <% if here %><span class="font-bold text-blue-900" aria-hidden="true">✓</span><% end %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+      <% if add %>
+        <%= link_to new_household_vehicle_path(household), class: "flex min-h-11 items-center justify-center gap-1 rounded-xl border-2 border-dashed border-gray-500 font-bold text-gray-700" do %>+ <%= t("vehicles.picker.add") %><% end %>
+      <% end %>
+      <% if @archived.any? %>
+        <details>
+          <summary class="cursor-pointer text-sm font-bold text-blue-800"><%= t("vehicles.picker.archived", count: @archived.size) %></summary>
+          <ul class="mt-1">
+            <% @archived.each do |vehicle| %>
+              <li><%= link_to household_vehicles_path(household, vehicle: vehicle.id, **keep), class: "flex min-h-11 items-center gap-2 rounded-lg px-2 text-gray-700 hover:bg-gray-50" do %><%= vehicle_icon(vehicle, size: 18) %><%= vehicle.display_name %><span class="text-xs text-gray-500"><%= vehicle.description %></span><% end %></li>
+            <% end %>
+          </ul>
+        </details>
+      <% end %>
+    </div>
+  </details>
+<% end %>

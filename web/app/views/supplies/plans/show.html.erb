@@ -8,7 +8,7 @@
 <% else %>
   <div class="mx-auto w-full max-w-3xl space-y-5 py-4">
     <h1 class="text-2xl font-bold sm:text-3xl"><%= link_to @supply.name, household_supply_path(Current.household, @supply), class: "hover:underline" %></h1>
-    <%= turbo_frame_tag "supply_plan" do %>
+    <%= turbo_frame_tag "supply_plan", class: "block" do %>
       <%= render "supplies/plans/card", supply: @supply, forecast: @forecast, plan: @plan, last: @last %>
     <% end %>
   </div>

@@ -34,7 +34,7 @@
   <%= render "supplies/forecast", supply: @supply, forecast: @forecast %>
   <%# Plan a purchase: a row that opens the card in its place (supplies/plans) %>
   <% if policy(@supply).update? && @supply.archived_at.nil? %>
-    <%= turbo_frame_tag "supply_plan" do %><%= render "supplies/plans/row", supply: @supply %><% end %>
+    <%= turbo_frame_tag "supply_plan", class: "block" do %><%= render "supplies/plans/row", supply: @supply %><% end %>
   <% end %>
 
   <%= render "supplies/where_to_buy", supply: @supply, where: @where_to_buy %>

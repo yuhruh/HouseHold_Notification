@@ -17,6 +17,9 @@ module VehiclesHelper
   # The drawn pump and e-invoice (icons/log_fuel.png): logging a fill-up
   def fuel_icon(css: "h-8 w-8 shrink-0 object-contain") = image_tag("icons/log_fuel.png", alt: "", class: css)
 
+  # The drawn pump, piggy bank and discount (icons/fuel_saving.png): what fuel costs and what discounts save
+  def fuel_saving_icon(css: "h-8 w-8 shrink-0 object-contain") = image_tag("icons/fuel_saving.png", alt: "", class: css)
+
   def member_name(user) = user.display_name.presence || user.email_address.to_s.split("@").first
 
   def fuel_label(fuel) = t("vehicles.fuels.#{fuel}")

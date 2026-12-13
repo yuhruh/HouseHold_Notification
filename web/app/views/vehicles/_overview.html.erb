@@ -1,7 +1,7 @@
 <%# Overview: "Filled up today?" with a button per vehicle, then the month in sentences. On a computer the
     spend bars and the latest fill-ups sit beside them %>
 <% household = Current.household %>
-<% icons = { "car" => vehicle_icon("car"), "scooter" => vehicle_icon("scooter"), fuel: fuel_icon, money: tag.b("NT$", class: "text-xs"),
+<% icons = { "car" => vehicle_icon("car"), "scooter" => vehicle_icon("scooter"), fuel: fuel_icon, money: fuel_saving_icon,
              gauge: image_tag("icons/odometer_gauge.png", alt: "", class: "h-5 w-5 object-contain") } %>
 <% backgrounds = { "car" => "bg-blue-100", "scooter" => "bg-blue-100", fuel: "bg-orange-100", money: "bg-violet-100", gauge: "bg-gray-100" } %>
 <% loggable = (@chosen && !@chosen.archived? ? [ @chosen ] : @vehicles) %>

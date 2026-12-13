@@ -1,0 +1,9 @@
+<% content_for :title, t("vehicles.export.title") %>
+<%# Export… on its own page: without JavaScript, or opened in a new tab %>
+<div class="mx-auto w-full max-w-xl space-y-4 py-4" data-controller="vehicle-export" <%= tag.attributes(data: vehicle_export_data(@choice)) %>>
+  <%= link_to "‹ #{t('vehicles.index.title')}", household_vehicles_path(Current.household), class: "text-sm font-bold text-blue-800 hover:underline" %>
+  <%= page_title("export.png", t("vehicles.export.title")) %>
+  <section class="card-raised rounded-2xl bg-white p-4">
+    <%= render "vehicles/exports/form", choice: @choice %>
+  </section>
+</div>

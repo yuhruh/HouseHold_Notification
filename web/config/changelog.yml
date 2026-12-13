@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.45.0"
+  date: 2026-12-13
+  en:
+    - "Vehicles: Export… on Fill-ups and Analysis downloads a CSV for Excel, Numbers or Google Sheets. Tick Fill-ups, Analysis or both, pick the vehicles and the dates (this year, last year, the last 12 months or all), and the line above Download says what you'll get."
+    - "The file has the analysis first (totals per vehicle, spend per month, km/L per full tank, discounts by kind, price per litre), then every fill-up, oldest first, with a Vehicle column. 中文 names show right in Excel."
+  zh-TW:
+    - "車輛：「加油紀錄」和「分析」多了「匯出…」，可下載 CSV 檔，用 Excel、Numbers 或 Google 試算表打開。勾選加油紀錄、分析或兩者，選好車輛和日期（今年、去年、最近 12 個月或全部），下載鍵上方會寫出檔案裡有什麼。"
+    - "檔案先放分析（各車合計、每月油費、每次加滿的 km/L、各種折扣、每公升價格），再放每一筆加油紀錄，由舊到新，並有「車輛」欄。中文在 Excel 也不會變成亂碼。"
 - version: "1.44.0"
   date: 2026-12-13
   en:

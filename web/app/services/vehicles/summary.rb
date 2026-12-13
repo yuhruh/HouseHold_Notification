@@ -2,15 +2,17 @@ module Vehicles
   # The numbers behind Vehicles › Overview, Fill-ups and Analysis, for one vehicle or All (every
   # vehicle: an archived one too, in the months it was used), this month or this year: what was spent
   # on fuel, km driven, litres, what discounts saved, spend per month per vehicle (the side-by-side
-  # bars), discounts by kind, and the price per litre at the pump and after discounts.
+  # bars), discounts by kind, and the price per litre at the pump and after discounts. Given a range
+  # (Vehicles › Export…), the same numbers over those dates instead, a month for every month in them.
   class Summary
     PERIODS = %w[month year].freeze
     MONTHS_SHOWN = 6 # the month view's chart: this month and the 5 before
 
     attr_reader :household, :vehicles, :period, :today
 
-    def initialize(household, vehicles:, period: "month", today: household.today)
+    def initialize(household, vehicles:, period: "month", today: household.today, range: nil)
       @household = household
+      @range = range
       @period = period.to_s.presence_in(PERIODS) || "month"
       @today = today
       @all_fill_ups = household.fill_ups.where(vehicle_id: vehicles.map(&:id)).to_a
@@ -18,7 +20,7 @@ module Vehicles
       @vehicles = vehicles.select { |vehicle| !vehicle.archived? || @all_fill_ups.any? { it.vehicle_id == vehicle.id && months_range.cover?(it.filled_on) } }
     end
 
-    def range = period == "year" ? today.all_year : today.all_month
+    def range = @range || (period == "year" ? today.all_year : today.all_month)
     def previous_range = period == "year" ? (today - 1.year).all_year : today.prev_month.all_month
 
     def fill_ups = @fill_ups ||= in_range(range)
@@ -44,14 +46,17 @@ module Vehicles
 
     # The months on the charts: the last 6 (month view) or this year's 12
     def months
-      @months ||= if period == "year"
+      @months ||= if @range
+        first = @range.begin.beginning_of_month
+        (0..((@range.end.year * 12 + @range.end.month) - (first.year * 12 + first.month))).map { first >> it }
+      elsif period == "year"
         (1..12).map { Date.new(today.year, it, 1) }
       else
         (MONTHS_SHOWN - 1).downto(0).map { today.beginning_of_month << it }
       end
     end
 
-    def months_range = months.first..months.last.end_of_month
+    def months_range = @range || (months.first..months.last.end_of_month)
 
     # { vehicle => [spend in each of the months] }
     def spend_by_month
@@ -61,9 +66,9 @@ module Vehicles
       end
     end
 
-    # What discounts saved this year, by where they came from, the largest first
+    # What discounts saved this year (or in the range), by where they came from, the largest first
     def discounts_by_kind
-      in_range(today.all_year).select { it.saved.positive? }.group_by(&:discount_kind)
+      in_range(@range || today.all_year).select { it.saved.positive? }.group_by(&:discount_kind)
         .map { |kind, list| [ kind, sum(list, &:saved), list.size ] }.sort_by { -it[1] }
     end
 

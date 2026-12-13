@@ -68,6 +68,8 @@ Rails.application.routes.draw do
     # Vehicles: the household's cars and scooters, their fill-ups, km/L and fuel analysis. The tab was
     # called Car while it was a preview; its old address still opens it
     get "car", to: redirect("/h/%{household_id}/vehicles")
+    # Export…: the fill-ups and the analysis of the vehicles and dates picked, as one CSV
+    resource :vehicle_export, path: "vehicles/export", only: :show, controller: "vehicles/exports"
     resources :vehicles, only: %i[index new create edit update] do
       patch :archive, on: :member
     end

@@ -42,4 +42,12 @@ class Vehicles::SummaryTest < ActiveSupport::TestCase
     later = Vehicles::Summary.new(@home, vehicles: [ @car, @scooter ], today: Date.new(2027, 8, 1))
     assert_not_includes later.vehicles, @scooter
   end
+
+  test "over a range (Export…): a month for each month in it, discounts and km in those dates" do
+    summary = Vehicles::Summary.new(@home, vehicles: [ @car, @scooter ], today: @today, range: Date.new(2026, 11, 15)..Date.new(2026, 12, 12))
+    assert_equal [ Date.new(2026, 11, 1), Date.new(2026, 12, 1) ], summary.months
+    assert_equal 741 + 232 + 557 + 769 + 102 + 104, summary.spent
+    assert_equal [ [ "Credit card", 25 + 19 + 26, 3 ], [ "Station app", 10, 1 ] ], summary.discounts_by_kind
+    assert_equal 42_566 - 41_463, summary.km(@car)
+  end
 end

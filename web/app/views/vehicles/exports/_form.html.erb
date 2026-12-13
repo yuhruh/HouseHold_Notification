@@ -1,0 +1,45 @@
+<%# Export…'s choices: what (Fill-ups, Analysis), which vehicles, which dates, then one line saying what
+    the CSV will hold and Download. In the sheet (vehicles/export) the line follows each tick
+    (vehicle_export_controller); on its own page it says what was asked for %>
+<% household = Current.household %>
+<% pill = "flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border-[1.5px] border-gray-400 bg-white px-3 text-sm font-bold text-gray-700 has-checked:border-2 has-checked:border-blue-900 has-checked:bg-blue-100 has-checked:text-blue-900 has-focus-visible:outline-2 has-focus-visible:outline-blue-600" %>
+<% card = "flex cursor-pointer items-start gap-3 rounded-xl border-[1.5px] border-gray-300 bg-white px-3 py-2.5 has-checked:border-2 has-checked:border-blue-900 has-checked:bg-blue-50 has-focus-visible:outline-2 has-focus-visible:outline-blue-600" %>
+<%= form_with url: household_vehicle_export_path(household, format: :csv), method: :get, data: { turbo: false, action: "change->vehicle-export#update submit->vehicle-export#downloaded" }, class: "space-y-3" do %>
+  <fieldset class="space-y-2">
+    <legend class="mb-1.5 text-sm font-bold text-gray-700"><%= t("vehicles.export.what") %></legend>
+    <% [ [ "fill_ups", "log_fuel.png" ], [ "analysis", "fuel_saving.png" ] ].each do |part, icon| %>
+      <label class="<%= card %>" data-export-part="<%= part %>">
+        <%= check_box_tag "what[]", part, choice.what.include?(part), id: "export_what_#{part}", class: "mt-1 h-5 w-5 shrink-0 accent-blue-900", data: { vehicle_export_target: "what" } %>
+        <span class="min-w-0 flex-1"><b class="block"><%= t("vehicles.export.#{part}") %></b><span class="block text-sm text-gray-600"><%= t("vehicles.export.#{part}_hint") %></span></span>
+        <%= image_tag "icons/#{icon}", alt: "", class: "h-8 w-8 shrink-0 object-contain" %>
+      </label>
+    <% end %>
+  </fieldset>
+  <fieldset>
+    <legend class="mb-1.5 text-sm font-bold text-gray-700"><%= t("vehicles.export.vehicles") %></legend>
+    <div class="flex flex-wrap gap-2">
+      <% choice.vehicles.each do |vehicle| %>
+        <label class="<%= pill %>">
+          <%= check_box_tag "vehicles[]", vehicle.id, choice.picked.include?(vehicle), id: "export_vehicle_#{vehicle.id}", class: "sr-only", data: { vehicle_export_target: "vehicle", name: vehicle.display_name } %>
+          <%= vehicle_icon(vehicle, size: 16) %><%= vehicle.archived? ? t("vehicles.export.sold", name: vehicle.display_name) : vehicle.display_name %>
+        </label>
+      <% end %>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend class="mb-1.5 text-sm font-bold text-gray-700"><%= t("vehicles.export.dates") %></legend>
+    <div class="flex flex-wrap gap-2">
+      <% Vehicles::ExportChoice::DATES.each do |key| %>
+        <label class="<%= pill %>">
+          <%= radio_button_tag "dates", key, choice.dates == key, id: "export_dates_#{key}", class: "sr-only", data: { vehicle_export_target: "dates" } %>
+          <%= key == "last_year" ? choice.last_year : t("vehicles.export.#{key}") %>
+        </label>
+      <% end %>
+    </div>
+  </fieldset>
+  <p class="rounded-xl bg-gray-100 px-3 py-2 text-sm text-gray-800" data-vehicle-export-target="line" aria-live="polite"><%= t("vehicles.export.intro") %></p>
+  <button type="submit" data-vehicle-export-target="download"
+          class="btn-press flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-blue-200 px-4 py-2.5 text-lg font-bold text-gray-900 disabled:cursor-not-allowed disabled:opacity-50">
+    <%= image_tag "icons/export.png", alt: "", class: "h-6 w-6 object-contain" %><%= t("vehicles.export.download") %>
+  </button>
+<% end %>

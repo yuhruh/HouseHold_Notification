@@ -20,6 +20,17 @@ module VehiclesHelper
   # The drawn pump, piggy bank and discount (icons/fuel_saving.png): what fuel costs and what discounts save
   def fuel_saving_icon(css: "h-8 w-8 shrink-0 object-contain") = image_tag("icons/fuel_saving.png", alt: "", class: css)
 
+  # Export…'s sheet: each vehicle's fill-ups in each of the dates, and the words of its line
+  # (vehicle_export_controller), as data attributes of the element the controller is on
+  def vehicle_export_data(choice)
+    words = { both: t("vehicles.export.line_both"), fill_ups: t("vehicles.export.line_fill_ups"), analysis: t("vehicles.export.line_analysis"),
+              vehicles: t("vehicles.export.line_vehicles"), tick_what: t("vehicles.export.tick_what"), tick_vehicle: t("vehicles.export.tick_vehicle"),
+              nothing: t("vehicles.export.nothing"),
+              dates: { this_year: t("vehicles.export.dates_this_year", year: choice.today.year), last_year: t("vehicles.export.dates_this_year", year: choice.last_year),
+                       last_12: t("vehicles.export.dates_last_12"), all: t("vehicles.export.dates_all") } }
+    { vehicle_export_counts_value: choice.counts.to_json, vehicle_export_words_value: words.to_json }
+  end
+
   def member_name(user) = user.display_name.presence || user.email_address.to_s.split("@").first
 
   def fuel_label(fuel) = t("vehicles.fuels.#{fuel}")

@@ -9,11 +9,14 @@
 <div class="space-y-4">
   <div class="flex flex-wrap items-center justify-between gap-2">
     <h2 class="text-lg font-bold"><%= t("vehicles.analysis.heading", period: period_label, who: @chosen ? @chosen.display_name : vehicles_who(s.vehicles)) %></h2>
-    <nav class="inline-flex overflow-hidden rounded-xl border-[1.5px] border-gray-400" aria-label="<%= t("vehicles.analysis.month") %> / <%= t("vehicles.analysis.year") %>">
-      <% %w[month year].each do |period| %>
-        <%= link_to t("vehicles.analysis.#{period}"), household_vehicles_path(household, period:, **keep), class: "flex min-h-11 items-center px-4 text-sm font-bold #{s.period == period ? 'bg-blue-900 text-white' : 'bg-white text-gray-700'}", "aria-current": (s.period == period ? "page" : nil) %>
-      <% end %>
-    </nav>
+    <div class="flex flex-wrap items-center gap-2">
+      <nav class="inline-flex overflow-hidden rounded-xl border-[1.5px] border-gray-400" aria-label="<%= t("vehicles.analysis.month") %> / <%= t("vehicles.analysis.year") %>">
+        <% %w[month year].each do |period| %>
+          <%= link_to t("vehicles.analysis.#{period}"), household_vehicles_path(household, period:, **keep), class: "flex min-h-11 items-center px-4 text-sm font-bold #{s.period == period ? 'bg-blue-900 text-white' : 'bg-white text-gray-700'}", "aria-current": (s.period == period ? "page" : nil) %>
+        <% end %>
+      </nav>
+      <%= render "export_button", choice: local_assigns[:export] %>
+    </div>
   </div>
   <div class="grid grid-cols-2 gap-3 lg:grid-cols-4" data-vehicle-numbers>
     <div class="<%= stat %>"><p class="text-xs font-bold text-gray-600"><%= t("vehicles.analysis.spent") %></p><p class="text-lg font-extrabold"><%= money(s.spent, currency) %></p><p class="text-xs text-gray-600"><%= t("vehicles.analysis.previous_#{s.period}", amount: money(s.previous_spent, currency)) %></p></div>

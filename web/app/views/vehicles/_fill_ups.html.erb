@@ -18,6 +18,7 @@
       <% end %>
     </div>
   <% end %>
+  <%= render "export_button", choice: local_assigns[:export], count: true %>
   <%= render "spend_chart" unless params[:top_ups] == "1" && @imported %>
   <%= render "fill_up_rows", fill_ups: @fill_ups, empty: (t("vehicles.fill_ups.none_lately") if @earlier.to_i.positive?) %>
   <% if @earlier.to_i.positive? %>

@@ -7,15 +7,11 @@ module VehiclesHelper
 
   def vehicle_color(vehicle, vehicles) = COLORS[(vehicles.index(vehicle) || 0) % COLORS.size]
 
+  # The drawn car and scooter (icons/car.png, icons/scooter.png) are wider than tall: a little wider
+  # than size, as tall as size
   def vehicle_icon(vehicle_or_kind, size: 20, css: "shrink-0")
     kind = vehicle_or_kind.is_a?(Vehicle) ? vehicle_or_kind.kind : vehicle_or_kind.to_s
-    paths = if kind == "scooter"
-      '<circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><path d="M8 17.5h7.5l2.5-5h-5"/><path d="M14 5h2.5l2 7.5"/><path d="M5.5 15v-3h7"/>'
-    else
-      '<path d="M5 17H3v-5l2-5h14l2 5v5h-2"/><path d="M3 12h18"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9.5 17h5"/>'
-    end
-    tag.svg(paths.html_safe, class: css, width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2,
-            "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true")
+    image_tag("icons/#{kind == "scooter" ? "scooter" : "car"}.png", alt: "", width: (size * 1.4).round, height: size, class: "#{css} object-contain")
   end
 
   # The drawn pump and e-invoice (icons/log_fuel.png): logging a fill-up

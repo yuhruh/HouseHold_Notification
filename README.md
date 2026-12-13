@@ -4,7 +4,7 @@ A shared, installable web app (PWA) for bills: expenses, maintenance and taxes, 
 **ledgers** (帳本), one for a home, another for a company or anything else. It started as the
 replacement for a family Google Sheet of household expenses, and reminds everyone before things are
 due. It also keeps track of household **supplies** (toilet paper, shampoo, drinks…) and says when to
-buy more.
+buy more, and of the family's **vehicles**: every fill-up, km/L and what fuel really costs.
 
 **Live:** https://household-tracker.up.railway.app
 
@@ -17,7 +17,7 @@ sign-up needed:
 |---|---|
 | `demo@example.com` | `JFhKym4aj4Cv` |
 
-It's a sample household with made-up bills and supplies, separate from any real household. Other
+It's a sample household with made-up bills, supplies and a car and scooter, separate from any real household. Other
 visitors use the same account, so what you see may have been changed. To keep it working for the next
 person, account settings, deleting the account or household, invitations, Google and Drive links,
 utility logins and photo uploads are locked and marked "Not in the demo"; everything else works.
@@ -36,7 +36,10 @@ totals per type) and adds:
   the owner's Google Drive and a one-time import of the sheet history;
 - **Supplies**: what the household keeps in stock, what it paid and where, a predicted run-out date
   for each item and a restock alert in time to buy more, with product barcodes and Taiwan e-invoice
-  (發票) QR codes to fill things in.
+  (發票) QR codes to fill things in;
+- **Vehicles**: cars and scooters with a fuel log scanned from the gas station's e-invoice, km/L per
+  full tank, cost per km, monthly fuel spend and the real price per litre after discounts, with old
+  fill-ups imported from a Scooter Helper (機車小幫手) backup and a CSV export.
 
 It runs as one Rails 8 service on Railway with one Postgres database, and supports zh-TW and English.
 Desktop browsers and Android (installed PWA) are supported. iPhone is not a supported platform in v1
@@ -157,7 +160,7 @@ Home Screen.
 - **Your menu** at the right: My Account, Theme (Light / Dark / Auto) and Language switches, Getting
   Started, About This App, Install App and Sign Out. On a phone both menus open as sheets from the
   bottom.
-- Under 1550px a **tab bar** holds Bills, Analysis, Supplies and **New**. New asks **What do you want
+- Under 1550px a **tab bar** holds Bills, Analysis, Supplies, Vehicles and **New**. New asks **What do you want
   to add?** with two big cards, **Bill** and **Supply**, always in the same places (the one for the
   page you're on is tinted). Under them a light green box, **Other ways to add supplies**, holds
   **Scan barcode**, **Receipt / invoice** and **Restock**. On a phone it is a sheet from the bottom;
@@ -257,7 +260,7 @@ Home Screen.
     then the ones without, fewest left first.
 
   To Buy and Favorites show their groups and cards in one centred column at every width. After
-  **Used 1** or Undo the lists put themselves in order at once, counts and headings included.
+  **Used 1** the item moves to its new place once its ✓ line goes, counts and headings included.
 - **All's filters**, any number at once: **Expiring** (shown only while something is expiring) and
   one chip per category in use, each colour's chips side by side. Several categories show the items
   in any of them, and Expiring keeps only the expiring ones among them. A chosen chip is blue with a
@@ -282,8 +285,19 @@ Home Screen.
   restock, never less than the last count ("Total: 25 bottles" on the item's page, "Total: 25" in
   the lists).
 - An item's page has the **Stock Forecast** card with **Used 1 bottle** (the item's own unit: Used 1
-  roll, Used 1 pack; updates in place, with Undo for 8 seconds) and **Restock**, **Inventory:** to
-  correct the count, then **Where to buy**, **History** and **Price history**, folded. **Edit item**
+  roll, Used 1 pack) and **Restock**, **Inventory:** to correct the count, then **Plan a purchase**,
+  **Where to buy**, **History** and **Price history**, folded.
+- **Used 1** asks first ("Used 1 bottle of Shampoo? Cancel · Yes, save"), so a stray tap records
+  nothing. Its **▾** picks 2, 3, 4, 6 or any number, and **Save** records them as one line ("Save:
+  used 3 bottles"); more than is left is refused. Once saved, a green ✓ line with **Undo** shows for 8
+  seconds right under the buttons tapped, on the card, the row or the item's page. With several
+  brands, **Which one did you use?** stays open after a pick, with a ✓ line for it, so a second brand
+  is one more pick.
+- **Plan a purchase:** type how many you'd buy and the date on the pack, and a timeline says whether
+  they'll all be used before they expire. What's in stock is used first (the forecast's run-out
+  date), then the new ones at the usual rate. If some would be left, it says how many, with **Buy 12
+  anyway** or **Buy 10 instead** (the most used up in time); **Bought them? Restock** opens Restock
+  with the number and the date filled in. Nothing is saved until Restock. **Edit item**
   (a dialog on a computer) changes the item's settings and corrects any purchase still in stock;
   **Archive** hides it and stops its alerts. **‹ Back to Supplies** returns to the view the item was
   opened from: the same tab, filters and search (remembered per browser tab). On a phone the star
@@ -363,6 +377,36 @@ Home Screen.
   push is off or no device confirms it within an hour.
 - Everyone in the ledger can see Supplies; owners and co-owners add, edit, archive and star.
 
+**Vehicles** (`/h/:id/vehicles`)
+- The ledger's cars and scooters (Brand · Model · Year, and a nickname to tell two apart), each with
+  the drawn car or scooter icon. Fuel stays here: it doesn't go into Bills or Expense Analysis.
+- **Log a fill-up** by scanning the gas station's Taiwan e-invoice (litres, price, date and the
+  discount line are filled in; the parser skips negative lines, so the discount is the item amounts
+  minus the invoice total) or by typing it in: odometer, litres, price per litre and any discount,
+  per litre or on the total. The choice is remembered on the device, and who filled up is you unless
+  it's changed.
+- **km/L per full tank** (`Vehicles::Tanks`): the km since the previous full fill-up over every litre
+  put in since, so a top-up's litres count in the next full tank. A fill-up marked "I missed one
+  before this" starts a new run instead of inventing a number, and a tank 5% under the recent average
+  is flagged.
+- Each fill-up shows what was really paid per litre after the discount, with ▲ or ▼ against the last
+  fill-up of the same fuel and why: the pump price moved, or the discount did.
+- **Analysis**: cost per km, fuel spend per month with a bar for each vehicle side by side (a bar
+  opens the page its month is on), and what discounts saved, by kind.
+- **Fill-ups** lists every fill-up, 20 a page (10, 50, 100 or a custom number, remembered on the
+  device), with the pages above and under the list; a month split across two pages says (continued)
+  and keeps the whole month's total.
+- **Export…** on Fill-ups and Analysis downloads one CSV (with a BOM, so 中文 opens right in Excel):
+  the analysis as tables (totals per vehicle, spend per month, km/L per full tank, discounts by kind,
+  price per litre), then every fill-up, oldest first, for the vehicles and dates picked. No plates.
+- **Import from Scooter Helper (機車小幫手):** choose the app's backup file and say which of your
+  vehicles each old one is (a matching plate is picked; an old one nobody has is added as sold).
+  Before anything is saved, the check lists repeats (skipped), fill-ups that look like one already
+  logged (keep yours, use the file's, or both), odometers going backwards, likely top-ups (over 1.25×
+  the median km/L, each with a tick box) and amounts that aren't price × litres (what was paid is
+  always kept, as a discount on the total). After importing, a ✓ line has **Undo** for the whole
+  import until one of its fill-ups is edited.
+
 **Sheet import**
 - Upload the sheet's CSV export, review a preview of new / changed / unchanged / error rows, then
   commit.
@@ -439,6 +483,10 @@ Errors from requests and jobs go to Sentry.
   decodes the two QR codes (Big5, UTF-8 or Base64 item names); `Supplies::BarcodeLookup` checks the
   household's own barcodes, then a 30-day shared cache of public product facts, then the outside
   databases, each with a 3-second timeout that falls back to an empty form.
+- **Another app's backup, read safely:** a Scooter Helper backup is a SQLite file from the user's
+  phone, so `Vehicles::ScooterHelper::Reader` opens it read-only with `PRAGMA trusted_schema = OFF`,
+  reads only its two tables, and treats any SQLite error as an unreadable file. Tests build a made-up
+  backup at run time, so no real one is committed.
 - **CI** (GitHub Actions, [`.github/workflows/ci.yml`](.github/workflows/ci.yml)): Brakeman,
   bundler-audit, importmap audit, RuboCop, unit/integration tests and system tests. Railway
   deploys `main` automatically.
@@ -516,8 +564,11 @@ In short:
    **Used 1 roll**) now and then, or correct the count under **Inventory:**, and tap **Restock** (or
    add the 發票) after shopping. Tapped Used 1 on the wrong brand? Tap that line in the item's
    **History** to move it. The app learns how fast each item goes and sends a restock alert in time.
-   Star the things you buy again and again to find them under **Favorites**.
-10. **If a reminder fails**, the owner sees it in the daily summary and can resend it from the
+   Star the things you buy again and again to find them under **Favorites**. Before buying a big
+   pack, **Plan a purchase** on the item's page says whether you'll use it up before it expires.
+10. **Vehicles:** add your car or scooter, then log each fill-up by scanning the gas station's
+   e-invoice. Have years of fill-ups in Scooter Helper? Import its backup on the Vehicles page.
+11. **If a reminder fails**, the owner sees it in the daily summary and can resend it from the
    ledger menu → **Ledger Settings → Reminder delivery**.
 
 ## Documentation

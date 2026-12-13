@@ -1,13 +1,14 @@
 <%# Export…: opens the sheet (vehicles/export); without JavaScript, the same choices on a page. Shown
-    when the vehicles on screen have a fill-up. With count: true, how many sits to its left %>
+    when the vehicles on screen have a fill-up. With count: true, how many sits to its left,
+    and between: (Fill-ups' "20 a page") goes in between %>
 <% if choice && choice.total.positive? %>
   <% button = link_to nav_label("export.png", t("vehicles.export.button")), household_vehicle_export_path(Current.household, vehicle: @chosen&.id),
                       data: { action: "vehicle-export#open", export_button: true },
                       class: "btn-press press-sm inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-amber-100 px-3 py-1.5 text-sm font-medium text-gray-900" %>
   <% if local_assigns[:count] %>
     <div class="flex items-center justify-between gap-2 px-1">
-      <span class="text-sm text-gray-600"><%= t("vehicles.export.count", count: choice.total, vehicles: t("vehicles.export.line_vehicles", count: choice.picked.size, name: choice.picked.first.display_name)) %></span>
-      <%= button %>
+      <span class="min-w-0 text-sm text-gray-600"><%= t("vehicles.export.count", count: choice.total, vehicles: t("vehicles.export.line_vehicles", count: choice.picked.size, name: choice.picked.first.display_name)) %></span>
+      <span class="flex shrink-0 items-center gap-2"><%= local_assigns[:between] %><%= button %></span>
     </div>
   <% else %>
     <%= button %>

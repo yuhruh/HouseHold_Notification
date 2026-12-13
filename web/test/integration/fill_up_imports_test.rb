@@ -55,13 +55,9 @@ class FillUpImportsTest < ActionDispatch::IntegrationTest
 
     follow_redirect!
     assert_select "[data-imported-line]", text: /Imported 31 fill-ups.*See the 2 top-ups/m
-    # The last 12 months, then a year more at a time
-    assert_select "[data-fill-ups-earlier]", text: /since January 2026 · \d+ earlier.*Show 2025/m
-    assert_select "#month-2026-09"
-    assert_select "#month-2025-12", count: 0
-    get household_vehicles_path(@home, view: "fill_ups", since: "2025-01-01")
-    assert_select "#month-2025-01"
-    assert_select "[data-fill-ups-earlier]", text: /1 earlier.*Show 2020/m
+    # Every fill-up, 20 a page
+    assert_select "[data-fill-up-pages]", count: 2, text: /1–20 of 31/
+    assert_select "[data-fill-ups-earlier]", count: 0
 
     # An imported top-up says why it was marked one
     get edit_household_fill_up_path(@home, @car.fill_ups.where(full_tank: false).order(:odometer).first)

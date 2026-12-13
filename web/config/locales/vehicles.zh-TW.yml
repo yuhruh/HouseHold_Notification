@@ -122,11 +122,11 @@ zh-TW:
       paid_per_litre_html: "每公升 <b>%{price}</b>"
       same: "持平"
       by: "%{name}加的"
-      none_lately: "最近 12 個月沒有加油紀錄。"
-      since:
-        one: "從%{date}起 · 更早還有 1 筆"
-        other: "從%{date}起 · 更早還有 %{count} 筆"
-      show_year: "顯示 %{year} 年"
+      per_page:
+        one: "每頁 %{count} 筆"
+        other: "每頁 %{count} 筆"
+      per_page_label: "每頁幾筆加油紀錄"
+      continued: "（續）"
       imported:
         one: "已匯入 1 筆加油紀錄"
         other: "已匯入 %{count} 筆加油紀錄"

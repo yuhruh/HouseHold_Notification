@@ -1,8 +1,9 @@
-<%# Fill-ups: the spend bars (a bar per vehicle per month; tapping one jumps to that vehicle's month), with
-    the fill-ups right below: the last 12 months, then a year more at a time. Right after an import, a ✓
-    line says how many came in, with Undo and the top-ups it guessed %>
+<%# Fill-ups, as wide as the page: the spend bars (a bar per vehicle per month; tapping one opens the page
+    that vehicle's month is on), with the fill-ups right below, 20 a page (or 10 / 50 / 100 / Custom…) and
+    the pages above and under them. Right after an import, a ✓ line says how many came in, with Undo and
+    the top-ups it guessed %>
 <% household = Current.household %>
-<div class="mx-auto max-w-3xl space-y-4">
+<div class="mx-auto w-full space-y-4">
   <% if @imported %>
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border-[1.5px] border-green-700 bg-green-50 px-3 py-2 text-sm text-green-950" data-imported-line>
       <b>✓ <%= t("vehicles.fill_ups.imported", count: @imported.imported_count) %></b>
@@ -18,15 +19,9 @@
       <% end %>
     </div>
   <% end %>
-  <%= render "export_button", choice: local_assigns[:export], count: true %>
+  <%= render "export_button", choice: local_assigns[:export], count: true, between: (render("fill_up_per") if @total.to_i > [ @per.to_i, 10 ].min) %>
   <%= render "spend_chart" unless params[:top_ups] == "1" && @imported %>
-  <%= render "fill_up_rows", fill_ups: @fill_ups, empty: (t("vehicles.fill_ups.none_lately") if @earlier.to_i.positive?) %>
-  <% if @earlier.to_i.positive? %>
-    <% year = @earlier_year %>
-    <p class="flex flex-wrap items-center justify-between gap-2 px-1 text-sm text-gray-700" data-fill-ups-earlier>
-      <span><%= t("vehicles.fill_ups.since", date: l(@since, format: :vehicle_month), count: @earlier) %></span>
-      <%= link_to t("vehicles.fill_ups.show_year", year:), household_vehicles_path(household, view: "fill_ups", vehicle: @chosen&.id, since: Date.new(year, 1, 1).iso8601, anchor: "month-#{year}-12"),
-            class: "btn-press inline-flex min-h-11 items-center rounded-xl bg-blue-100 px-3 font-bold text-gray-900" %>
-    </p>
-  <% end %>
+  <%= render "fill_up_pages" %>
+  <%= render "fill_up_rows", fill_ups: @fill_ups %>
+  <%= render "fill_up_pages" %>
 </div>

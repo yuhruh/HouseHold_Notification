@@ -1,0 +1,22 @@
+<%# Fill-ups › the pages, above the list and under it: "1–20 of 279" and ‹ Previous · 1 2 3 … 14 · Next ›.
+    Only when there's more than one page; the links keep the vehicle and the import being looked at %>
+<% if @pages.to_i > 1 %>
+  <% link = "inline-flex min-h-9 min-w-9 items-center justify-center rounded-md border border-gray-400 bg-white px-2.5 font-medium text-gray-900 hover:bg-gray-50" %>
+  <% at = ->(n) { household_vehicles_path(Current.household, view: "fill_ups", vehicle: @chosen&.id, imported: @imported&.id, top_ups: (1 if @imported && params[:top_ups] == "1"), page: n) } %>
+  <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-sm" data-fill-up-pages>
+    <p class="text-gray-600"><%= t("records.pagination.showing", from: (@page - 1) * @per + 1, to: [ @page * @per, @total ].min, total: @total) %></p>
+    <nav class="flex flex-wrap items-center gap-1" aria-label="<%= t("records.pagination.label") %>">
+      <% if @page > 1 %><%= link_to t("records.pagination.previous"), at.(@page - 1), class: link, rel: "prev" %><% end %>
+      <% page_window(@page, @pages).each do |n| %>
+        <% if n.nil? %>
+          <span class="px-1 text-gray-500">…</span>
+        <% elsif n == @page %>
+          <span class="inline-flex min-h-9 min-w-9 items-center justify-center rounded-md bg-gray-800 px-2.5 font-medium text-white" aria-current="page"><%= n %></span>
+        <% else %>
+          <%= link_to n, at.(n), class: link %>
+        <% end %>
+      <% end %>
+      <% if @page < @pages %><%= link_to t("records.pagination.next"), at.(@page + 1), class: link, rel: "next" %><% end %>
+    </nav>
+  </div>
+<% end %>

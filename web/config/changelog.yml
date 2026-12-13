@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.46.0"
+  date: 2026-12-13
+  en:
+    - "Vehicles › Fill-ups: the list is as wide as the page on a computer, and shows every fill-up, 20 a page, with the pages above the list and under it. Pick 10, 50, 100 or your own number from the menu next to Export…; this device remembers it."
+    - "Tapping a month's bar in the spend chart opens the page that month is on. A month split across two pages says (continued), and its total is still the whole month's."
+  zh-TW:
+    - "車輛 › 加油紀錄：電腦上清單和頁面一樣寬，並列出所有加油紀錄，每頁 20 筆，清單上方和下方都有頁碼。可在「匯出…」旁的選單改成每頁 10、50、100 筆或自訂筆數，這台裝置會記住。"
+    - "點油費長條圖的某個月，會打開那個月所在的頁面。一個月分在兩頁時，第二頁會標示（續），月合計仍是整個月的金額。"
 - version: "1.45.0"
   date: 2026-12-13
   en:

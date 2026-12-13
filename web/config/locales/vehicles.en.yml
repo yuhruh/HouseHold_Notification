@@ -122,11 +122,11 @@ en:
       paid_per_litre_html: "paid <b>%{price}/L</b>"
       same: "same"
       by: "by %{name}"
-      none_lately: "No fill-ups in the last 12 months."
-      since:
-        one: "That's since %{date} · 1 earlier"
-        other: "That's since %{date} · %{count} earlier"
-      show_year: "Show %{year}"
+      per_page:
+        one: "%{count} a page"
+        other: "%{count} a page"
+      per_page_label: "Fill-ups a page"
+      continued: "(continued)"
       imported:
         one: "Imported 1 fill-up"
         other: "Imported %{count} fill-ups"

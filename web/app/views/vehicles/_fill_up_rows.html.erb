@@ -11,7 +11,7 @@
   <section class="card-raised rounded-2xl bg-white px-4 pt-1 pb-2" data-fill-up-list>
     <% fill_ups.group_by { it.filled_on.beginning_of_month }.each do |month, list| %>
       <h3 id="month-<%= month.strftime('%Y-%m') %>" class="flex scroll-mt-24 justify-between gap-2 pt-3 pb-1 text-sm font-extrabold text-gray-700">
-        <span><%= @chosen ? "#{l(month, format: :vehicle_month)} · #{@chosen.display_name}" : t("vehicles.fill_ups.month_all", month: l(month, format: :vehicle_month)) %></span>
+        <span><%= @chosen ? "#{l(month, format: :vehicle_month)} · #{@chosen.display_name}" : t("vehicles.fill_ups.month_all", month: l(month, format: :vehicle_month)) %><% if month == @continued %> <span class="font-semibold text-gray-500" data-continued><%= t("vehicles.fill_ups.continued") %></span><% end %></span>
         <span><%= money(@month_totals.fetch(month) { list.sum(&:paid) }, currency) %></span>
       </h3>
       <ul class="divide-y divide-gray-200 border-t border-gray-200">

@@ -136,7 +136,7 @@ module VehiclesHelper
     labels = summary.months.map { l(it, format: :vehicle_chart_month) }
     series = vehicles.map do |vehicle|
       { name: vehicle.display_name, type: "bar", barGap: "10%", itemStyle: { color: vehicle_color(vehicle, vehicles), borderRadius: [ 3, 3, 0, 0 ] },
-        data: spend[vehicle].each_with_index.map { |amount, i| { value: amount.to_f, url: household_vehicles_path(Current.household, view: "fill_ups", vehicle: vehicle.id, anchor: "month-#{summary.months[i].strftime('%Y-%m')}") } } }
+        data: spend[vehicle].each_with_index.map { |amount, i| { value: amount.to_f, url: household_vehicles_path(Current.household, view: "fill_ups", vehicle: vehicle.id, month: summary.months[i].strftime("%Y-%m"), anchor: "month-#{summary.months[i].strftime('%Y-%m')}") } } }
     end
     option = { tooltip: { trigger: "axis" }, legend: { bottom: 0 }, grid: { left: 8, right: 8, top: 16, bottom: 36, containLabel: true },
                xAxis: { type: "category", data: labels }, yAxis: { type: "value" }, series: }

@@ -79,11 +79,16 @@ class VehiclesTest < ActionDispatch::IntegrationTest
     fill(scooter, "2026-12-10", 12_304, 3.6, 29.0, discount: nil)
 
     get household_vehicles_path(@home)
-    assert_select "[data-filled-today] a[href=?]", new_household_fill_up_path(@home, vehicle_id: car.id), text: /汽車/
-    assert_select "[data-filled-today] a[href=?]", new_household_fill_up_path(@home, vehicle_id: scooter.id), text: /機車/
-    assert_select "[data-vehicle-sentences] li", text: /你的汽車上一箱跑了 14.6 km\/L/
-    assert_select "[data-vehicle-sentences] li", text: /兩台車這個月的油錢是 NT\$1,532/
-    assert_select "[data-vehicle-sentences] li", text: /上個月是 NT\$1,740/
+    assert_select "[data-vehicle-card=?]", car.id.to_s do
+      assert_select "a[data-log-fill-up][href=?]", new_household_fill_up_path(@home, vehicle_id: car.id), text: "+ 記一筆加油"
+      assert_select "p", text: /14.6\s*km\/L/
+      assert_select "a[href=?]", edit_household_vehicle_path(@home, car), text: "編輯"
+    end
+    assert_select "[data-vehicle-card=?] a[data-log-fill-up][href=?]", scooter.id.to_s, new_household_fill_up_path(@home, vehicle_id: scooter.id)
+    assert_select "[data-vehicle-month]", text: /NT\$1,532/
+    assert_select "[data-vehicle-month]", text: /上個月 NT\$1,740/
+    assert_select "[data-latest-fill-ups] tbody tr", 3
+    assert_select "[data-controller=chart]", 0
     assert_select "dialog[data-fill-up-way-target=dialog]"
 
     get household_vehicles_path(@home, view: "fill_ups")
@@ -111,7 +116,8 @@ class VehiclesTest < ActionDispatch::IntegrationTest
     sign_in_as users(:google_only)
     get household_vehicles_path(@home)
     assert_response :success
-    assert_select "[data-filled-today]", 0
+    assert_select "[data-vehicle-card=?]", car.id.to_s
+    assert_select "[data-log-fill-up]", 0
     assert_select "a[href=?]", new_household_vehicle_path(@home), 0
     get household_vehicles_path(@home, view: "fill_ups")
     assert_select "[data-fill-up-list] a", 0
@@ -133,7 +139,7 @@ class VehiclesTest < ActionDispatch::IntegrationTest
     assert car.reload.archived?
     assert_equal 5, car.fill_ups.count
     get household_vehicles_path(@home)
-    assert_select "[data-filled-today] a", text: /汽車/, count: 0
+    assert_select "[data-vehicle-card=?]", car.id.to_s, count: 0
     assert_select "[data-vehicle-picker=list] details summary", text: /已賣掉或封存（1）/
 
     patch archive_household_vehicle_path(@home, car)
@@ -146,6 +152,6 @@ class VehiclesTest < ActionDispatch::IntegrationTest
     make_vehicle(@home)
     get household_vehicles_path(@home)
     assert_select "h1", text: "Vehicles"
-    assert_select "[data-filled-today] h2", "Filled up today?"
+    assert_select "[data-vehicle-card] a[data-log-fill-up]", "+ Log a fill-up"
   end
 end

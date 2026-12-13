@@ -42,6 +42,9 @@ module Vehicles
 
     def spent_by(vehicle) = sum(fill_ups.select { it.vehicle_id == vehicle.id }, &:paid)
 
+    # The vehicle's latest fill-up, of any date (Overview's card: "Last fill-up")
+    def last_fill_up(vehicle) = @all_fill_ups.select { it.vehicle_id == vehicle.id }.max_by { [ it.filled_on, it.odometer ] }
+
     def tanks(vehicle) = (@tanks ||= {})[vehicle.id] ||= Tanks.new(vehicle, @all_fill_ups.select { it.vehicle_id == vehicle.id })
 
     # The months on the charts: the last 6 (month view) or this year's 12

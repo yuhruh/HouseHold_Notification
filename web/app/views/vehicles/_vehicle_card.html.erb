@@ -1,0 +1,53 @@
+<%# One vehicle on Overview: its name, fuel and odometer, and Edit; the last tank's km/L and how it
+    compares with the tanks before (vehicles_helper#tank_status); this month's (or year's) fuel and the
+    last fill-up; then + Log a fill-up, which asks Scan or Type once (vehicles/how). wide: the only card
+    (one vehicle chosen), laid out in a row on a computer %>
+<% household = Current.household %>
+<% currency = household.default_currency %>
+<% status, kml, usual = tank_status(summary.tanks(vehicle)) %>
+<% last = summary.last_fill_up(vehicle) %>
+<% wide = local_assigns[:wide] %>
+<% stat = "rounded-xl border-[1.5px] border-gray-200 bg-gray-50 px-3 py-1.5" %>
+<article class="card-raised flex flex-col gap-3 rounded-2xl bg-white p-4 <%= 'sm:col-span-2 lg:col-span-3 lg:flex-row lg:items-center lg:gap-6' if wide %>" data-vehicle-card="<%= vehicle.id %>">
+  <div class="flex items-start justify-between gap-2 <%= 'lg:w-56 lg:shrink-0' if wide %>">
+    <div class="flex min-w-0 items-center gap-3">
+      <span class="flex h-10 w-11 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-gray-800 bg-blue-100"><%= vehicle_icon(vehicle, size: 20) %></span>
+      <span class="min-w-0">
+        <b class="block truncate text-lg leading-6"><%= vehicle.display_name %></b>
+        <span class="block text-sm text-gray-600"><%= fuel_label(vehicle.fuel) %> · <%= km(vehicle.odometer) %> km</span>
+      </span>
+    </div>
+    <% if writer %>
+      <%= link_to t("vehicles.overview.edit"), edit_household_vehicle_path(household, vehicle),
+            class: "-my-1.5 inline-flex min-h-11 shrink-0 items-center px-1 text-sm font-semibold text-blue-800 underline",
+            aria: { label: t("vehicles.overview.edit_label", name: vehicle.display_name) } %>
+    <% end %>
+  </div>
+  <div class="<%= 'lg:min-w-0 lg:flex-1' if wide %>">
+    <% if kml %>
+      <p class="text-3xl leading-9 font-extrabold"><%= km_per_litre(kml) %> <span class="text-lg">km/L</span></p>
+      <div class="min-h-6"><%= tank_chip(status, usual) %></div>
+    <% else %>
+      <p class="text-3xl leading-9 font-extrabold text-gray-500">– <span class="text-lg">km/L</span></p>
+      <p class="min-h-6 text-sm text-gray-600"><%= t("vehicles.overview.waiting") %></p>
+    <% end %>
+  </div>
+  <dl class="grid grid-cols-2 gap-2 <%= 'lg:w-72 lg:shrink-0' if wide %>">
+    <div class="<%= stat %>">
+      <dt class="text-xs font-bold text-gray-600"><%= t("vehicles.overview.this_#{summary.period}") %></dt>
+      <dd class="font-extrabold"><%= money(summary.spent_by(vehicle), currency) %></dd>
+    </div>
+    <div class="<%= stat %>">
+      <dt class="text-xs font-bold text-gray-600"><%= t("vehicles.overview.last_fill_up") %></dt>
+      <dd class="font-extrabold"><%= last ? l(last.filled_on, format: last.filled_on.year == summary.today.year ? :vehicle_day : :vehicle_day_year) : t("vehicles.overview.none_yet") %></dd>
+    </div>
+  </dl>
+  <% if writer && !vehicle.archived? %>
+    <%= link_to new_household_fill_up_path(household, vehicle_id: vehicle.id),
+          data: { action: "fill-up-way#open", fill_up_way_vehicle_param: vehicle.id, fill_up_way_name_param: vehicle.display_name, log_fill_up: true },
+          aria: { label: t("vehicles.overview.log_label", name: vehicle.display_name) },
+          class: "btn-press flex min-h-11 items-center justify-center rounded-xl bg-blue-200 px-3 font-bold text-gray-900 #{'lg:w-48 lg:shrink-0' if wide}" do %>
+      <%= t("vehicles.overview.log") %>
+    <% end %>
+  <% end %>
+</article>

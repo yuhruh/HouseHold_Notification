@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Vehicles › Filled up today?: a vehicle's button asks once how to log it, Scan e-invoice or Type it in
+// Vehicles › Overview: a vehicle card's + Log a fill-up asks once how to log it, Scan e-invoice or Type it in
 // (the vehicles/how sheet), and remembers the answer on this device. After that the button goes straight
 // to that way; the scan page offers "Type it in instead" and the form "Type it in instead" of a scan, and
 // taking either one is remembered too.

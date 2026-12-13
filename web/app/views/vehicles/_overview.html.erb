@@ -1,53 +1,94 @@
-<%# Overview: "Filled up today?" with a button per vehicle, then the month in sentences. On a computer the
-    spend bars and the latest fill-ups sit beside them %>
+<%# Overview, one column: the month on one line (fuel, last month, discounts; the spend bars are a tap away
+    on Analysis), a card per vehicle (vehicles/vehicle_card), the links, then the latest 3 fill-ups as a
+    table. Up to 4 cards, as there were buttons before; a viewer sees them without + Log a fill-up %>
 <% household = Current.household %>
-<% icons = { "car" => vehicle_icon("car"), "scooter" => vehicle_icon("scooter"), fuel: fuel_icon, money: fuel_saving_icon,
-             gauge: image_tag("icons/odometer_gauge.png", alt: "", class: "h-5 w-5 object-contain") } %>
-<% backgrounds = { "car" => "bg-blue-100", "scooter" => "bg-blue-100", fuel: "bg-orange-100", money: "bg-violet-100", gauge: "bg-gray-100" } %>
-<% loggable = (@chosen && !@chosen.archived? ? [ @chosen ] : @vehicles) %>
-<div class="grid gap-4 lg:grid-cols-[26rem_1fr] lg:items-start">
-  <div class="space-y-4">
+<% currency = household.default_currency %>
+<% s = @summary %>
+<% cards = (@chosen ? [ @chosen ] : @vehicles).first(4) %>
+<% loggable = cards.reject(&:archived?) %>
+<% names = (@vehicles + @archived).index_by(&:id) %>
+<div class="space-y-4">
+  <section class="card-raised flex flex-wrap items-baseline gap-x-5 gap-y-1 rounded-2xl bg-white px-4 py-3" data-vehicle-month>
+    <h2 class="text-sm font-extrabold text-gray-700">
+      <%= t("vehicles.overview.so_far", period: s.period == "year" ? s.today.year : l(s.today, format: :vehicle_month)) %><%= " · #{@chosen.display_name}" if @chosen %>
+    </h2>
+    <% if s.fill_ups.any? %>
+      <b class="text-2xl leading-8"><%= money(s.spent, currency) %></b>
+    <% else %>
+      <span class="font-semibold"><%= t("vehicles.overview.nothing_#{s.period}") %></span>
+    <% end %>
+    <% if s.previous_spent.positive? %><span><%= t("vehicles.overview.last_#{s.period}", amount: money(s.previous_spent, currency)) %></span><% end %>
+    <% if s.saved.positive? %><span><%= t("vehicles.overview.saved_html", amount: money(s.saved, currency)) %></span><% end %>
+    <%= link_to t("vehicles.overview.by_month"), household_vehicles_path(household, view: "analysis", vehicle: @chosen&.id, period: params[:period].presence),
+          class: "inline-flex min-h-11 items-center text-sm font-bold text-blue-800 underline sm:ml-auto" %>
+  </section>
+
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-vehicle-cards>
+    <% cards.each do |vehicle| %>
+      <%= render "vehicle_card", vehicle:, summary: s, writer:, wide: @chosen.present? %>
+    <% end %>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
     <% if writer && loggable.any? %>
-      <section class="card-raised space-y-3 rounded-2xl bg-blue-50 p-4" data-filled-today>
-        <h2 class="text-lg font-bold"><%= t("vehicles.overview.filled_today") %></h2>
-        <div class="flex gap-2">
-          <% loggable.first(4).each do |vehicle| %>
-            <%= link_to new_household_fill_up_path(household, vehicle_id: vehicle.id),
-                  data: { action: "fill-up-way#open", fill_up_way_vehicle_param: vehicle.id, fill_up_way_name_param: vehicle.display_name },
-                  class: "btn-press flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl bg-blue-200 px-2 py-2 font-bold text-gray-900 #{'text-sm' if loggable.size > 2}" do %>
-              <%= vehicle_icon(vehicle, size: 18) %><span class="truncate"><%= vehicle.display_name %></span>
-            <% end %>
-          <% end %>
-        </div>
-        <%= link_to scan_household_fill_ups_path(household, vehicle_id: loggable.first.id), data: { controller: "fill-up-way", action: "fill-up-way#remember", fill_up_way_way_param: "scan" },
-              class: "inline-flex min-h-11 items-center gap-2 text-sm font-bold text-blue-800 underline" do %>
-          <%= image_tag "icons/import.png", alt: "", class: "h-5 w-5 object-contain" %><%= t("vehicles.overview.scan") %>
-        <% end %>
-      </section>
-    <% end %>
-    <h2 class="px-1 text-sm font-extrabold text-gray-700"><%= t("vehicles.overview.so_far", period: @summary.period == "year" ? @summary.today.year : l(@summary.today, format: :vehicle_month)) %></h2>
-    <ul class="card-raised space-y-3 rounded-2xl bg-white p-4" data-vehicle-sentences>
-      <% vehicle_sentences(@summary).each do |icon, html| %>
-        <li class="flex items-start gap-3">
-          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-gray-800 <%= backgrounds[icon] %>"><%= icons[icon] %></span>
-          <span class="pt-1.5 leading-snug"><%= html %></span>
-        </li>
+      <%= link_to scan_household_fill_ups_path(household, vehicle_id: loggable.first.id), data: { controller: "fill-up-way", action: "fill-up-way#remember", fill_up_way_way_param: "scan" },
+            class: "inline-flex min-h-11 items-center gap-2 font-bold text-blue-800 underline" do %>
+        <%= image_tag "icons/import.png", alt: "", class: "h-5 w-5 object-contain" %><%= t("vehicles.overview.scan") %>
       <% end %>
-    </ul>
+    <% end %>
     <% if writer %>
-      <p class="flex flex-wrap gap-x-4 gap-y-1 px-1 text-sm">
-        <% (@chosen ? [ @chosen ] : @vehicles).each do |vehicle| %>
-          <%= link_to t("vehicles.overview.edit_vehicle", name: vehicle.display_name), edit_household_vehicle_path(household, vehicle), class: "inline-flex min-h-11 items-center font-semibold text-blue-800 underline" %>
-        <% end %>
-      </p>
-      <%= link_to new_household_fill_up_import_path(household), class: "btn-press inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm font-bold text-gray-900", data: { import_old_fill_ups: true } do %>
-        <%= image_tag "icons/import.png", alt: "", class: "h-5 w-5 object-contain" %><%= t("vehicles.overview.import") %>
+      <%= link_to new_household_fill_up_import_path(household), class: "inline-flex min-h-11 items-center gap-2 font-bold text-blue-800 underline", data: { import_old_fill_ups: true } do %>
+        <%= t("vehicles.overview.import") %>
       <% end %>
     <% end %>
-    <p class="px-1 text-xs text-gray-600"><%= t("vehicles.index.service_soon") %></p>
+    <span class="text-xs text-gray-600 sm:ml-auto"><%= t("vehicles.index.service_soon") %></span>
   </div>
-  <div class="hidden space-y-4 lg:block">
-    <%= render "spend_chart" %>
-    <%= render "fill_up_rows", fill_ups: @fill_ups, more: true %>
-  </div>
+
+  <% if @fill_ups.any? %>
+    <section class="card-raised rounded-2xl bg-white px-4 pt-2 pb-1" data-latest-fill-ups>
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="font-bold"><%= t("vehicles.overview.latest") %></h2>
+        <%= link_to t("vehicles.overview.all_fill_ups"), household_vehicles_path(household, view: "fill_ups", vehicle: @chosen&.id),
+              class: "inline-flex min-h-11 items-center text-sm font-bold text-blue-800 underline" %>
+      </div>
+      <table class="w-full border-separate border-spacing-0 text-sm tabular-nums sm:text-base">
+        <thead>
+          <tr class="text-left text-xs font-extrabold text-gray-600">
+            <th scope="col" class="border-b-[1.5px] border-gray-300 py-1.5 pr-2"><%= t("vehicles.overview.col_date") %></th>
+            <th scope="col" class="border-b-[1.5px] border-gray-300 py-1.5 pr-2"><%= t("vehicles.overview.col_vehicle") %></th>
+            <th scope="col" class="border-b-[1.5px] border-gray-300 py-1.5 pr-2 max-sm:hidden"><%= t("vehicles.overview.col_filled") %></th>
+            <th scope="col" class="border-b-[1.5px] border-gray-300 py-1.5 pr-2">km/L</th>
+            <th scope="col" class="border-b-[1.5px] border-gray-300 py-1.5 text-right"><%= t("vehicles.overview.col_paid") %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @fill_ups.each_with_index do |fill_up, index| %>
+            <% vehicle = names[fill_up.vehicle_id] %>
+            <% tanks = s.tanks(vehicle) %>
+            <% tank = tanks.tank(fill_up) %>
+            <% low = tanks.low_percent(fill_up) %>
+            <% line = index == @fill_ups.size - 1 ? "" : "border-b border-gray-200" %>
+            <% day = l(fill_up.filled_on, format: :vehicle_day) %>
+            <tr data-fill-up-id="<%= fill_up.id %>">
+              <td class="<%= line %> py-2.5 pr-2 font-bold whitespace-nowrap">
+                <% if writer %><%= link_to day, edit_household_fill_up_path(household, fill_up), class: "inline-flex min-h-11 items-center -my-2.5 text-gray-900 underline decoration-gray-300 underline-offset-4" %><% else %><%= day %><% end %>
+              </td>
+              <td class="<%= line %> py-2.5 pr-2">
+                <span class="inline-flex items-center gap-1.5 font-semibold"><%= vehicle_icon(vehicle, size: 15) %><span class="truncate"><%= vehicle.display_name %></span></span>
+              </td>
+              <td class="<%= line %> py-2.5 pr-2 max-sm:hidden"><%= t("vehicles.overview.filled_at", litres: number_with_precision(fill_up.litres, precision: 1), price: per_litre(fill_up.paid_per_litre, fill_up.currency)) %></td>
+              <td class="<%= line %> py-2.5 pr-2">
+                <span class="inline-flex flex-wrap items-center gap-1.5">
+                  <% if tank %><b><%= km_per_litre(tank.km_per_litre) %></b><% elsif !fill_up.top_up? %>–<% end %>
+                  <% if fill_up.top_up? %><span class="rounded-full border-[1.5px] border-gray-500 bg-gray-100 px-1.5 text-[11px] font-bold text-gray-700"><%= t("vehicles.fill_ups.top_up") %></span><% end %>
+                  <% if low %><span class="rounded-full border-[1.5px] border-amber-600 bg-amber-100 px-1.5 text-[11px] font-bold whitespace-nowrap text-amber-900">⚠ <%= t("vehicles.fill_ups.low", percent: low) %></span><% end %>
+                </span>
+              </td>
+              <td class="<%= line %> py-2.5 text-right font-bold whitespace-nowrap"><%= money(fill_up.paid, fill_up.currency) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+  <% end %>
 </div>

@@ -1,6 +1,6 @@
 <% content_for :title, t(".title") %>
 <%# Vehicles: what the page is for, then which vehicle (vehicles/picker) and Overview · Fill-ups · Analysis
-    (vehicles/switch). With no vehicle yet, vehicles/first_visit. Filled up today?'s buttons ask Scan or Type
+    (vehicles/switch). With no vehicle yet, vehicles/first_visit. + Log a fill-up asks Scan or Type
     once (vehicles/how, remembered on this device) %>
 <% writer = policy(FillUp).write? %>
 <%# Export…: on Fill-ups and Analysis, its sheet once on the page (vehicles/export) %>

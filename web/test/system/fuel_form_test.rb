@@ -2,7 +2,7 @@ require "test_helper"
 
 # Log a fill-up: as you type, the form works out what was paid, this tank's km/L and cost per km, and the
 # price per litre against the last fill-up of the same fuel; it questions an odometer below the last one
-# and a big gap (fuel_form_controller). Filled up today? asks Scan or Type once and remembers it
+# and a big gap (fuel_form_controller). + Log a fill-up asks Scan or Type once and remembers it
 class FuelFormTest < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 390, 844 ]
 
@@ -27,7 +27,7 @@ class FuelFormTest < ActionDispatch::SystemTestCase
 
     visit household_vehicles_path(home, locale: "en")
     shot "1-overview"
-    find("[data-filled-today] a", text: /Car|汽車/).click
+    find("[data-vehicle-card]", text: /Car|汽車/).find("a[data-log-fill-up]").click
     assert_selector "dialog[open]"
     shot "2-how"
     find("dialog[open] a[data-fill-up-way-way-param=type]").click
@@ -60,7 +60,7 @@ class FuelFormTest < ActionDispatch::SystemTestCase
 
     # Remembered: the car's button goes straight to the form now
     visit household_vehicles_path(home)
-    find("[data-filled-today] a", text: /Car|汽車/).click
+    find("[data-vehicle-card]", text: /Car|汽車/).find("a[data-log-fill-up]").click
     assert_selector "form[data-controller=fuel-form]"
     assert_no_selector "dialog[open]"
   end

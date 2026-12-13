@@ -1,5 +1,5 @@
 # Vehicles (the tab): the household's cars and scooters. Under the title, which vehicle (All, or one),
-# then three views: Overview ("Filled up today?" and the month in sentences), Fill-ups (spend per month
+# then three views: Overview (the month on one line, a card per vehicle, the latest 3 fill-ups), Fill-ups (spend per month
 # with the fill-ups below it) and Analysis (Month or Year: totals, km/L per tank, discounts, price per
 # litre). With no vehicle yet, the page says what it's for and offers to add one.
 class VehiclesController < ApplicationController
@@ -27,11 +27,11 @@ class VehiclesController < ApplicationController
       fill_ups = page_of(fill_ups)
     end
     @fill_ups = fill_ups.to_a
-    # A month's heading adds up all of it, also on Overview, which lists only the latest five, and on
-    # Fill-ups, where a month can carry on from one page to the next
+    # A month's heading adds up all of it, also on Fill-ups, where a month can carry on from one page to
+    # the next. Overview lists only the latest three, in a table
     @month_totals = month_totals(@all_fill_ups, @fill_ups) if @view == "fill_ups"
     @month_totals ||= @fill_ups.group_by { it.filled_on.beginning_of_month }.transform_values { it.sum(&:paid) }
-    @fill_ups = @fill_ups.first(5) if @view == "overview"
+    @fill_ups = @fill_ups.first(3) if @view == "overview"
     @prices = Vehicles::PriceChange.new(Current.household.fill_ups.to_a)
   end
 

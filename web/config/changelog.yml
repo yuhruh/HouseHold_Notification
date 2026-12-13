@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.47.0"
+  date: 2026-12-13
+  en:
+    - "Vehicles › Overview: a card for each vehicle with its last tank's km/L (▲ better or ▼ lower than usual), this month's fuel, the last fill-up, + Log a fill-up and Edit, all in one place."
+    - "Above the cards, the month on one line: what fuel cost, last month and what discounts saved. Below them, the latest 3 fill-ups as a table. The spend chart is on Analysis (Spend by month ›) and Fill-ups."
+  zh-TW:
+    - "車輛 › 總覽：每台車一張卡片，有上一箱的 km/L（比平常好 ▲ 或差 ▼）、這個月的油錢、上次加油、「+ 記一筆加油」和「編輯」，一次看清楚。"
+    - "卡片上方用一行寫出這個月的油錢、上個月和折扣省下的錢；下方是最近 3 筆加油紀錄的表格。每月油錢長條圖在「分析」（看每月油錢 ›）和「加油紀錄」。"
 - version: "1.46.0"
   date: 2026-12-13
   en:

@@ -88,44 +88,29 @@ module VehiclesHelper
     end
   end
 
-  # Overview: the month (or year) in plain sentences, each [icon kind, html]
-  def vehicle_sentences(summary)
-    currency = Current.household.default_currency
-    lines = []
-    summary.vehicles.reject(&:archived?).first(3).each do |vehicle|
-      tanks = summary.tanks(vehicle)
-      name = vehicle_subject(vehicle)
-      lines << [ vehicle.kind, tank_sentence(tanks, name) ]
-    end
-    period = t("vehicles.sentences.this_#{summary.period}")
-    if summary.fill_ups.any?
-      spent = t("vehicles.sentences.spent_html", amount: money(summary.spent, currency), who: vehicles_who(summary.vehicles), period:)
-      spent = safe_join([ spent, " ", t("vehicles.sentences.previous_#{summary.period}", amount: money(summary.previous_spent, currency)) ]) if summary.previous_spent.positive?
-      lines << [ :fuel, spent ]
-      if summary.saved.positive?
-        kind = summary.fill_ups.select { it.saved.positive? && it.discount_kind }.group_by(&:discount_kind).max_by { |_, list| list.sum(&:saved) }&.first
-        saved = t("vehicles.sentences.saved_html", amount: money(summary.saved, currency))
-        saved = safe_join([ saved, " ", t("vehicles.sentences.saved_most", kind:) ]) if kind
-        lines << [ :money, saved ]
-      end
-    else
-      lines << [ :fuel, t("vehicles.sentences.nothing_#{summary.period}") ]
-    end
-    readings = summary.vehicles.reject(&:archived?).map { t("vehicles.sentences.odometer_html", name: it.display_name, km: km(it.odometer)) }
-    lines << [ :gauge, safe_join(readings, " · ") ] if readings.any?
-    lines
-  end
-
-  def tank_sentence(tanks, name)
+  # Overview's vehicle card: the last tank's km/L against the tanks before it (up to 5), as
+  # [status, km/L, usual km/L]. :none before any measured tank, :first with only one; else :better or
+  # :worse when 3% or more off the usual, :usual in between
+  def tank_status(tanks)
     last = tanks.last
-    return t("vehicles.sentences.tank_none_html", name:) unless last
-    kml = km_per_litre(last.km_per_litre)
-    return t("vehicles.sentences.tank_first_html", name:, kml:) if tanks.tanks.size < 2
+    return [ :none, nil, nil ] unless last
+    return [ :first, last.km_per_litre, nil ] if tanks.tanks.size < 2
     others = tanks.tanks.values[0...-1].last(Vehicles::Tanks::RECENT)
     usual = others.sum(&:km).to_d / others.sum(&:litres)
     change = (last.km_per_litre - usual) / usual
-    key = if change >= 0.03 then "tank_better_html" elsif change <= -0.03 then "tank_worse_html" else "tank_usual_html" end
-    t("vehicles.sentences.#{key}", name:, kml:, avg: km_per_litre(usual))
+    status = if change >= 0.03 then :better elsif change <= -0.03 then :worse else :usual end
+    [ status, last.km_per_litre, usual ]
+  end
+
+  # The chip under a card's km/L: ▲ better (blue), ▼ lower (amber), about usual (grey); arrow and words,
+  # so it never relies on colour alone
+  def tank_chip(status, usual)
+    css = "inline-flex items-center rounded-full border-[1.5px] px-2 text-xs leading-5 font-bold whitespace-nowrap"
+    case status
+    when :better then tag.span(t("vehicles.overview.better", avg: km_per_litre(usual)), class: "#{css} border-blue-900 bg-blue-100 text-blue-900")
+    when :worse then tag.span(t("vehicles.overview.worse", avg: km_per_litre(usual)), class: "#{css} border-amber-600 bg-amber-100 text-amber-900")
+    when :usual then tag.span(t("vehicles.overview.usual"), class: "#{css} border-gray-400 bg-gray-100 text-gray-700")
+    end
   end
 
   # The side-by-side bars: spend per month, one bar per vehicle; a bar opens that vehicle's month

@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.48.4"
+  date: 2026-12-14
+  en:
+    - "Supplies › Restock: the products you've bought before are buttons under Product or brand. Tap one and the name, how many, the price, the store and the pack size are filled in as last time."
+    - "\"How many were left before this?\" is folded away under one line showing the app's estimate; tap it to change the number."
+  zh-TW:
+    - "日用品 › 補貨：買過的品項會變成「品名或品牌」下方的按鈕，點一下就照上次填好品名、數量、價格、商店和每包數量。"
+    - "「買之前還剩幾個？」收合成一行，顯示 App 的估計，點開就能修改。"
 - version: "1.48.3"
   date: 2026-12-14
   en:

@@ -332,6 +332,28 @@ module SuppliesHelper
 
   # The pack-size controller's values on a form with supplies/_pack_size_field; `prefilled`: the size
   # in it came from the brand already typed in, so typing a new brand clears it
+  # Restock's "Bought before" chips: [short name, latest purchase] per product. The words every
+  # product's name starts with ("INABA CIAO 啾嚕") are left off, so the chips show what differs;
+  # the full name is what a tap fills in
+  def supply_product_chips(supply)
+    purchases = supply.past_products
+    names = purchases.map { it.product_name.squish.split(" ") }
+    shared = names.size > 1 ? names.map(&:size).min.times.take_while { |i| names.map { it[i] }.uniq.size == 1 }.size : 0
+    purchases.zip(names).map do |purchase, words|
+      short = words.drop(shared).join(" ").presence || words.join(" ")
+      [ short.truncate(32), purchase ]
+    end
+  end
+
+  # What a "Bought before" chip fills in: the product, number, price (as paid, in its currency),
+  # store and pack size of that product's last purchase
+  def supply_product_chip_data(purchase)
+    abroad = purchase.paid_abroad? && purchase.paid_currency != Current.household.default_currency
+    { product: purchase.product_name.squish, quantity: purchase.quantity, store: purchase.store.to_s,
+      currency: abroad ? purchase.paid_currency : Current.household.default_currency,
+      price: supply_amount_value(abroad ? purchase.paid_total || purchase.total_price : purchase.total_price).to_s }
+  end
+
   def supply_pack_data(supply, prefilled: false)
     { pack_size_labels_value: supply_pack_labels.to_json, pack_size_sizes_value: supply.pack_sizes.to_json,
       pack_size_item_name_value: supply.name.to_s, pack_size_prefilled_value: prefilled.present? }

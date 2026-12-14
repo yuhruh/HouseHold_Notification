@@ -5,7 +5,7 @@
 <%= render layout: "shared/modal_or_page", locals: { title: t(".title", item: @supply.name), icon: "expense.png" } do %>
   <%= form_with model: @purchase, url: household_supply_purchases_path(Current.household, @supply), class: "space-y-4",
         data: { turbo_frame: "_top", **supply_paid_data(unit: t("supplies.units.#{@supply.unit}_one")), **supply_pack_data(@supply, prefilled: @pack_prefilled),
-                controller: "paid-currency pack-size" } do |form| %>
+                controller: "paid-currency pack-size restock-pick" } do |form| %>
     <% if @purchase.errors.any? %>
       <ul class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"><% @purchase.errors.full_messages.each do |m| %><li><%= m %></li><% end %></ul>
     <% end %>
@@ -18,10 +18,25 @@
     <div data-controller="brand-name" data-brand-name-item-value="<%= @supply.name %>">
       <%= form.label :product_name, t("supplies.purchases.form.product_name"), class: "block text-sm font-medium" %>
       <%= form.text_field :product_name, maxlength: Priced::PRODUCT_NAME_MAX, list: "supply-products", placeholder: @supply.name, class: (@scanned_name ? "#{field} border-green-700 bg-green-50" : field),
-            data: { pack_size_target: "product", brand_name_target: "input", action: "input->pack-size#fill input->brand-name#check" } %>
+            data: { pack_size_target: "product", brand_name_target: "input", action: "input->pack-size#fill input->brand-name#check input->restock-pick#typed" } %>
       <%= render "supplies/product_is_item", supply: @supply, value: @purchase.product_name %>
       <datalist id="supply-products"><% products.each do |product| %><option value="<%= product %>"></option><% end %></datalist>
       <p class="mt-1 text-xs text-gray-600"><%= t(@scanned_name ? "supplies.purchases.form.product_name_scanned" : "supplies.purchases.form.product_name_hint", item: @supply.name) %></p>
+      <%# Bought before: one tap fills in that product as it was last time (restock_pick_controller) %>
+      <% chips = supply_product_chips(@supply) %>
+      <% if chips.any? %>
+        <p id="restock_bought_before" class="mt-2 text-xs font-medium text-gray-700"><%= t("supplies.purchases.form.bought_before") %></p>
+        <div class="mt-1 flex flex-wrap gap-2" role="group" aria-labelledby="restock_bought_before">
+          <% chips.each do |short, purchase| %>
+            <% data = supply_product_chip_data(purchase) %>
+            <button type="button" title="<%= data[:product] %>" aria-pressed="<%= data[:product] == @purchase.product_name.to_s.squish %>"
+                    data-restock-pick-target="chip" data-action="restock-pick#pick"
+                    data-product="<%= data[:product] %>" data-quantity="<%= data[:quantity] %>" data-price="<%= data[:price] %>"
+                    data-currency="<%= data[:currency] %>" data-store="<%= data[:store] %>"
+                    class="min-h-9 cursor-pointer rounded-full border-2 border-gray-400 bg-white px-3 text-left text-sm font-semibold text-gray-900 aria-pressed:border-blue-800 aria-pressed:bg-blue-100 aria-pressed:text-blue-900"><%= short %></button>
+          <% end %>
+        </div>
+      <% end %>
     </div>
     <div class="grid grid-cols-2 gap-3">
       <div>
@@ -61,11 +76,15 @@
                                  : t("supplies.plan.from_plan_left", amount: supply_count(@supply, @plan.quantity), left: supply_count(@supply, @plan.left), left_count: @plan.left) %>
       </p>
     <% end %>
-    <div>
-      <%= form.label :left_before, t("supplies.purchases.form.left_before"), class: "block text-sm font-medium" %>
-      <%= form.number_field :left_before, min: 0, step: 1, required: true, inputmode: "numeric", class: "w-24 rounded-md border border-gray-400 px-3 py-2" %>
-      <p class="mt-1 text-xs text-gray-600"><%= t("supplies.purchases.form.left_before_hint") %></p>
-    </div>
+    <%# The app's estimate, which most people leave as it is: folded, open when it was refused %>
+    <details class="group" <%= "open" if @purchase.errors[:left_before].any? %>>
+      <summary class="cursor-pointer text-sm font-medium"><%= t("supplies.purchases.form.left_before_summary", count: @purchase.left_before) %></summary>
+      <div class="mt-2">
+        <%= form.label :left_before, t("supplies.purchases.form.left_before"), class: "block text-sm font-medium" %>
+        <%= form.number_field :left_before, min: 0, step: 1, required: true, inputmode: "numeric", class: "w-24 rounded-md border border-gray-400 px-3 py-2" %>
+        <p class="mt-1 text-xs text-gray-600"><%= t("supplies.purchases.form.left_before_hint") %></p>
+      </div>
+    </details>
     <label class="flex items-start gap-2 text-sm"><%= check_box_tag :add_to_ledger, "1", params[:add_to_ledger] == "1", class: "mt-1" %>
       <span><%= t("supplies.purchases.form.add_to_ledger") %><span class="block text-xs text-gray-600"><%= t("supplies.purchases.form.add_to_ledger_hint", category: Supplies::LedgerRecord::CATEGORY[I18n.locale.to_s == "en" ? :name_en : :name_zh]) %></span></span></label>
     <div class="flex flex-wrap items-center gap-3">

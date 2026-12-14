@@ -636,6 +636,8 @@ zh-TW:
         still_left_product_html: "你還有 <strong>%{product} %{amount}</strong>（%{date}）。也填上這次的到期日，項目頁就會告訴你先用哪一批。"
         left_before: "買之前還剩幾個？"
         left_before_hint: "已填入 App 的估計。如果你知道實際數量請修正，App 才能正確計算。"
+        left_before_summary: "買之前還剩：%{count}"
+        bought_before: "買過的品項，點一下就照上次填好"
         add_to_ledger: "同時加入帳本，記為支出"
         add_to_ledger_hint: "記在「%{category}」的已付支出"
         product_name: "品名或品牌（選填）"

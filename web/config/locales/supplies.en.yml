@@ -636,6 +636,8 @@ en:
         still_left_product_html: "You still have <strong>%{amount} of %{product}</strong> (%{date}). Enter this one's date too, and the item page shows which to use first."
         left_before: "How many were left before this?"
         left_before_hint: "Filled in with the app's estimate. Correct it if you know better; that's how it calculates."
+        left_before_summary: "How many were left before this: %{count}"
+        bought_before: "Bought before: tap one to fill in the rest as last time"
         add_to_ledger: "Also add to Ledger as an expense"
         add_to_ledger_hint: "A paid expense in %{category}"
         product_name: "Product or brand (optional)"

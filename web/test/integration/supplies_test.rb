@@ -726,6 +726,34 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "h1", /補貨：/
   end
 
+  test "Restock: products bought before are chips that fill in their last purchase, shared words left off" do
+    supply = create_item(name: "Ciao", unit: "pack")
+    supply.purchases.create!(household: @home, purchased_on: @home.today - 9, quantity: 6, total_price: 187, store: "Coupang",
+                             product_name: "INABA CIAO 啾嚕 肉泥 鰹魚 SC-178", left_before: 0, pack_size: 4, pack_unit: "piece")
+    supply.purchases.create!(household: @home, purchased_on: @home.today - 2, quantity: 5, total_price: 155, store: "Coupang",
+                             product_name: "INABA CIAO 啾嚕 肉泥 鮪魚 SC-143", left_before: 2)
+    supply.purchases.create!(household: @home, purchased_on: @home.today - 20, quantity: 4, total_price: 120, store: "Costco",
+                             product_name: "INABA CIAO 啾嚕 肉泥 鮪魚 SC-143", left_before: 0)
+    supply.purchases.create!(household: @home, purchased_on: @home.today - 1, quantity: 2, total_price: 50, left_before: 3)
+
+    get new_household_supply_purchase_path(@home, supply)
+    assert_select "form[data-controller~=restock-pick]"
+    assert_select "button[data-restock-pick-target=chip]", 2
+    assert_select "button[data-restock-pick-target=chip]:nth-of-type(1)", text: "鮪魚 SC-143" do |chip|
+      assert_equal "INABA CIAO 啾嚕 肉泥 鮪魚 SC-143", chip.first["data-product"]
+      assert_equal %w[5 155 Coupang], %w[data-quantity data-price data-store].map { chip.first[it] }
+    end
+    assert_select "button[data-restock-pick-target=chip]:nth-of-type(2)", text: "鰹魚 SC-178"
+    assert_select "details:not([open]) summary", /買之前還剩/
+  end
+
+  test "Restock: no chips for an item never bought as a named product" do
+    supply = create_item
+    supply.purchases.create!(household: @home, purchased_on: @home.today - 2, quantity: 5, total_price: 155, left_before: 0)
+    get new_household_supply_purchase_path(@home, supply)
+    assert_select "button[data-restock-pick-target=chip]", 0
+  end
+
   test "Log a purchase: buy-soon items first, then the rest" do
     create_item(name: "Plenty", level: 50)
     create_item(name: "Soon", level: 1)
@@ -1305,7 +1333,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "[data-pack-size-target=row]:not([hidden]) input[name='purchase[pack_size]']:not([disabled])"
 
     get new_household_supply_purchase_path(@home, snack)
-    assert_select "form[data-controller='paid-currency pack-size'][data-pack-size-sizes-value='{}']"
+    assert_select "form[data-controller~=pack-size][data-pack-size-sizes-value='{}']"
     assert_select "[data-pack-size-target=row] [data-pack-size-target=label]", "每包有"
     assert_select "select[name='supply_purchase[pack_unit]'] option", 4
     post household_supply_purchases_path(@home, snack), params: { supply_purchase: { product_name: "Brand A", quantity: 6, total_price: 360, store: "Costco", purchased_on: @home.today - 10, pack_size: 4, pack_unit: "piece" } }

@@ -68,6 +68,14 @@ class Supply < ApplicationRecord
 
   def latest_purchase = purchases.max_by { [ it.purchased_on, it.created_at ] }
 
+  # Each product it was bought as, by its latest purchase, the newest first: Restock's "Bought before"
+  # chips, which fill the form in from it
+  def past_products
+    purchases.reject { it.new_record? || it.product_name.blank? }.group_by { it.product_name.squish }
+             .map { |_, mine| mine.max_by { [ it.purchased_on, it.created_at ] } }
+             .sort_by { [ -it.purchased_on.jd, -it.created_at.to_f ] }
+  end
+
   # The newest with a price (a purchase saved by "Add details" may have none)
   def latest_priced_purchase = purchases.select(&:priced?).max_by { [ it.purchased_on, it.created_at ] }
 

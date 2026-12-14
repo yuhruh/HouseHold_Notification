@@ -2,9 +2,10 @@ import { Controller } from "@hotwired/stimulus"
 
 // Record form "Amount paid": Not paid yet clears the payment, Paid in full copies the amount due
 // (and follows it), Partly paid takes an amount up to the amount due. Choosing a payment fills an
-// empty paid date with today. A partial amount over the amount due is marked red with a warning,
-// and the form's save buttons are disabled until it's fixed. Whole-number currencies (TWD) take
-// amounts without cents: switching to one rounds the amounts and steps the fields by 1.
+// empty paid date with today. The card discount and a partial amount are marked red with a warning
+// when below 0, over the amount due, or with more decimals than the currency has, and the form's save
+// buttons are disabled until it's fixed. Whole-number currencies (TWD) take amounts without cents:
+// switching to one rounds the amounts and steps the fields by 1; others (USD) go to cents.
 //
 // The receipt, always there once a payment is chosen: Amount due − Card discount (optional, blank is 0)
 // = You paid. Paid in full shows the amount due less the discount; Partly paid types the amount into
@@ -14,7 +15,7 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = ["due", "paid", "paidField", "paidOn", "choice", "warning", "currency",
     "discountBox", "discount", "discountWarning", "kindRow", "receiptDue", "receiptPaid", "receiptLeft", "receiptLeftAmount"]
-  static values = { whole: Array, currency: String, symbols: Object }
+  static values = { whole: Array, currency: String, symbols: Object, messages: Object }
 
   connect() {
     this.hadDiscount = this.discountAmount > 0
@@ -44,15 +45,23 @@ export default class extends Controller {
     const due = parseFloat(this.dueTarget.value)
     const paid = parseFloat(this.paidTarget.value)
     const discount = this.discountAmount
-    const discountOver = !isNaN(due) && discount > due
-    // The getter reads a negative discount as 0, so the typed value is checked here: below 0 is as wrong as over the due
-    const discountBad = discountOver || (this.hasDiscountTarget && parseFloat(this.discountTarget.value) < 0)
-    const over = !discountBad && this.selected === "partial" && !isNaN(due) && !isNaN(paid) && paid + discount > due
-    this.mark(this.paidTarget, this.warningTarget, over)
-    if (this.hasDiscountTarget) this.mark(this.discountTarget, this.discountWarningTarget, discountBad)
-    this.element.closest("form").querySelectorAll("input[type=submit], button[type=submit]").forEach((button) => { button.disabled = over || discountBad })
+    const discountProblem = this.hasDiscountTarget ? this.problem(this.discountTarget, !isNaN(due) && discount > due) : null
+    // One message at a time: a discount that's wrong is fixed first
+    this.paidProblem = !discountProblem && this.selected === "partial" ? this.problem(this.paidTarget, !isNaN(due) && !isNaN(paid) && paid + discount > due) : null
+    this.mark(this.paidTarget, this.warningTarget, this.paidProblem)
+    if (this.hasDiscountTarget) this.mark(this.discountTarget, this.discountWarningTarget, discountProblem)
+    this.element.closest("form").querySelectorAll("input[type=submit], button[type=submit]").forEach((button) => { button.disabled = !!(this.paidProblem || discountProblem) })
     this.toggleKind()
     this.renderReceipt()
+  }
+
+  // What's wrong with an amount box, as typed: "range" (below 0, or over the amount due), "decimals" (finer
+  // than the currency allows: whole TWD, cents for USD, the browser's own step check), or null. Blank is 0
+  problem(field, over) {
+    if (field.value === "") return null
+    if (parseFloat(field.value) < 0 || over) return "range"
+    if (field.validity.stepMismatch) return "decimals"
+    return null
   }
 
   show(changed) {
@@ -108,11 +117,16 @@ export default class extends Controller {
     this.receiptDueTarget.textContent = this.format(due)
     this.receiptPaidTarget.textContent = this.format(this.selected === "partial" ? paid : parseFloat(this.fullAmount)) // "–" without an amount due
     const left = due - this.discountAmount - (isNaN(paid) ? 0 : paid)
-    this.receiptLeftTarget.hidden = this.selected !== "partial" || isNaN(due) || !(left > 0)
+    this.receiptLeftTarget.hidden = this.selected !== "partial" || isNaN(due) || !(left > 0) || !!this.paidProblem // nothing left to pay beside a red You paid
     this.receiptLeftAmountTarget.textContent = this.format(left)
   }
 
-  mark(field, warning, bad) {
+  // A problem marks the box red with its message: the page's own (between 0 and the amount due), or the
+  // currency's decimals message
+  mark(field, warning, problem) {
+    const bad = !!problem
+    warning.dataset.rangeMessage ??= warning.textContent
+    warning.textContent = problem === "decimals" ? this.decimalsMessage : warning.dataset.rangeMessage
     warning.hidden = !bad
     field.classList.toggle("border-red-600", bad)
     field.classList.toggle("ring-2", bad)
@@ -142,6 +156,10 @@ export default class extends Controller {
 
   get isWhole() {
     return this.wholeValue.includes(this.currencyCode)
+  }
+
+  get decimalsMessage() {
+    return (this.messagesValue[this.isWhole ? "whole" : "cents"] || "").replace("%{currency}", this.currencyCode)
   }
 
   format(amount) {

@@ -56,7 +56,7 @@ class CardDiscountTest < ActionDispatch::SystemTestCase
     assert_equal [ BigDecimal("450"), BigDecimal("100") ], [ @record.amount_paid, @record.amount_discount ]
   end
 
-  test "a card discount below 0 or over the amount due is marked red and Save waits" do
+  test "a card discount below 0, over the amount due or with cents TWD doesn't have is marked red and Save waits" do
     sign_in
     visit edit_household_record_path(@home, @record, pay: 1)
     save = find("button[type=submit]", match: :first)
@@ -65,14 +65,58 @@ class CardDiscountTest < ActionDispatch::SystemTestCase
     find("#record_amount_discount").fill_in(with: "-100")
     assert_selector "#amount_discount_warning", text: "between 0 and the amount due"
     assert save.disabled?
+    assert_selector "[data-paid-amount-target=receiptPaid]", text: "NT$550" # read as 0, never NT$650
 
     find("#record_amount_discount").fill_in(with: "600")
     assert_selector "#amount_discount_warning"
     assert save.disabled?
 
+    # TWD has no cents
+    find("#record_amount_discount").fill_in(with: "100.5")
+    assert_selector "#amount_discount_warning", text: "TWD amounts are whole numbers"
+    assert save.disabled?
+
     find("#record_amount_discount").fill_in(with: "100")
     assert_no_selector "#amount_discount_warning"
     assert_not save.disabled?
+  end
+
+  test "Partly paid: You paid below 0 or with cents TWD doesn't have is marked red, with nothing left to pay beside it" do
+    sign_in
+    visit edit_household_record_path(@home, @record, pay: 1)
+    save = find("button[type=submit]", match: :first)
+    find("#paid_choice_partial").click
+
+    find("#record_amount_paid").fill_in(with: "-50")
+    assert_selector "#amount_paid_warning", text: "between 0 and the amount due"
+    assert_no_selector "[data-paid-amount-target=receiptLeft]" # not "NT$600 left to pay"
+    assert save.disabled?
+
+    find("#record_amount_paid").fill_in(with: "200.5")
+    assert_selector "#amount_paid_warning", text: "TWD amounts are whole numbers"
+    assert_no_selector "[data-paid-amount-target=receiptLeft]"
+    assert save.disabled?
+
+    find("#record_amount_paid").fill_in(with: "200")
+    assert_no_selector "#amount_paid_warning"
+    assert_selector "[data-paid-amount-target=receiptLeftAmount]", text: "NT$350"
+    assert_not save.disabled?
+  end
+
+  test "USD takes cents but not a third decimal" do
+    @record.update!(currency: "USD", amount_required: 15.49)
+    sign_in
+    visit edit_household_record_path(@home, @record, pay: 1)
+    save = find("button[type=submit]", match: :first)
+
+    find("#record_amount_discount").fill_in(with: "2.50")
+    assert_selector "[data-paid-amount-target=receiptPaid]", text: "12.99"
+    assert_no_selector "#amount_discount_warning"
+    assert_not save.disabled?
+
+    find("#record_amount_discount").fill_in(with: "2.505")
+    assert_selector "#amount_discount_warning", text: "USD amounts go to 2 decimal places"
+    assert save.disabled?
   end
 
   test "what kind: filled in from the payment method's last one; Change shows chips; + Other… types a new one" do

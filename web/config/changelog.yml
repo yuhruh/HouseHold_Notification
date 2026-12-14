@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.48.3"
+  date: 2026-12-14
+  en:
+    - "Record Payment: a partly paid amount below 0 is now marked red like one over the amount due, and Save waits until it's fixed. It no longer says more is left to pay than the bill."
+    - "An amount with decimals TWD doesn't have (100.5), or a third decimal in USD (2.505), is marked red too, with what to change."
+  zh-TW:
+    - "記錄繳費：部分繳費的金額小於 0 時，也會像大於應繳金額一樣標紅，改好之前不能儲存，也不會再顯示比帳單還多的「還要繳」。"
+    - "新台幣金額有小數（100.5），或美元超過小數第 2 位（2.505），也會標紅，並說明要怎麼改。"
 - version: "1.48.2"
   date: 2026-12-14
   en:

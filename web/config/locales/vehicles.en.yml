@@ -130,11 +130,22 @@ en:
       paid_per_litre_html: "paid <b>%{price}/L</b>"
       same: "same"
       by: "by %{name}"
-      per_page:
-        one: "%{count} a page"
-        other: "%{count} a page"
-      per_page_label: "Fill-ups a page"
-      continued: "(continued)"
+      year_line:
+        one: "%{year}: 1 fill-up · %{amount}"
+        other: "%{year}: %{count} fill-ups · %{amount}"
+      years_label: "Years"
+      newer: "‹ Newer"
+      older: "Older ›"
+      open_all: "Open all"
+      fold_all: "Fold all"
+      month_count:
+        one: "1 fill-up"
+        other: "%{count} fill-ups"
+      month_litres: "%{litres} L"
+      month_km: "average %{km} km/L"
+      month_low:
+        one: "1 low tank"
+        other: "%{count} low tanks"
       imported:
         one: "Imported 1 fill-up"
         other: "Imported %{count} fill-ups"

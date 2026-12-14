@@ -1,7 +1,8 @@
 require "test_helper"
 
-# Vehicles › Fill-ups, a page at a time: picking "10 a page" reloads with 10, Next › opens page 2, and
-# on a computer the list is as wide as the page (the rules: test/integration/vehicle_fill_up_pages_test.rb)
+# Vehicles › Fill-ups, a year a page, each month folded but this one: clicking a month opens it, Open all
+# opens every month and then says Fold all, and on a computer the list is as wide as the page (the rules:
+# test/integration/vehicle_fill_up_pages_test.rb)
 class VehicleFillUpPagesSystemTest < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 390, 844 ]
 
@@ -32,21 +33,24 @@ class VehicleFillUpPagesSystemTest < ActionDispatch::SystemTestCase
     assert_no_selector "input[type=password]", wait: 10
   end
 
-  test "phone: 20 a page, pick 10, then Next ›" do
+  test "phone: this month open, click a month to open it, Open all and Fold all" do
     page.driver.browser.manage.window.resize_to(390, 844)
     visit household_vehicles_path(@home, view: "fill_ups", locale: "en")
-    assert_selector "[data-fill-up-list] li", count: 20
-    assert_selector "[data-fill-up-pages]", count: 2, text: "1–20 of 30"
-    shot "p1-page-1"
+    assert_selector "details[data-month][open]", count: 1
+    assert_selector "[data-fill-up-pages]", text: /#{Date.current.year}: \d+ fill-ups/
+    shot "p1-folded"
 
-    find("select#fill_ups_per").select("10 a page")
-    assert_selector "[data-fill-up-pages]", count: 2, text: "1–10 of 30"
-    assert_selector "[data-fill-up-list] li", count: 10
+    folded = first("details[data-month]:not([open])")
+    month = folded["data-month"]
+    folded.find("summary").click
+    assert_selector "details[data-month='#{month}'][open] li", minimum: 1
+    shot "p2-one-open"
 
-    all("[data-fill-up-pages]").last.find("a[rel=next]").click
-    assert_selector "[data-fill-up-pages] [aria-current=page]", text: "2"
-    assert_selector "[data-fill-up-list] li", count: 10
-    shot "p2-page-2"
+    click_on "Open all"
+    assert_no_selector "details[data-month]:not([open])"
+    click_on "Fold all"
+    assert_no_selector "details[data-month][open]"
+    assert_button "Open all"
   end
 
   test "computer: the list is as wide as the page" do

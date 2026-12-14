@@ -1,9 +1,9 @@
-<%# Fill-ups, as wide as the page: the spend bars (a bar per vehicle per month; tapping one opens the page
-    that vehicle's month is on), with the fill-ups right below, 20 a page (or 10 / 50 / 100 / Custom…) and
-    the pages above and under them. Right after an import, a ✓ line says how many came in, with Undo and
+<%# Fill-ups, as wide as the page: the spend bars (a bar per vehicle per month; tapping one opens that
+    month), with the fill-ups right below, a year a page, each month folded but one; Open all / Fold all sits
+    next to Export…, and the years above and under the list. Right after an import, a ✓ line says how many came in, with Undo and
     the top-ups it guessed %>
 <% household = Current.household %>
-<div class="mx-auto w-full space-y-4">
+<div class="mx-auto w-full space-y-4" data-controller="fold-all" data-fold-all-open-value="<%= t("vehicles.fill_ups.open_all") %>" data-fold-all-fold-value="<%= t("vehicles.fill_ups.fold_all") %>">
   <% if @imported %>
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border-[1.5px] border-green-700 bg-green-50 px-3 py-2 text-sm text-green-950" data-imported-line>
       <b>✓ <%= t("vehicles.fill_ups.imported", count: @imported.imported_count) %></b>
@@ -19,9 +19,10 @@
       <% end %>
     </div>
   <% end %>
-  <%= render "export_button", choice: local_assigns[:export], count: true, between: (render("fill_up_per") if @total.to_i > [ @per.to_i, 10 ].min) %>
+  <%= render "export_button", choice: local_assigns[:export], count: true, between: (tag.button(t("vehicles.fill_ups.open_all"), type: "button", hidden: true, data: { fold_all_target: "button", action: "fold-all#toggle" },
+                                                                                      class: "btn-press press-sm min-h-11 cursor-pointer rounded-xl bg-blue-100 px-3 text-sm font-medium text-gray-900") if @fill_ups.size > 1) %>
   <%= render "spend_chart" unless params[:top_ups] == "1" && @imported %>
-  <%= render "fill_up_pages" %>
+  <%= render "fill_up_pages", top: true %>
   <%= render "fill_up_rows", fill_ups: @fill_ups %>
   <%= render "fill_up_pages" %>
 </div>

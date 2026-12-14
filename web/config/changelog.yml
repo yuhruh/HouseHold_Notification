@@ -3,6 +3,16 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.48.0"
+  date: 2026-12-14
+  en:
+    - "Vehicles › Fill-ups: each month folds into one line with how many fill-ups, the litres, the average km/L, ⚠ any low tank and the total. Click a month to see its fill-ups, or Open all next to Export…. This month starts open."
+    - "Fill-ups go a year a page (2026, 2025, …) in place of 20 a page, so a month is never split across two pages. Tapping a month's bar in the spend chart opens that month."
+    - "中文: the Latest fill-ups table on Overview now says 加油量 and 實付."
+  zh-TW:
+    - "車輛 › 加油紀錄：每個月收合成一行，寫出幾筆、多少公升、平均 km/L、⚠ 偏低的油箱和合計。點那個月就能看裡面的加油紀錄，或按「匯出…」旁的「全部展開」。這個月一開始就是展開的。"
+    - "加油紀錄改成一年一頁（2026、2025…），不再每頁 20 筆，一個月不會分在兩頁。點油費長條圖的某個月，會直接展開那個月。"
+    - "總覽「最近加油」表格的欄位改成「加油量」和「實付」。"
 - version: "1.47.0"
   date: 2026-12-13
   en:

@@ -55,9 +55,10 @@ class FillUpImportsTest < ActionDispatch::IntegrationTest
 
     follow_redirect!
     assert_select "[data-imported-line]", text: /Imported 31 fill-ups.*See the 2 top-ups/m
-    # Every fill-up, 20 a page
-    assert_select "[data-fill-up-pages]", count: 2, text: /1–20 of 31/
-    assert_select "[data-fill-ups-earlier]", count: 0
+    # A year a page, and every month open, so the imported ones can be checked
+    assert_select "[data-fill-up-pages]", minimum: 1
+    assert_select "details[data-month][open]", minimum: 1
+    assert_select "details[data-month]:not([open])", count: 0
 
     # An imported top-up says why it was marked one
     get edit_household_fill_up_path(@home, @car.fill_ups.where(full_tank: false).order(:odometer).first)

@@ -392,10 +392,11 @@ Home Screen.
 - Each fill-up shows what was really paid per litre after the discount, with ▲ or ▼ against the last
   fill-up of the same fuel and why: the pump price moved, or the discount did.
 - **Analysis**: cost per km, fuel spend per month with a bar for each vehicle side by side (a bar
-  opens the page its month is on), and what discounts saved, by kind.
-- **Fill-ups** lists every fill-up, 20 a page (10, 50, 100 or a custom number, remembered on the
-  device), with the pages above and under the list; a month split across two pages says (continued)
-  and keeps the whole month's total.
+  opens that month on Fill-ups), and what discounts saved, by kind.
+- **Fill-ups** lists every fill-up, a year a page (2026, 2025, …), with the years above and under the
+  list. Each month folds into one line (how many, litres, average km/L, ⚠ low tanks, the total); click
+  it to open the month. This month starts open, Open all opens every month, and after an import they
+  all are.
 - **Export…** on Fill-ups and Analysis downloads one CSV (with a BOM, so 中文 opens right in Excel):
   the analysis as tables (totals per vehicle, spend per month, km/L per full tank, discounts by kind,
   price per litre), then every fill-up, oldest first, for the vehicles and dates picked. No plates.

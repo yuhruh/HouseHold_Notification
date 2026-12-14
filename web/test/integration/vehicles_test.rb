@@ -93,7 +93,10 @@ class VehiclesTest < ActionDispatch::IntegrationTest
 
     get household_vehicles_path(@home, view: "fill_ups")
     assert_select "[data-controller=chart]"
-    assert_select "[data-fill-up-list] h3#month-2026-12", text: /2026年12月 · 全部車輛/
+    assert_select "[data-fill-up-list] details#month-2026-12[open] summary", text: /2026年12月 · 全部車輛/
+    # Folded months: two vehicles in a month, so no km/L; a low tank shows on the folded line
+    assert_select "details#month-2026-12 [data-month-facts]", text: /km\/L/, count: 0
+    assert_select "details#month-2026-11:not([open]) summary", text: /⚠ 1 筆偏低/
     assert_select "[data-fill-up-list] li", 7
     assert_select "[data-fill-up-list] li", text: /12月1日.*汽車.*14.3 km\/L.*▲ 0.3.*油價沒變，折扣比較少/m
     assert_select "[data-fill-up-list] li", text: /11月26日.*補油.*算進12月1日/m
@@ -101,7 +104,7 @@ class VehiclesTest < ActionDispatch::IntegrationTest
 
     get household_vehicles_path(@home, view: "fill_ups", vehicle: scooter.id)
     assert_select "[data-fill-up-list] li", 2
-    assert_select "[data-fill-up-list] h3", text: /2026年12月 · 機車/
+    assert_select "[data-fill-up-list] summary", text: /2026年12月 · 機車/
 
     get household_vehicles_path(@home, view: "analysis")
     assert_select "[data-vehicle-numbers]", text: /油錢\s*NT\$1,532/

@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.48.2"
+  date: 2026-12-14
+  en:
+    - "Record Payment: a card discount below 0 is now marked red like one over the amount due, and Save waits until it's fixed."
+  zh-TW:
+    - "記錄繳費：刷卡折抵小於 0 時，也會像大於應繳金額一樣標紅，改好之前不能儲存。"
 - version: "1.48.1"
   date: 2026-12-14
   en:

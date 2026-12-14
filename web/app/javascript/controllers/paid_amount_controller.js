@@ -45,10 +45,12 @@ export default class extends Controller {
     const paid = parseFloat(this.paidTarget.value)
     const discount = this.discountAmount
     const discountOver = !isNaN(due) && discount > due
-    const over = !discountOver && this.selected === "partial" && !isNaN(due) && !isNaN(paid) && paid + discount > due
+    // The getter reads a negative discount as 0, so the typed value is checked here: below 0 is as wrong as over the due
+    const discountBad = discountOver || (this.hasDiscountTarget && parseFloat(this.discountTarget.value) < 0)
+    const over = !discountBad && this.selected === "partial" && !isNaN(due) && !isNaN(paid) && paid + discount > due
     this.mark(this.paidTarget, this.warningTarget, over)
-    if (this.hasDiscountTarget) this.mark(this.discountTarget, this.discountWarningTarget, discountOver)
-    this.element.closest("form").querySelectorAll("input[type=submit], button[type=submit]").forEach((button) => { button.disabled = over || discountOver })
+    if (this.hasDiscountTarget) this.mark(this.discountTarget, this.discountWarningTarget, discountBad)
+    this.element.closest("form").querySelectorAll("input[type=submit], button[type=submit]").forEach((button) => { button.disabled = over || discountBad })
     this.toggleKind()
     this.renderReceipt()
   }

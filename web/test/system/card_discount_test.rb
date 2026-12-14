@@ -56,6 +56,25 @@ class CardDiscountTest < ActionDispatch::SystemTestCase
     assert_equal [ BigDecimal("450"), BigDecimal("100") ], [ @record.amount_paid, @record.amount_discount ]
   end
 
+  test "a card discount below 0 or over the amount due is marked red and Save waits" do
+    sign_in
+    visit edit_household_record_path(@home, @record, pay: 1)
+    save = find("button[type=submit]", match: :first)
+    assert_no_selector "#amount_discount_warning"
+
+    find("#record_amount_discount").fill_in(with: "-100")
+    assert_selector "#amount_discount_warning", text: "between 0 and the amount due"
+    assert save.disabled?
+
+    find("#record_amount_discount").fill_in(with: "600")
+    assert_selector "#amount_discount_warning"
+    assert save.disabled?
+
+    find("#record_amount_discount").fill_in(with: "100")
+    assert_no_selector "#amount_discount_warning"
+    assert_not save.disabled?
+  end
+
   test "what kind: filled in from the payment method's last one; Change shows chips; + Other… types a new one" do
     water = @record.category
     pay = @home.payment_methods.create!(name: "LINE Pay", kind: "other")

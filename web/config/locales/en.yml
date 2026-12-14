@@ -781,7 +781,7 @@ en:
       amounts_hint: "Paid in full copies the amount due; Partly paid takes what has been paid so far, up to the amount due."
       paid_over_due: "Amount paid can't be more than the amount due (less any card discount)."
       card_discount: "Card discount"
-      discount_over_due: "The card discount can't be more than the amount due."
+      discount_over_due: "The card discount must be between 0 and the amount due."
       you_paid: "You paid"
       left_to_pay_html: "%{amount} left to pay"
       kind_short: "Kind"

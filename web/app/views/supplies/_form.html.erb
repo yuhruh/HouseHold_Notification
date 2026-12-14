@@ -10,7 +10,7 @@
 <% categories = Current.household.supply_categories.active.ordered.to_a %>
 <% categories |= [ supply.category ] if supply.category&.persisted? %>
 <%# pack-size: Counted in shows or hides "Each pack has" on the purchase below (supplies/_pack_size_field) %>
-<%= form_with model: [ Current.household, supply ], class: "space-y-4", data: { turbo_frame: "_top", controller: "pack-size", **supply_pack_data(supply) } do |form| %>
+<%= form_with model: [ Current.household, supply ], class: "space-y-4", data: { turbo_frame: "_top", controller: supply.new_record? ? "pack-size have-now" : "pack-size", **supply_pack_data(supply) } do |form| %>
   <% if supply.errors.any? %>
     <ul class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"><% supply.errors.full_messages.each do |m| %><li><%= m %></li><% end %></ul>
   <% end %>
@@ -65,7 +65,11 @@
   <% if supply.new_record? %>
     <div>
       <%= form.label :level, t("supplies.form.level"), class: "block text-sm font-medium" %>
-      <%= form.number_field :level, min: 0, step: 1, required: true, inputmode: "numeric", class: field %>
+      <%# Starts empty, never 0: while "I already bought these" has a number and nothing was typed
+          here, it follows that number (have_now_controller), so a 0 is saved only when typed %>
+      <%= form.number_field :level, min: 0, step: 1, required: true, inputmode: "numeric", class: field,
+            data: { have_now_target: "level", action: "input->have-now#typed" } %>
+      <p class="mt-1 text-xs text-blue-900" data-have-now-target="note" hidden><%= t("supplies.form.level_follows") %></p>
     </div>
   <% end %>
   <%= render "supplies/purchase_fields", supply:, purchase: local_assigns[:purchase] || SupplyPurchase.new(purchased_on: Current.household.today) %>

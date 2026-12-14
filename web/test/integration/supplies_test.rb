@@ -726,6 +726,29 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "h1", /補貨：/
   end
 
+  test "New item: how many now starts empty, and left empty with a purchase it is everything bought, not 0" do
+    get new_household_supply_path(@home)
+    assert_select "input[name='supply[level]'][data-have-now-target=level]:not([value])"
+    assert_select "form[data-controller~=have-now] input[name='purchase[quantity]'][data-action*='have-now#bought']"
+
+    params = { name: "Ciao", supply_category_id: category("other").id, unit: "pack", level: "" }
+    post household_supplies_path(@home), params: { supply: params, purchase: { purchased_on: @home.today, quantity: 5, total_price: 155 } }
+    supply = @home.supplies.find_by!(name: "Ciao")
+    assert_equal 5, supply.level
+    assert_equal [ 5 ], supply.purchases.map(&:quantity)
+    assert_empty supply.counts, "bought today and nothing used: no count after the purchase"
+
+    # A 0 typed on purpose is still saved
+    post household_supplies_path(@home), params: { supply: params.merge(name: "Used up", level: 0), purchase: { purchased_on: @home.today - 3, quantity: 2, total_price: 50 } }
+    assert_equal 0, @home.supplies.find_by!(name: "Used up").level
+
+    # No purchase and nothing typed: refused, not saved as 0
+    assert_no_difference -> { @home.supplies.count } do
+      post household_supplies_path(@home), params: { supply: params.merge(name: "Blank") }
+    end
+    assert_response :unprocessable_content
+  end
+
   test "Restock: products bought before are chips that fill in their last purchase, shared words left off" do
     supply = create_item(name: "Ciao", unit: "pack")
     supply.purchases.create!(household: @home, purchased_on: @home.today - 9, quantity: 6, total_price: 187, store: "Coupang",

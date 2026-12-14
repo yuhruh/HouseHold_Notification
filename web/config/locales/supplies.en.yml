@@ -560,6 +560,7 @@ en:
       new_category_hint: "Saved with this item, as the category's English name. Add its Chinese name in Settings › Categories."
       new_category_blank: "Type a name for the new category."
       level: "How many do you have now?"
+      level_follows: "Same as you bought. Change it if some are used already."
       guess: "How long does one last? (optional)"
       guess_before: "One lasts about"
       guess_after: "days"

@@ -560,6 +560,7 @@ zh-TW:
       new_category_hint: "會和這個品項一起儲存，存成類別的中文名稱。英文名稱可以在「設定 › 類別」補上。"
       new_category_blank: "請輸入新類別的名稱。"
       level: "現在有幾個？"
+      level_follows: "和買的數量一樣。已經用掉一些的話，請改成現在的數量。"
       guess: "一個大約用多久？（選填）"
       guess_before: "一個大約用"
       guess_after: "天"

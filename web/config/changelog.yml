@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.48.5"
+  date: 2026-12-14
+  en:
+    - "Supplies › New item: \"How many do you have now?\" starts empty instead of 0. With \"I already bought these\" filled in, it follows how many you bought until you type your own number, so an item bought today no longer shows 0 left."
+  zh-TW:
+    - "日用品 › 新增項目：「現在有幾個？」一開始是空的，不再是 0。填了「這些是已經買好的」時，會跟著買的數量，直到你自己輸入，今天買的東西不會再顯示剩 0 個。"
 - version: "1.48.4"
   date: 2026-12-14
   en:

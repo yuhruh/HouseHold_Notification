@@ -51,7 +51,7 @@
         </div>
         <div>
           <%= p.label :quantity, t("supplies.form.bought_quantity"), class: "block text-sm font-medium" %>
-          <%= p.number_field :quantity, min: 1, step: 1, inputmode: "numeric", class: field, data: { paid_currency_target: "quantity", action: "input->paid-currency#render" } %>
+          <%= p.number_field :quantity, min: 1, step: 1, inputmode: "numeric", class: field, data: { paid_currency_target: "quantity", action: "input->paid-currency#render#{" input->have-now#bought" if supply.new_record?}" } %>
         </div>
         <%= render "supplies/price_field", form: p, record: purchase, label: t("supplies.purchases.form.total_price") %>
         <div class="col-span-2 has-[>[hidden]]:hidden"><%= render "supplies/pack_size_field", form: p, supply:, hidden: !supply.in_packs? %></div>

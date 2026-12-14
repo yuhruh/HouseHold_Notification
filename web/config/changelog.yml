@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.49.0"
+  date: 2026-12-14
+  en:
+    - "Supplies › New item asks one thing: Just bought (how many and the price; you'll have all of them) or Already had some (just the count). \"Used some already?\" asks what's left, for something bought a while ago. Date, store, expiry and pack size fold under More."
+    - "Supplies › Restock is simpler: what you bought (your products as buttons, + Other for a new one), how many with − and +, and the price. A line shows what you'll have, like \"18 now + 5 = 23 packs\"; tap \"Not 18?\" if the count before was different. Date, expiry, store, pack size and the Ledger fold under More."
+  zh-TW:
+    - "日用品 › 新增項目改成只問一件事：「剛買的」（填數量和價格，全部都算現有的）或「本來就有」（只要數量）。之前買的已經用掉一些，按「已經用掉一些？」填剩下幾個。日期、商店、到期日和每包數量收在「更多」裡。"
+    - "日用品 › 補貨更簡單：買了什麼（買過的品項是按鈕，新的按「＋ 其他」）、用 − ＋ 調數量、填價格。下面一行顯示補完會有多少，例如「現在 18 ＋ 5 ＝ 23 包」；之前不是 18 就按「不是 18？」。日期、到期日、商店、每包數量和帳本收在「更多」裡。"
 - version: "1.48.5"
   date: 2026-12-14
   en:

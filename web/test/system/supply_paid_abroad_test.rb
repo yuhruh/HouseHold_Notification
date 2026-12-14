@@ -54,6 +54,7 @@ class SupplyPaidAbroadTest < ActionDispatch::SystemTestCase
     assert_text "JP¥1 = NT$0.21 · rate for #{@home.today.strftime("%b %-d, %Y")}", wait: 5
     assert_equal %w[251 255], [ amount("home_total"), amount("home_total_with_fee") ]
 
+    find("summary", text: /More/).click
     find("#supply_purchase_purchased_on").set(@day)
     assert_text "JP¥1 = NT$0.2061 · rate for #{@day.strftime("%b %-d, %Y")}", wait: 5
     assert_text "The rate is for the day you bought it, not today. Change the date and it follows."

@@ -37,7 +37,8 @@ class SupplyDialogTest < ActionDispatch::SystemTestCase
     select "＋ New category…", from: "supply_supply_category_id"
     find("#new_category_name").set("Shampoo")
     find("#supply_name").set("Lux")
-    find("#supply_level").set("2")
+    find("label", text: "Already had some").click
+    find("#supply_level_had").set("2")
     click_on "Save"
     assert_text "piece · Shampoo", wait: 5
     assert_equal "Shampoo", home.supplies.find_by!(name: "Lux").category.name_en, "typed in English, so it's the English name"

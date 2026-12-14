@@ -726,10 +726,15 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "h1", /補貨：/
   end
 
-  test "New item: how many now starts empty, and left empty with a purchase it is everything bought, not 0" do
+  test "New item asks one thing: just bought (all of it, unless some were used) or already had some" do
     get new_household_supply_path(@home)
-    assert_select "input[name='supply[level]'][data-have-now-target=level]:not([value])"
-    assert_select "form[data-controller~=have-now] input[name='purchase[quantity]'][data-action*='have-now#bought']"
+    assert_select "[data-controller=new-stock]" do
+      assert_select "input[type=radio][name=stock_source][value=bought][checked]"
+      assert_select "input[type=radio][name=stock_source][value=had]:not([checked])"
+      assert_select "[data-new-stock-target=bought] input[name='purchase[quantity]'][required]"
+      assert_select "[data-new-stock-target=left][hidden] input[name='supply[level]'][disabled]:not([value])"
+      assert_select "[data-new-stock-target=had][hidden] input[name='supply[level]'][disabled]:not([value])"
+    end
 
     params = { name: "Ciao", supply_category_id: category("other").id, unit: "pack", level: "" }
     post household_supplies_path(@home), params: { supply: params, purchase: { purchased_on: @home.today, quantity: 5, total_price: 155 } }
@@ -767,7 +772,29 @@ class SuppliesTest < ActionDispatch::IntegrationTest
       assert_equal %w[5 155 Coupang], %w[data-quantity data-price data-store].map { chip.first[it] }
     end
     assert_select "button[data-restock-pick-target=chip]:nth-of-type(2)", text: "鰹魚 SC-178"
-    assert_select "details:not([open]) summary", /買之前還剩/
+    assert_select "[data-restock-pick-target=other][aria-pressed=false]", /其他/
+    assert_select "[data-restock-pick-target=name][hidden]"
+    assert_select "[data-restock-pick-target=result]", /\A現在 \d+ ＋ 2 ＝ \d+ 包\z/
+    assert_select "[data-restock-pick-target=before][hidden] input[name='supply_purchase[left_before]']"
+  end
+
+  test "New item, Already had some: only the count, no purchase, even with purchase fields sent" do
+    params = { name: "Rice", supply_category_id: category("other").id, unit: "pack", level: 3 }
+    post household_supplies_path(@home), params: { stock_source: "had", supply: params, purchase: { quantity: 9, total_price: 99 } }
+    rice = @home.supplies.find_by!(name: "Rice")
+    assert_equal 3, rice.level
+    assert_empty rice.purchases
+  end
+
+  test "Restock opens on the product bought last, its price and pack size filled in" do
+    supply = create_item(name: "Ciao", unit: "pack")
+    supply.purchases.create!(household: @home, purchased_on: @home.today - 9, quantity: 6, total_price: 187, product_name: "CIAO 鰹魚", left_before: 0, pack_size: 4, pack_unit: "piece")
+    supply.purchases.create!(household: @home, purchased_on: @home.today - 2, quantity: 1, total_price: 398, product_name: "CIAO 560g", left_before: 2, pack_size: 20, pack_unit: "piece")
+    get new_household_supply_purchase_path(@home, supply)
+    assert_select "button[data-restock-pick-target=chip][aria-pressed=true]", "560g"
+    assert_select "input[name='supply_purchase[product_name]'][value='CIAO 560g']"
+    assert_select "input[name='supply_purchase[pack_size]'][value='20']"
+    assert_select "input[name='supply_purchase[total_price]'][value='398']"
   end
 
   test "Restock: no chips for an item never bought as a named product" do

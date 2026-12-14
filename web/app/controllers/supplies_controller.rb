@@ -47,25 +47,26 @@ class SuppliesController < ApplicationController
 
   def new
     authorize Supply
-    # "How many do you have now?" starts empty: the column's 0 is too easy to leave as it is
+    # How many there are starts empty: the column's 0 is too easy to leave as it is
     @supply = Current.household.supplies.new(prefill_params.merge(level: nil))
     @supply.settle_category
     @scan = scan_params
     @purchase = SupplyPurchase.new(purchased_on: Current.household.today)
   end
 
-  # Already bought (the "I already bought these" section filled in): the purchase, then what's left
-  # now (Supplies::PurchaseDetails); otherwise just the count
+  # Just bought (supplies/_new_stock): the purchase, then what's left now when some were used
+  # already (Supplies::PurchaseDetails); Already had some: just the count
   def create
     authorize Supply
     @supply = Current.household.supplies.new(supply_params.merge(created_by: Current.user, level_at: Time.current))
     @scan = scan_params
     attributes = purchase_params
-    bought = params[:log_purchase] == "1" || Supplies::PurchaseDetails.given?(attributes)
+    bought = params[:stock_source] != "had" && (params[:log_purchase] == "1" || Supplies::PurchaseDetails.given?(attributes))
     attributes[:quantity] = @supply.level if attributes[:quantity].blank?
-    # Bought some and "have now" left empty: all of them, as the form shows it (have_now_controller)
-    if bought && @supply.level.nil? && attributes[:quantity].to_s.strip.match?(/\A\d+\z/)
-      @supply.level = attributes[:quantity].to_i
+    # Just bought and "Used some already?" not opened (no count sent): all of them, as the form says
+    # ("You'll have 6"). With no purchase, a count must be typed: never the column's 0
+    unless params.dig(:supply, :level).to_s.strip.present?
+      @supply.level = (attributes[:quantity].to_i if bought && attributes[:quantity].to_s.strip.match?(/\A\d+\z/))
     end
     attributes[:purchased_on] = Current.household.today if attributes[:purchased_on].blank?
     @purchase = SupplyPurchase.new(attributes)

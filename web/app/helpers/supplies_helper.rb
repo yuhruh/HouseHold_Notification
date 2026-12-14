@@ -332,7 +332,7 @@ module SuppliesHelper
 
   # The pack-size controller's values on a form with supplies/_pack_size_field; `prefilled`: the size
   # in it came from the brand already typed in, so typing a new brand clears it
-  # Restock's "Bought before" chips: [short name, latest purchase] per product. The words every
+  # Restock's "What did you buy?" chips: [short name, latest purchase] per product. The words every
   # product's name starts with ("INABA CIAO 啾嚕") are left off, so the chips show what differs;
   # the full name is what a tap fills in
   def supply_product_chips(supply)
@@ -344,6 +344,9 @@ module SuppliesHelper
       [ short.truncate(32), purchase ]
     end
   end
+
+  # Restock's line: "18 now + 5 = 23 packs"
+  def supply_restock_result(supply, now, added) = t("supplies.purchases.form.result", now:, added:, total: supply_count(supply, now + added))
 
   # What a "Bought before" chip fills in: the product, number, price (as paid, in its currency),
   # store and pack size of that product's last purchase

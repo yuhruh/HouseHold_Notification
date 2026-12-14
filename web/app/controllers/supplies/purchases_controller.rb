@@ -19,6 +19,9 @@ class Supplies::PurchasesController < ApplicationController
   def new
     authorize @supply, :update?
     product = @product_name || (@supply.barcodes.find { it.code == @barcode }&.product_name if @barcode)
+    scanned = product.present?
+    # Otherwise the product bought last, picked among "What did you buy?" (none named: none picked)
+    product ||= @supply.latest_purchase&.product_name.presence
     # Filled in from the last time: of this product when a scan says which, so another brand's price
     # isn't offered as this one's (a brand bought for the first time starts with no price)
     last = @supply.latest_purchase
@@ -29,7 +32,7 @@ class Supplies::PurchasesController < ApplicationController
                                       product_name: product)
     # Counted in packs: the size this brand came in last time (Supply#pack_sizes)
     @pack_prefilled = @purchase.fill_pack_size
-    @scanned_name = @purchase.product_name.present?
+    @scanned_name = scanned
     # Some still left with an expiry date: named under Expires, so this one's date gets entered too
     @use_first = @supply.forecast.brands.batches.first
     @use_first = nil unless @use_first&.expires_on

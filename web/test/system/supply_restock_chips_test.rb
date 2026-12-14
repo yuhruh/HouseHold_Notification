@@ -22,8 +22,12 @@ class SupplyRestockChipsTest < ActionDispatch::SystemTestCase
     assert_no_selector "input[type=password]", wait: 10
 
     visit new_household_supply_purchase_path(@home, @supply)
+    # Opens on the product bought last, with its price
+    assert_selector "button[aria-pressed=true]", text: "560g SC-424"
+    assert_field "supply_purchase[total_price]", with: "398"
+    find("summary", text: /More|更多/).click
     click_on "鰹魚 SC-178"
-    assert_field "supply_purchase[product_name]", with: "INABA CIAO 鰹魚 SC-178"
+    assert_equal "INABA CIAO 鰹魚 SC-178", find_field("supply_purchase[product_name]", visible: :all).value
     assert_field "supply_purchase[quantity]", with: "6"
     assert_field "supply_purchase[total_price]", with: "187"
     assert_field "supply_purchase[store]", with: "Coupang"
@@ -35,13 +39,25 @@ class SupplyRestockChipsTest < ActionDispatch::SystemTestCase
     assert_field "supply_purchase[store]", with: "PX Mart"
     assert_selector "button[aria-pressed=true]", count: 1
 
+    # + Other opens the name box, empty
+    click_on "+ Other"
+    assert_field "supply_purchase[product_name]", with: ""
     fill_in "supply_purchase[product_name]", with: "Something new"
-    assert_no_selector "button[aria-pressed=true]"
+    assert_selector "button[aria-pressed=true]", text: "+ Other"
 
+    # − and + change how many, and the line follows; Not N? opens the count before
     click_on "鰹魚 SC-178"
+    find("button[aria-label='One more']").click
+    assert_field "supply_purchase[quantity]", with: "7"
+    assert_text "3 now + 7 = 10 packs"
+    click_on "Not 3?"
+    fill_in "supply_purchase[left_before]", with: "5"
+    assert_text "5 now + 7 = 12 packs"
+    find("button[aria-label='One fewer']").click
+
     find("form[data-controller~=restock-pick] button[type=submit]").click
     assert_current_path household_supply_path(@home, @supply), wait: 5
     purchase = @supply.purchases.order(:id).last
-    assert_equal [ "INABA CIAO 鰹魚 SC-178", 6, 4, "Coupang" ], [ purchase.product_name, purchase.quantity, purchase.pack_size, purchase.store ]
+    assert_equal [ "INABA CIAO 鰹魚 SC-178", 6, 4, "Coupang", 5 ], [ purchase.product_name, purchase.quantity, purchase.pack_size, purchase.store, purchase.left_before ]
   end
 end

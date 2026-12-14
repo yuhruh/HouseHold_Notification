@@ -1,6 +1,7 @@
 <%# New item and Edit. The count is only asked for a new item; after that it changes through −1,
     "I have N left" and Bought more, so the forecast learns. From a scan, fields the lookup filled in
-    are tinted green, and "I just bought these" logs the first purchase too %>
+    are tinted green. A new item asks how its stock came (supplies/_new_stock); Edit corrects a
+    purchase (supplies/_purchase_fields) %>
 <% field = "block w-full rounded-md border border-gray-400 px-3 py-2 shadow-sm focus:outline-blue-600" %>
 <% scan = local_assigns[:scan] || {} %>
 <% filled = ->(name) { scan[:filled].to_a.include?(name) ? "#{field} bg-green-50 border-green-700" : field } %>
@@ -10,7 +11,7 @@
 <% categories = Current.household.supply_categories.active.ordered.to_a %>
 <% categories |= [ supply.category ] if supply.category&.persisted? %>
 <%# pack-size: Counted in shows or hides "Each pack has" on the purchase below (supplies/_pack_size_field) %>
-<%= form_with model: [ Current.household, supply ], class: "space-y-4", data: { turbo_frame: "_top", controller: supply.new_record? ? "pack-size have-now" : "pack-size", **supply_pack_data(supply) } do |form| %>
+<%= form_with model: [ Current.household, supply ], class: "space-y-4", data: { turbo_frame: "_top", controller: "pack-size", **supply_pack_data(supply) } do |form| %>
   <% if supply.errors.any? %>
     <ul class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"><% supply.errors.full_messages.each do |m| %><li><%= m %></li><% end %></ul>
   <% end %>
@@ -63,16 +64,10 @@
     </div>
   </div>
   <% if supply.new_record? %>
-    <div>
-      <%= form.label :level, t("supplies.form.level"), class: "block text-sm font-medium" %>
-      <%# Starts empty, never 0: while "I already bought these" has a number and nothing was typed
-          here, it follows that number (have_now_controller), so a 0 is saved only when typed %>
-      <%= form.number_field :level, min: 0, step: 1, required: true, inputmode: "numeric", class: field,
-            data: { have_now_target: "level", action: "input->have-now#typed" } %>
-      <p class="mt-1 text-xs text-blue-900" data-have-now-target="note" hidden><%= t("supplies.form.level_follows") %></p>
-    </div>
+    <%= render "supplies/new_stock", form:, supply:, purchase: local_assigns[:purchase] || SupplyPurchase.new(purchased_on: Current.household.today) %>
+  <% else %>
+    <%= render "supplies/purchase_fields", supply:, purchase: local_assigns[:purchase] || SupplyPurchase.new(purchased_on: Current.household.today) %>
   <% end %>
-  <%= render "supplies/purchase_fields", supply:, purchase: local_assigns[:purchase] || SupplyPurchase.new(purchased_on: Current.household.today) %>
   <div>
     <%= form.label :guess_days_per_unit, t("supplies.form.guess"), class: "block text-sm font-medium" %>
     <span class="flex items-center gap-2 text-sm"><%= t("supplies.form.guess_before") %>

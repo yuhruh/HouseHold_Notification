@@ -13,7 +13,9 @@
 <% typing = chips.empty? || (chosen.present? && !on_chip) || @purchase.errors[:product_name].any? %>
 <% now = @purchase.left_before.to_i %>
 <% more_open = @use_first.present? || @purchase.errors.any? || @purchase.paid_abroad? || params[:plan] == "1" %>
-<% units = { one: t("supplies.units.#{@supply.unit}_one"), other: t("supplies.units.#{@supply.unit}_other") } %>
+<%# Counted in pieces but bought in packs (Supplies::CountBy): how many packs, saved as packs × the size %>
+<% packed = @supply.packed_in %>
+<% units = { one: t("supplies.units.#{packed || @supply.unit}_one"), other: t("supplies.units.#{packed || @supply.unit}_other") } %>
 <%# For the line's numbers as they change: "%{count} packs" in both forms, and the line itself %>
 <% counts = { one: t("supplies.units.#{@supply.unit}.one"), other: t("supplies.units.#{@supply.unit}.other"),
               line: t("supplies.purchases.form.result", now: "%{now}", added: "%{added}", total: "%{total}") } %>
@@ -22,12 +24,13 @@
 <%= render layout: "shared/modal_or_page", locals: { title: t(".title", item: @supply.name), icon: "expense.png" } do %>
   <%= form_with model: @purchase, url: household_supply_purchases_path(Current.household, @supply), class: "space-y-4",
         data: { turbo_frame: "_top", **supply_paid_data(unit: units[:one]), **supply_pack_data(@supply, prefilled: @pack_prefilled),
-                controller: "paid-currency pack-size restock-pick", restock_pick_texts_value: counts.to_json } do |form| %>
+                controller: "paid-currency pack-size restock-pick", restock_pick_texts_value: counts.to_json, restock_pick_packed_value: packed.present? } do |form| %>
     <% if @purchase.errors.any? %>
       <ul class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"><% @purchase.errors.full_messages.each do |m| %><li><%= m %></li><% end %></ul>
     <% end %>
     <%# A scan fills the product in and, for a barcode no item has yet, saving remembers the barcode for this item %>
     <% if @barcode %><%= hidden_field_tag :barcode, @barcode, id: nil %><% end %>
+    <% if packed %><%= hidden_field_tag :in_packs, 1, id: nil %><% end %>
     <% if @barcode && @link %>
       <p class="rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-900"><%= t("supplies.purchases.form.barcode_note_html", code: @barcode, item: @supply.name) %></p>
     <% end %>
@@ -83,7 +86,7 @@
 
     <%# What there will be. "Not 18?" opens the count before it, the app's estimate %>
     <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border-[1.5px] border-emerald-600 bg-emerald-50 px-3 py-2 text-sm text-emerald-950">
-      <span data-restock-pick-target="result"><%= supply_restock_result(@supply, now, @purchase.quantity.to_i) %></span>
+      <span data-restock-pick-target="result"><%= supply_restock_result(@supply, now, @purchase.quantity.to_i * (packed ? @purchase.pack_size || 1 : 1)) %></span>
       <button type="button" class="cursor-pointer text-sm font-bold text-blue-800 underline-offset-2 hover:underline" data-restock-pick-target="notNow" data-action="restock-pick#openBefore"
               <%= "hidden" if @purchase.errors[:left_before].any? %>><%= t("supplies.purchases.form.not_now", now:) %></button>
     </div>
@@ -119,7 +122,7 @@
           <%= form.text_field :store, maxlength: 60, list: "supply-stores", class: field %>
           <datalist id="supply-stores"><% stores.each do |store| %><option value="<%= store %>"></option><% end %></datalist>
         </div>
-        <% if @supply.in_packs? %><%= render "supplies/pack_size_field", form:, supply: @supply %><% end %>
+        <% if @supply.bought_in_packs? %><%= render "supplies/pack_size_field", form:, supply: @supply %><% end %>
         <label class="flex items-start gap-2 text-sm"><%= check_box_tag :add_to_ledger, "1", params[:add_to_ledger] == "1", class: "mt-1" %>
           <span><%= t("supplies.purchases.form.add_to_ledger") %><span class="block text-xs text-gray-600"><%= t("supplies.purchases.form.add_to_ledger_hint", category: Supplies::LedgerRecord::CATEGORY[I18n.locale.to_s == "en" ? :name_en : :name_zh]) %></span></span></label>
       </div>

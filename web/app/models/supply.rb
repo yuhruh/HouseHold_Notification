@@ -42,6 +42,9 @@ class Supply < ApplicationRecord
 
   def in_packs? = unit.in?(PACKS)
 
+  # Bought in packs, boxes or bags, whether counted in them or in what's inside (Supplies::CountBy)
+  def bought_in_packs? = in_packs? || packed_in.present?
+
   def expiry_window_days = category.perishable? ? PERISHABLE_EXPIRY_WINDOW_DAYS : DEFAULT_EXPIRY_WINDOW_DAYS
 
   # `kind` names one of the six starting categories by its key ("kitchen"), the way a barcode lookup

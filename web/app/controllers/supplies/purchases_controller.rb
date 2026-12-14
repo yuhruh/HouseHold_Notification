@@ -32,6 +32,8 @@ class Supplies::PurchasesController < ApplicationController
                                       product_name: product)
     # Counted in packs: the size this brand came in last time (Supply#pack_sizes)
     @pack_prefilled = @purchase.fill_pack_size
+    # Counted in pieces: the number is packs, as bought
+    @purchase.quantity = [ @purchase.quantity / @purchase.pack_size, 1 ].max if @supply.packed_in && @purchase.quantity && @purchase.pack_size
     @scanned_name = scanned
     # Some still left with an expiry date: named under Expires, so this one's date gets entered too
     @use_first = @supply.forecast.brands.batches.first
@@ -42,7 +44,7 @@ class Supplies::PurchasesController < ApplicationController
   def create
     authorize @supply, :update?
     SupplyPurchase.transaction do
-      @purchase = Supplies::LogPurchase.call(@supply, purchase_params, user: Current.user, add_to_ledger: params[:add_to_ledger] == "1")
+      @purchase = Supplies::LogPurchase.call(@supply, pieces(purchase_params), user: Current.user, add_to_ledger: params[:add_to_ledger] == "1")
       SupplyBarcode.remember(@supply, @barcode, product_name: @purchase.product_name) if @barcode && @purchase.persisted?
     end
     if @purchase.persisted?
@@ -50,6 +52,7 @@ class Supplies::PurchasesController < ApplicationController
       flash[:notice_more] = helpers.supply_use_first_note(@supply.reload, @purchase)
       redirect_to household_supply_path(Current.household, @supply), notice:, status: :see_other
     else
+      @purchase.quantity = params.dig(:supply_purchase, :quantity) if @supply.packed_in
       render :new, status: :unprocessable_content
     end
   end
@@ -83,5 +86,15 @@ class Supplies::PurchasesController < ApplicationController
 
   def purchase_params
     params.expect(supply_purchase: %i[quantity total_price store purchased_on expires_on left_before product_name pack_size pack_unit] + Supplies::PaidAmount::KEYS)
+  end
+
+  # Counted in pieces (Supplies::CountBy), Restock asks how many packs: saved as the pieces in them.
+  # With no pack size given, the size this product came in before
+  def pieces(attributes)
+    return attributes unless @supply.packed_in && params[:in_packs] == "1"
+    size = attributes[:pack_size].presence&.to_i || @supply.pack_size_for(attributes[:product_name])&.first
+    packs = attributes[:quantity].to_s
+    return attributes unless size&.positive? && packs.match?(/\A\d+\z/)
+    attributes.merge(quantity: packs.to_i * size, pack_size: size)
   end
 end

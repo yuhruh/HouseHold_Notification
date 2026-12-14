@@ -8,7 +8,8 @@ import { Controller } from "@hotwired/stimulus"
 // - "Not 18?" opens what was left before this purchase (the app's estimate), which the line follows.
 export default class extends Controller {
   static targets = ["chip", "other", "name", "product", "quantity", "result", "notNow", "before", "left"]
-  static values = { texts: Object }
+  // packed: counted in pieces but bought in packs, so what's added is packs × the pack size
+  static values = { texts: Object, packed: Boolean }
 
   connect() { this.render() }
 
@@ -54,12 +55,13 @@ export default class extends Controller {
     this.leftTarget.select()
   }
 
-  // "18 now + 5 = 23 packs"
+  // "18 now + 5 = 23 packs"; in pieces, 2 packs of 4: "18 now + 8 = 26 pieces"
   render() {
     if (!this.hasResultTarget) return
     const whole = (field) => (/^\d+$/.test(field.value.trim()) ? parseInt(field.value, 10) : 0)
     const now = whole(this.leftTarget)
-    const added = whole(this.quantityTarget)
+    const size = this.element.querySelector('[name="supply_purchase[pack_size]"]')
+    const added = whole(this.quantityTarget) * (this.packedValue && size ? whole(size) || 1 : 1)
     const total = now + added
     const count = (total === 1 ? this.textsValue.one : this.textsValue.other).replace("%{count}", total)
     this.resultTarget.textContent = this.textsValue.line.replace("%{now}", now).replace("%{added}", added).replace("%{total}", count)

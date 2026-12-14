@@ -1,0 +1,40 @@
+<%# Edit item › Counted in, for an item bought in packs whose products each say what is inside:
+    "Packs and boxes" (Used 1 = one pack, whichever product) or "Pieces" (Used 1 = one piece). The
+    one it is now is marked; the other opens the question before switching (supplies/counted_in) %>
+<%# locals: (supply:, count_by:, switch_to:) %>
+<% lines = count_by.lines %>
+<% sizes = supply.pack_sizes.values.map(&:first).uniq.sort %>
+<% packed = switch_to == :pieces ? supply.unit : supply.packed_in %>
+<% inner = switch_to == :pieces ? supply.pack_sizes.values.first.last : supply.unit %>
+<% cards = [
+     [ :packs, t("supplies.counted_in.packs_title", packs: t("supplies.units.#{packed}_other")).upcase_first, t("supplies.counted_in.packs_hint", pack: t("supplies.units.#{packed}_one")),
+       t("supplies.units.#{packed}", count: lines.sum(&:packs)) ],
+     [ :pieces, t("supplies.counted_in.pieces_title", pieces: t("supplies.units.#{inner}_other")).upcase_first, t("supplies.counted_in.pieces_hint", piece: t("supplies.units.#{inner}_one"), pack: t("supplies.units.#{packed}_one")),
+       t("supplies.units.#{inner}", count: lines.sum(&:pieces)) ]
+   ] %>
+<% card = "flex items-start gap-2.5 rounded-xl px-3 py-2.5" %>
+<div role="group" aria-labelledby="counted_in_cards">
+  <p id="counted_in_cards" class="text-sm font-medium"><%= t("supplies.counted_in.title") %></p>
+  <div class="mt-1 space-y-2">
+    <% cards.each do |kind, title, hint, total| %>
+      <% now = kind != switch_to %>
+      <% body = capture do %>
+        <span aria-hidden="true" class="mt-0.5 inline-flex h-4.5 w-4.5 shrink-0 rounded-full border-2 <%= now ? "border-[5px] border-blue-800" : "border-gray-500" %>"></span>
+        <span class="min-w-0">
+          <span class="block font-bold"><%= title %><% if now %><span class="ml-1.5 text-xs font-semibold text-blue-900"><%= t("supplies.counted_in.now") %></span><% end %></span>
+          <span class="block text-xs text-gray-700"><%= hint %></span>
+          <span class="mt-0.5 block text-base font-extrabold"><%= total %></span>
+        </span>
+        <% unless now %><span aria-hidden="true" class="ml-auto self-center text-xl font-extrabold text-blue-800">›</span><% end %>
+      <% end %>
+      <% if now %>
+        <div class="<%= card %> border-2 border-blue-800 bg-blue-50" aria-current="true"><%= body %></div>
+      <% else %>
+        <%= link_to new_household_supply_counted_in_path(Current.household, supply), data: { turbo_frame: "_top" }, class: "#{card} border border-gray-400 bg-white hover:bg-gray-50" do %><%= body %><% end %>
+      <% end %>
+    <% end %>
+  </div>
+  <% if sizes.size > 1 %>
+    <p class="mt-2 rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900"><%= t("supplies.counted_in.sizes_differ", sizes: sizes.to_sentence(locale: I18n.locale), pack: t("supplies.units.#{packed}_one")) %></p>
+  <% end %>
+</div>

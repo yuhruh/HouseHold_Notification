@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.50.0"
+  date: 2026-12-14
+  en:
+    - "Supplies › An item whose products come in different sizes (packs of 4 and a box of 40) can be counted in pieces: Edit item › Counted in shows Packs and boxes or Pieces, with what each would read. Switching asks first and turns the whole history into pieces, so the forecast keeps learning; you can switch back any time."
+    - "Counted in pieces, Used ▾ has a whole pack at once (\"4 · a pack\"), each product shows its packs (\"20 pieces · 5 packs\"), and Restock still asks how many packs you bought."
+  zh-TW:
+    - "日用品 › 品項大小不一的項目（每包 4 條和一盒 40 條）可以改成以個數計算：編輯項目 › 計算單位 有「以包計算」和「以個數計算」，並顯示各會是多少。切換前會先確認，過去的記錄也會換算成個數，預測會繼續準確；之後隨時可以改回來。"
+    - "以個數計算時，「用掉 ▾」可以一次用掉一包（「4 · 一包」），每個品項會顯示是幾包（「20 條 · 5 包」），補貨時還是填買了幾包。"
 - version: "1.49.0"
   date: 2026-12-14
   en:

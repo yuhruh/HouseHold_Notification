@@ -309,6 +309,7 @@ module SuppliesHelper
   # What's inside the packs left: "44 pieces", each brand's packs times its own size (Supply#pack_sizes).
   # Nil when a brand in stock has no size, or the brands hold different things (rolls and pieces)
   def supply_inside(supply, forecast)
+    return supply_packs_left(supply, forecast) if supply.packed_in
     sizes = supply.pack_sizes
     return if sizes.empty? || !supply.in_packs?
 
@@ -321,8 +322,33 @@ module SuppliesHelper
     t("supplies.units.#{sizes.first.last}", count: stocked.zip(sizes).sum { |brand, (size, _)| brand.left * size })
   end
 
-  # One brand's packs left in pieces, on the brand line: "(12 pieces)", or nil when it has no size
+  # Counted in pieces (Supplies::CountBy): the packs those pieces are, an opened one counted as one
+  # ("≈ 18 packs"), or nil when a product in stock has no size
+  def supply_packs_left(supply, forecast)
+    sizes = supply.pack_sizes
+    stocked = supply_brands(supply, forecast).list.select { it.left.positive? }
+    return if stocked.empty? || stocked.any? { !sizes.key?(it.key) }
+    t("supplies.counted_in.about", packs: t("supplies.units.#{supply.packed_in}", count: stocked.sum { (it.left.to_f / sizes[it.key].first).ceil }))
+  end
+
+  # Counted in pieces: each pack size, so Used can take a whole pack at once ("4 · a pack")
+  def supply_pack_amounts(supply) = supply.packed_in ? supply.pack_sizes.values.map(&:first).uniq.sort : []
+
+  # One product's pieces as its packs: "5 packs", "4 packs + 3 open"
+  def supply_packs_of(supply, left, size)
+    packs, rest = left.divmod(size)
+    whole = t("supplies.units.#{supply.packed_in}", count: packs)
+    return whole if rest.zero?
+    packs.zero? ? t("supplies.counted_in.open_only", rest:) : t("supplies.counted_in.open", packs: whole, rest:)
+  end
+
+  # One brand's packs left in pieces, on the brand line: "(12 pieces)"; counted in pieces, the packs
+  # they are: "(4 packs + 3 open)". Nil when it has no size
   def supply_brand_inside(supply, brand)
+    if supply.packed_in
+      size, = supply.pack_sizes[brand.key]
+      return size && t("supplies.brands.inside", count: supply_packs_of(supply, brand.left, size))
+    end
     size, inner = supply.pack_sizes[brand.key] if supply.in_packs?
     t("supplies.brands.inside", count: t("supplies.units.#{inner}", count: brand.left * size)) if size
   end
@@ -330,8 +356,6 @@ module SuppliesHelper
   # "Each pack has" / "Each box has": the pack size row's label for each unit that has one
   def supply_pack_labels = Supply::PACKS.to_h { [ it, t("supplies.form.pack_size", unit: t("supplies.units.#{it}_one")) ] }
 
-  # The pack-size controller's values on a form with supplies/_pack_size_field; `prefilled`: the size
-  # in it came from the brand already typed in, so typing a new brand clears it
   # Restock's "What did you buy?" chips: [short name, latest purchase] per product. The words every
   # product's name starts with ("INABA CIAO 啾嚕") are left off, so the chips show what differs;
   # the full name is what a tap fills in
@@ -352,11 +376,14 @@ module SuppliesHelper
   # store and pack size of that product's last purchase
   def supply_product_chip_data(purchase)
     abroad = purchase.paid_abroad? && purchase.paid_currency != Current.household.default_currency
-    { product: purchase.product_name.squish, quantity: purchase.quantity, store: purchase.store.to_s,
+    packs = purchase.supply.packed_in && purchase.pack_size ? [ purchase.quantity / purchase.pack_size, 1 ].max : purchase.quantity
+    { product: purchase.product_name.squish, quantity: packs, store: purchase.store.to_s,
       currency: abroad ? purchase.paid_currency : Current.household.default_currency,
       price: supply_amount_value(abroad ? purchase.paid_total || purchase.total_price : purchase.total_price).to_s }
   end
 
+  # The pack-size controller's values on a form with supplies/_pack_size_field; `prefilled`: the size
+  # in it came from the brand already typed in, so typing a new brand clears it
   def supply_pack_data(supply, prefilled: false)
     { pack_size_labels_value: supply_pack_labels.to_json, pack_size_sizes_value: supply.pack_sizes.to_json,
       pack_size_item_name_value: supply.name.to_s, pack_size_prefilled_value: prefilled.present? }

@@ -27,7 +27,7 @@
       </div>
       <%= render "supplies/price_field", form:, record: @price, label: t("supplies.prices.new.total_price"), required: true %>
     </div>
-    <% if @supply.in_packs? %><%= render "supplies/pack_size_field", form:, supply: @supply %><% end %>
+    <% if @supply.bought_in_packs? %><%= render "supplies/pack_size_field", form:, supply: @supply %><% end %>
     <%= render "supplies/paid_panel", form:, record: @price %>
     <div>
       <%= form.label :purchased_on, t("supplies.prices.new.purchased_on"), class: "block text-sm font-medium" %>

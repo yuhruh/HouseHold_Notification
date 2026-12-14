@@ -115,11 +115,12 @@
               <%= hidden_field_tag :used_one, 1, id: nil %>
               <p class="text-sm font-extrabold"><%= question %></p>
               <div class="grid grid-cols-4 gap-2" role="radiogroup" aria-label="<%= question %>">
-                <% [ 2, 3, 4, 6 ].each do |amount| %>
+                <% packs = supply_pack_amounts(supply) %>
+                <% (packs.any? ? ([ 2, 3 ] + packs).uniq.first(4) : [ 2, 3, 4, 6 ]).each do |amount| %>
                   <label class="<%= amount > supply.level ? "cursor-not-allowed" : "cursor-pointer" %>">
                     <%= radio_button_tag :amount, amount, false, id: nil, disabled: amount > supply.level, class: "peer sr-only",
                           "aria-label": supply_count(supply, amount), data: { used_more_target: "choice", action: "used-more#pick" } %>
-                    <span aria-hidden="true" class="btn-press flex min-h-11 w-full items-center justify-center rounded-xl bg-white text-lg font-extrabold text-gray-900 [--press:3px] peer-checked:bg-blue-200 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-blue-600 peer-disabled:opacity-40"><%= amount %></span>
+                    <span aria-hidden="true" class="btn-press flex min-h-11 w-full items-center justify-center rounded-xl bg-white text-lg font-extrabold text-gray-900 [--press:3px] peer-checked:bg-blue-200 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-blue-600 peer-disabled:opacity-40 <%= "flex-col leading-tight" if packs.include?(amount) %>"><%= amount %><% if packs.include?(amount) %><span class="text-[11px] font-semibold text-gray-600"><%= t("supplies.counted_in.a_pack", pack: t("supplies.units.#{supply.packed_in}_one")) %></span><% end %></span>
                   </label>
                 <% end %>
               </div>

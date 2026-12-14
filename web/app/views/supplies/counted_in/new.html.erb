@@ -1,0 +1,37 @@
+<%# Switching between packs and pieces asks first: each product as packs × its size = pieces, the
+    totals, and what changes (Supplies::CountBy) %>
+<% title = t("supplies.counted_in.new.title_#{@to}", item: @supply.name) %>
+<% content_for :title, title %>
+<% inner = @to == :pieces ? @supply.pack_sizes.values.first.last : @supply.unit %>
+<% packed = @to == :pieces ? @supply.unit : @supply.packed_in %>
+<% packs = ->(count) { t("supplies.units.#{packed}", count:) } %>
+<% pieces = ->(count) { t("supplies.units.#{inner}", count:) } %>
+<%= render layout: "shared/modal_or_page", locals: { title:, icon: "edit.png" } do %>
+  <div class="space-y-4">
+    <table class="w-full border-collapse text-sm">
+      <tbody>
+        <% @count_by.lines.each do |line| %>
+          <tr class="border-b border-gray-200">
+            <td class="py-2 pr-3 [overflow-wrap:anywhere]"><span class="font-semibold"><%= line.name %></span>
+              <span class="block text-xs text-gray-600"><%= t("supplies.counted_in.line", packs: packs.(line.packs), size: line.size) %></span></td>
+            <td class="py-2 text-right font-bold whitespace-nowrap"><%= pieces.(line.pieces) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td class="py-2 pr-3 font-bold"><%= packs.(@count_by.lines.sum(&:packs)) %></td>
+          <td class="py-2 text-right text-base font-extrabold whitespace-nowrap"><%= pieces.(@count_by.lines.sum(&:pieces)) %></td>
+        </tr>
+      </tfoot>
+    </table>
+    <p class="text-sm text-gray-700"><%= t("supplies.counted_in.new.note_#{@to}", piece: t("supplies.units.#{inner}_one"), pack: t("supplies.units.#{packed}_one")) %></p>
+    <div class="flex flex-wrap items-center gap-3">
+      <%= button_to t("supplies.counted_in.new.confirm_#{@to}", pieces: t("supplies.units.#{inner}_other"), packs: t("supplies.units.#{packed}_other")),
+            household_supply_counted_in_path(Current.household, @supply), params: { to: @to }, form: { data: { turbo_frame: "_top" } },
+            class: "btn-press inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-blue-200 px-3.5 py-2 font-medium text-gray-900" %>
+      <%= link_to t("supplies.counted_in.new.keep"), edit_household_supply_path(Current.household, @supply), data: { turbo_frame: "_top" },
+            class: "btn-press inline-flex items-center gap-1.5 rounded-xl bg-gray-100 px-3.5 py-2 font-medium text-gray-900" %>
+    </div>
+  </div>
+<% end %>

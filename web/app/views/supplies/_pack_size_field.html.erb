@@ -6,7 +6,7 @@
 <% labels = supply_pack_labels %>
 <% label_id = "#{form.object_name}_pack_size_label" %>
 <div data-pack-size-target="row" <%= "hidden" if hidden %>>
-  <p id="<%= label_id %>" class="text-sm font-medium"><span data-pack-size-target="label"><%= labels[supply.unit] || labels["pack"] %></span>
+  <p id="<%= label_id %>" class="text-sm font-medium"><span data-pack-size-target="label"><%= labels[supply.packed_in || supply.unit] || labels["pack"] %></span>
     <span class="font-normal text-gray-600"><%= t("supplies.form.pack_size_optional") %></span></p>
   <div class="mt-1 flex items-center gap-2">
     <%= form.number_field :pack_size, min: 2, max: 999, step: 1, inputmode: "numeric", disabled: hidden, "aria-labelledby": label_id,

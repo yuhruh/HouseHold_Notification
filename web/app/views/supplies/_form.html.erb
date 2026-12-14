@@ -10,6 +10,9 @@
 <% new_category = local_assigns[:new_category] %>
 <% categories = Current.household.supply_categories.active.ordered.to_a %>
 <% categories |= [ supply.category ] if supply.category&.persisted? %>
+<%# Bought in packs of different sizes: Counted in is two cards, packs or pieces (Supplies::CountBy) %>
+<% count_by = Supplies::CountBy.new(supply) if supply.persisted? %>
+<% switch_to = count_by&.direction %>
 <%# pack-size: Counted in shows or hides "Each pack has" on the purchase below (supplies/_pack_size_field) %>
 <%= form_with model: [ Current.household, supply ], class: "space-y-4", data: { turbo_frame: "_top", controller: "pack-size", **supply_pack_data(supply) } do |form| %>
   <% if supply.errors.any? %>
@@ -44,17 +47,24 @@
     <% if scan[:original_name].present? %><p class="mt-1 text-xs text-gray-600"><%= t("supplies.form.original_name", name: scan[:original_name]) %></p><% end %>
   </div>
   <div class="space-y-4" data-controller="new-category">
-    <div class="grid grid-cols-2 gap-3">
+    <%# With the Counted in cards below, the category has the row to itself %>
+    <div class="grid <%= switch_to ? "grid-cols-1" : "grid-cols-2" %> gap-3">
       <div>
         <%= form.label :supply_category_id, class: "block text-sm font-medium" %>
         <%= form.select :supply_category_id, categories.map { [ it.name, it.id ] } + [ [ t("supplies.form.new_category"), SuppliesController::NEW_CATEGORY ] ],
               { selected: new_category ? SuppliesController::NEW_CATEGORY : supply.supply_category_id }, class: filled.("kind"),
               data: { new_category_target: "select", action: "new-category#toggle" } %>
       </div>
-      <div>
-        <%= form.label :unit, class: "block text-sm font-medium" %>
-        <%= form.select :unit, Supply::UNITS.map { [ t("supplies.units.#{it}_other"), it ] }, {}, class: filled.("unit"),
-              data: { pack_size_target: "unit", action: "pack-size#toggle" } %>
+      <div <%= "hidden" if switch_to %>>
+        <% if switch_to %>
+          <%= form.hidden_field :unit %>
+          <%# What the pack size row follows: the packs it is bought in %>
+          <%= hidden_field_tag nil, supply.packed_in || supply.unit, id: nil, name: nil, data: { pack_size_target: "unit" } %>
+        <% else %>
+          <%= form.label :unit, class: "block text-sm font-medium" %>
+          <%= form.select :unit, Supply::UNITS.map { [ t("supplies.units.#{it}_other"), it ] }, {}, class: filled.("unit"),
+                data: { pack_size_target: "unit", action: "pack-size#toggle" } %>
+        <% end %>
       </div>
     </div>
     <div data-new-category-target="field" <%= "hidden" unless new_category %>>
@@ -63,6 +73,7 @@
       <p class="mt-1 text-xs text-gray-600"><%= t("supplies.form.new_category_hint") %></p>
     </div>
   </div>
+  <% if switch_to %><%= render "supplies/counted_in_cards", supply:, count_by:, switch_to: %><% end %>
   <% if supply.new_record? %>
     <%= render "supplies/new_stock", form:, supply:, purchase: local_assigns[:purchase] || SupplyPurchase.new(purchased_on: Current.household.today) %>
   <% else %>

@@ -4,7 +4,7 @@
   [ "records.png", t("layouts.header.bills"), household_pending_path(household), current == :bills ],
   [ "dashboard.png", t("layouts.header.analysis"), household_dashboard_path(household), current == :dashboard ],
   [ "ledger.png", t("layouts.header.supplies"), household_supplies_path(household), current == :supplies ],
-  [ "car.png", t("layouts.header.vehicles"), household_vehicles_path(household), current == :vehicles ]
+  [ "focus.png", t("layouts.header.vehicles"), household_vehicles_path(household), current == :vehicles ]
 ] %>
 <nav id="tab-bar" aria-label="<%= t("layouts.header.main_tabs") %>" class="fixed inset-x-0 bottom-0 z-40 border-t-2 border-(--card-line) bg-white pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 min-[1550px]:hidden">
   <ul class="mx-auto grid max-w-md items-end px-2 <%= writer ? 'grid-cols-5' : 'grid-cols-4' %>">

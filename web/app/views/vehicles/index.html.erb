@@ -7,7 +7,7 @@
 <% export = Vehicles::ExportChoice.new(Current.household, chosen: @chosen) if %w[fill_ups analysis].include?(@view) && (@vehicles + @archived).any? %>
 <% data = { controller: [ ("fill-up-way" if writer), ("vehicle-export" if export) ].compact.join(" ").presence, **(export ? vehicle_export_data(export) : {}) } %>
 <div class="mx-auto w-full max-w-5xl space-y-4 py-4" <%= tag.attributes(data:) %>>
-  <%= page_title("car.png", t(".title")) %>
+  <%= page_title("focus.png", t(".title")) %>
   <p class="text-center text-gray-700"><%= t(".purpose") %></p>
   <%= render "shared/flash" %>
   <% if @vehicles.empty? && @archived.empty? %>

@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.48.1"
+  date: 2026-12-14
+  en:
+    - "Vehicles: a new drawing for cars, a black Focus, in the menu, the tab bar and next to each car."
+  zh-TW:
+    - "車輛：汽車換成新的圖，一台黑色 Focus，出現在選單、底部分頁列和每台汽車旁邊。"
 - version: "1.48.0"
   date: 2026-12-14
   en:

@@ -7,11 +7,11 @@ module VehiclesHelper
 
   def vehicle_color(vehicle, vehicles) = COLORS[(vehicles.index(vehicle) || 0) % COLORS.size]
 
-  # The drawn car and scooter (icons/car.png, icons/scooter.png) are wider than tall: a little wider
+  # The drawn car and scooter (icons/focus.png, icons/scooter.png) are wider than tall: a little wider
   # than size, as tall as size
   def vehicle_icon(vehicle_or_kind, size: 20, css: "shrink-0")
     kind = vehicle_or_kind.is_a?(Vehicle) ? vehicle_or_kind.kind : vehicle_or_kind.to_s
-    image_tag("icons/#{kind == "scooter" ? "scooter" : "car"}.png", alt: "", width: (size * 1.4).round, height: size, class: "#{css} object-contain")
+    image_tag("icons/#{kind == "scooter" ? "scooter" : "focus"}.png", alt: "", width: (size * 1.4).round, height: size, class: "#{css} object-contain")
   end
 
   # The drawn pump and e-invoice (icons/log_fuel.png): logging a fill-up

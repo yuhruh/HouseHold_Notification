@@ -11,7 +11,7 @@ class VehiclesTest < ActionDispatch::IntegrationTest
     get household_vehicles_path(@home)
     assert_response :success
     assert_select "h1", text: "車輛" do
-      assert_select "img[src*=car]"
+      assert_select "img[src*=focus]"
     end
     assert_select "[data-vehicles-first-visit]", text: /記錄你的汽車和機車.*記錄加油.*每公里花費.*每月油錢/m
     assert_select "[data-vehicles-first-visit] a[href=?]", new_household_vehicle_path(@home), text: /新增第一台車/

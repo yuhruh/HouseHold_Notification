@@ -21,7 +21,7 @@ module Utilities
         Period.from_months(start.year, start.month, (month << 2).month)
       end
 
-      def ref(customer_code) = "taipower:#{customer_code}:#{month.strftime("%Y-%m")}"
+      def ref(customer_code) = SyncSource[:taipower].ref(customer_code, month.strftime("%Y-%m"))
     end
 
     module Parser
@@ -49,7 +49,7 @@ module Utilities
     class Reader < BillEmailReader
       PARSER = Parser
       NOTE = "台電 Email 確認繳費".freeze
-      EVENTS = { synced: :taipower_synced, paid: :taipower_paid }.freeze
+      EVENTS = SyncSource[:taipower].events
       REASON_PREFIX = "".freeze
     end
   end

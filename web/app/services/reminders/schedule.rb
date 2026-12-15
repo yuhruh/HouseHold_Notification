@@ -3,7 +3,8 @@ module Reminders
   # Due date D: due soon D − lead, due today D, overdue D+3 … D+30 (10), final notice D+33.
   # "Restart reminders" on R starts a new cycle: overdue R, R+3 … R+27, final R+30.
   # Maintenance next-due N follows the same cadence. Records without a due date repeat by their
-  # frequency from reminder_starts_on. Only the latest stage whose date has come is sent.
+  # frequency from reminder_starts_on, except a bill still waiting to come in (no amount either:
+  # Record#waiting_for_bill?), which waits silently. Only the latest stage whose date has come is sent.
   module Schedule
     OVERDUE_EVERY = 3
     OVERDUE_COUNT = 10
@@ -17,7 +18,7 @@ module Reminders
     def current_stage(record, local_date, lead_days:)
       if record.due_on && !record.settled
         cadence(record.due_on, local_date, lead_days, record.reminders_restarted_on, DUE_KINDS)
-      elsif record.due_on.nil? && !record.settled && !record.reminder_none?
+      elsif record.due_on.nil? && !record.settled && !record.reminder_none? && !record.waiting_for_bill?
         repeat = scheduled_repeat(record, local_date)
         [ "no_due_repeat", repeat ] if repeat
       end

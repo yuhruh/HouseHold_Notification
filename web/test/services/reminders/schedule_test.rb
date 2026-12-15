@@ -37,12 +37,26 @@ class Reminders::ScheduleTest < ActiveSupport::TestCase
   end
 
   test "records without a due date repeat by their frequency; monthly clamps to month end" do
-    weekly = bill(due_on: nil, reminder_frequency: "weekly", reminder_starts_on: Date.new(2026, 10, 1))
+    weekly = bill(due_on: nil, amount_required: 500, reminder_frequency: "weekly", reminder_starts_on: Date.new(2026, 10, 1))
     assert_equal [ "no_due_repeat", Date.new(2026, 10, 15) ], Reminders::Schedule.current_stage(weekly, Date.new(2026, 10, 20), lead_days: 3)
-    monthly = bill(due_on: nil, reminder_frequency: "monthly", reminder_starts_on: Date.new(2026, 1, 31))
+    monthly = bill(due_on: nil, amount_required: 500, reminder_frequency: "monthly", reminder_starts_on: Date.new(2026, 1, 31))
     assert_equal Date.new(2026, 2, 28), Reminders::Schedule.current_stage(monthly, Date.new(2026, 3, 30), lead_days: 3).last
     assert_equal Date.new(2026, 3, 31), Reminders::Schedule.current_stage(monthly, Date.new(2026, 3, 31), lead_days: 3).last
     assert_nil Reminders::Schedule.current_stage(bill(due_on: nil), D, lead_days: 3), "no reminder by default"
+  end
+
+  test "a bill still waiting to come in (no amount, no due date) gets no reminder until one is filled in" do
+    waiting = bill(due_on: nil, reminder_frequency: "weekly", reminder_starts_on: Date.new(2026, 10, 1))
+    assert waiting.waiting_for_bill?
+    assert_nil Reminders::Schedule.current_stage(waiting, D, lead_days: 3)
+
+    waiting.amount_required = 812
+    assert_equal [ "no_due_repeat", Date.new(2026, 10, 15) ], Reminders::Schedule.current_stage(waiting, D, lead_days: 3), "an amount: reminders start"
+    waiting.amount_required, waiting.due_on = nil, D
+    assert_equal [ "due_today", D ], Reminders::Schedule.current_stage(waiting, D, lead_days: 3), "a due date: the usual cadence"
+
+    chore = bill(record_type: "maintenance", due_on: nil, reminder_frequency: "weekly", reminder_starts_on: Date.new(2026, 10, 1))
+    assert_equal "no_due_repeat", Reminders::Schedule.current_stage(chore, D, lead_days: 3).first, "a task has no amount to wait for"
   end
 
   test "maintenance next-due follows the same cadence with its own kinds" do

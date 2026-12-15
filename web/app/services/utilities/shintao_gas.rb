@@ -19,7 +19,7 @@ module Utilities
         Period.from_months(start.year, start.month, read_from.month)
       end
 
-      def ref(customer_code) = "shintao:#{customer_code}:#{due_on.iso8601}"
+      def ref(customer_code) = SyncSource[:gas].ref(customer_code, due_on.iso8601)
     end
 
     class Client
@@ -76,7 +76,7 @@ module Utilities
     # One check for one ledger: both lists from 欣桃, written by Utilities::BillSync
     class Sync
       NOTE = "欣桃天然氣自動確認繳費".freeze
-      EVENTS = { synced: :gas_synced, paid: :gas_paid }.freeze
+      EVENTS = SyncSource[:gas].events
 
       # The lines it reported, or nil when 欣桃 couldn't be checked (the reason is in last_error)
       def self.call(account, today: Time.current.in_time_zone(account.household.time_zone).to_date, client: Client.new(account.customer_code))

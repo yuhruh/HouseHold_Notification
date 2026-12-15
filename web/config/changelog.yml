@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.53.0"
+  date: 2026-12-15
+  en:
+    - "A bill still waiting to come in (no amount, no due date) no longer sends \"unpaid (no due date)\" reminders. Its reminders start once the email, or you, fills in the amount or due date. The bill's page says so: \"Weekly, from when the amount is filled in\"."
+  zh-TW:
+    - "還在等帳單寄來（沒有金額、沒有到期日）的帳單，不再送出「尚未繳費（未設定到期日）」提醒；等 Email 或你填上金額或到期日後才開始提醒。帳單頁會寫「每週，填上金額後開始」。"
 - version: "1.52.3"
   date: 2026-12-15
   en:

@@ -45,6 +45,12 @@ class Record < ApplicationRecord
   after_save { reminder_snoozes.delete_all if saved_change_to_settled? && settled }
   before_create :assign_record_no
 
+  # A bill that hasn't come in yet: no amount, no due date (Bills › Coming Up › Waiting For The Bill).
+  # It isn't counted in To Pay and gets no reminders until one of the two is filled in
+  scope :waiting_for_bill, -> { where(settled: false, due_on: nil, amount_required: nil).where.not(record_type: "maintenance") }
+
+  def waiting_for_bill? = !settled && due_on.nil? && amount_required.nil? && !maintenance?
+
   # Billing period overlaps [from, to], both as year * 12 + month
   scope :overlapping, ->(from, to) {
     where("period_year * 12 + period_start_month <= ? AND period_end_year * 12 + period_end_month >= ?", to, from)

@@ -10,14 +10,9 @@ module RecordsHelper
 
   def record_card_class(record) = CARD_CLASSES[record.status]
 
-  # The orange line on a bill a utility sync added or filled in, by where its external_ref came from:
-  # 台電 (taipower:…) and 台水 (twwater:…) emails, else 欣桃天然氣 (shintao:…)
+  # The orange line on a bill a utility sync added or filled in (Utilities::SyncSource), by its external_ref
   def record_sync_label(record)
-    ref = record.external_ref
-    if ref.start_with?("taipower:") then t("records.show.synced_taipower")
-    elsif ref.start_with?("twwater:") then t("records.show.synced_water")
-    else t("records.show.synced")
-    end
+    t((Utilities::SyncSource.for_ref(record.external_ref) || Utilities::SyncSource[:gas]).synced_label)
   end
 
   # A date on Bills › To Pay and Coming Up: "Dec 25", with the year when it isn't this year ("Jan 17, 2027")
@@ -27,21 +22,15 @@ module RecordsHelper
 
   # Coming Up › Waiting For The Bill: what fills a waiting bill in, from its template's last sync ref
   def waiting_source_text(ref)
-    key = if ref.nil? then "none"
-    elsif ref.start_with?("taipower:") then "taipower"
-    elsif ref.start_with?("twwater:") then "water"
-    else "gas"
-    end
-    t("pending.waiting.#{key}")
+    return t("pending.waiting.none") if ref.nil?
+
+    t((Utilities::SyncSource.for_ref(ref) || Utilities::SyncSource[:gas]).waiting_label)
   end
 
   # Who an Activity line came from when no person did it: the sync that logged it, or nil
   def record_event_source(event)
-    case event.action
-    when /\Ataipower_/ then t("records.show.auto_sync_taipower")
-    when /\Awater_/ then t("records.show.auto_sync_water")
-    when /\Agas_/ then t("records.show.auto_sync")
-    end
+    source = Utilities::SyncSource.for_event(event.action)
+    t(source.activity_label) if source
   end
 
   # A record type's name with its picture in front (icons/expense.png, maintenance.png, tax.png), sized to the

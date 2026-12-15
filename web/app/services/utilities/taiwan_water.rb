@@ -20,7 +20,7 @@ module Utilities
         Period.from_months(start.year, start.month, (month << 2).month)
       end
 
-      def ref(customer_code) = "twwater:#{customer_code}:#{month.strftime("%Y-%m")}"
+      def ref(customer_code) = SyncSource[:water].ref(customer_code, month.strftime("%Y-%m"))
     end
 
     module Parser
@@ -48,7 +48,7 @@ module Utilities
     class Reader < BillEmailReader
       PARSER = Parser
       NOTE = "台水 Email 確認繳費".freeze
-      EVENTS = { synced: :water_synced, paid: :water_paid }.freeze
+      EVENTS = SyncSource[:water].events
       REASON_PREFIX = "water_".freeze
     end
   end

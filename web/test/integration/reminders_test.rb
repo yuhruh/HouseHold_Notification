@@ -157,6 +157,16 @@ class RemindersTest < ActionDispatch::IntegrationTest
     assert_select "span", /1 筆即將到來/
   end
 
+  test "a bill still waiting to come in says its repeat reminder starts once the amount is in" do
+    waiting = bill(amount_required: nil, reminder_frequency: "weekly", reminder_starts_on: today)
+    get household_record_path(@home, waiting)
+    assert_select "dd", "每週，填上金額後開始"
+
+    waiting.update!(amount_required: 580)
+    get household_record_path(@home, waiting)
+    assert_select "dd", "每週"
+  end
+
   test "a recurring maintenance record drops its next-due date, so Done can't make an unlinked duplicate" do
     ac = @home.categories.find_by!(name_zh: "冷氣清洗")
     old = @home.records.create!(record_type: "maintenance", category: ac, details: "客廳", period: Period.parse(2026, "4月"),

@@ -6,7 +6,9 @@ module Reminders
 
     def remaining_logs(delivery)
       delivery.reminder_logs.includes(:record).select do |log|
-        log.kind.start_with?("next_") ? log.record.next_due_on.present? : !log.record.settled
+        if log.kind.start_with?("next_") then log.record.next_due_on.present?
+        else !log.record.settled && !log.record.waiting_for_bill?
+        end
       end
     end
   end

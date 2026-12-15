@@ -75,6 +75,6 @@ module Records
     private
 
     def unpaid = @household.records.where(settled: false).includes(:category)
-    def waiting_scope = unpaid.where(due_on: nil, amount_required: nil).where.not(record_type: "maintenance")
+    def waiting_scope = unpaid.waiting_for_bill
   end
 end

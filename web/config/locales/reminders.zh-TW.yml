@@ -1,4 +1,8 @@
 zh-TW:
+  date:
+    formats:
+      # Bills › To Pay: "first due Dec 21", "Next up: … moves here on Dec 18"
+      pending_day: "%-m月%-d日"
   layouts:
     header:
       install: "安裝 App"
@@ -62,7 +66,6 @@ zh-TW:
       cancelled: "已取消延後。"
   pending:
     show:
-      empty: "目前沒有需要處理的帳單。🎉"
       overdue: "逾期"
       soon: "30 天內到期"
       maintenance: "該保養維修了"
@@ -77,6 +80,16 @@ zh-TW:
         no_due: "沒有設定期限，方便時再繳。"
       not_paid: "尚未繳費"
       left_to_pay: "還要繳 %{amount}"
+      summary:
+        bills:
+          one: "1 張帳單要繳"
+          other: "%{count} 張帳單要繳"
+        first_due: "最早一張 %{date} 到期"
+        first_was_due: "最早一張 %{date} 已到期"
+        all_clear: "目前沒有要繳的帳單"
+      waiting_line:
+        one: "1 張帳單還沒寄來"
+        other: "%{count} 張帳單還沒寄來"
     coming_up:
       intro: "還沒到期的帳單，依日期排列。每筆會在顯示的日期移到待繳。"
       empty: "目前沒有即將到來的帳單。"
@@ -88,7 +101,14 @@ zh-TW:
         one: "%{date} 開始（明天）"
         other: "%{date} 開始（%{count} 天後）"
       moves_on: "%{date} 移到待繳"
+      waiting: "等待帳單"
+      waiting_hint: "還沒寄來的定期帳單。填入金額或到期日後會移到待繳。"
       recurring_bills: "定期帳單"
+    waiting:
+      taipower: "等台電 email 寄來"
+      water: "等台水 email 寄來"
+      gas: "等欣桃天然氣同步"
+      none: "還沒寄來，收到後打開填入金額。"
   notifications:
     index:
       title: "通知"

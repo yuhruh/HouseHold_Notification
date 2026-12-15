@@ -1,9 +1,10 @@
 module Records
   # Bills › To Pay and Bills › Coming Up (PRD §6), in the viewer's local today.
   # To Pay: what needs doing now (overdue, due in the next 30 days, maintenance coming up, no due date);
-  # its count is the red number on the Bills tabs. Coming Up: what isn't due yet, soonest first:
-  # unpaid bills due after the 30 days, and each recurring bill's next period the daily job hasn't
-  # created yet (`scheduled`). Nothing on Coming Up is counted as to pay.
+  # its count is the red number on the Bills tabs. Coming Up: what isn't due yet: bills waiting for
+  # their bill (`waiting`, on top), then soonest first unpaid bills due after the 30 days and each
+  # recurring bill's next period the daily job hasn't created yet (`scheduled`). Nothing on Coming Up
+  # is counted as to pay.
   class ToPay
     HORIZON = 30
     SECTIONS = %i[overdue soon maintenance no_due].freeze
@@ -25,7 +26,11 @@ module Records
     def overdue = @overdue ||= unpaid.where(due_on: ...today).order(:due_on).to_a
     def soon = @soon ||= unpaid.where(due_on: today..(today + HORIZON)).order(:due_on).to_a
     def maintenance = @maintenance ||= @household.records.where(next_due_on: ..(today + HORIZON)).includes(:category).order(:next_due_on).to_a
-    def no_due = @no_due ||= unpaid.where(due_on: nil).order(:period_year, :period_start_month).to_a
+    def no_due = @no_due ||= unpaid.where(due_on: nil).where.not(id: waiting_scope.select(:id)).order(:period_year, :period_start_month).to_a
+
+    # Bills the schedule made that have neither an amount nor a due date yet: the bill hasn't come in
+    # (the 台電 / 台水 email or the gas sync fills in this same record), so there's nothing to pay
+    def waiting = @waiting ||= waiting_scope.order(:period_year, :period_start_month, :title).to_a
 
     def sections = SECTIONS.map { [ it, public_send(it) ] }
     def count = sections.sum { |_, list| list.size }
@@ -42,15 +47,31 @@ module Records
 
     # Coming Up: later bills and scheduled ones together, by the date they're due
     def coming_up = @coming_up ||= (later + scheduled).sort_by { [ date_of(it), it.is_a?(Scheduled) ? 1 : 0 ] }
-    def coming_up_count = coming_up.size
+    def coming_up_count = waiting.size + coming_up.size
     # The Coming Up item that joins To Pay first (To Pay's "Next up" line)
     def next_up = coming_up.min_by { to_pay_on(it) }
 
     def date_of(item) = item.is_a?(Scheduled) ? item.date : item.due_on
     def to_pay_on(item) = item.is_a?(Scheduled) ? item.to_pay_on : item.due_on - HORIZON
 
+    # To Pay's summary line: the bills (not upkeep tasks), what's left on them by currency, and the
+    # earliest due date
+    def bills = @bills ||= (overdue + soon + no_due).reject(&:maintenance?)
+    def outstanding = bills.filter_map { [ it.currency, it.amount_outstanding ] if it.amount_outstanding }
+      .group_by(&:first).transform_values { it.sum(&:last) }
+    def first_due = bills.filter_map(&:due_on).min
+
+    # Where a waiting bill's amount usually comes from: the sync ref of its template's latest bill
+    # (taipower:…, twwater:…, a gas account), or nil when it's filled in by hand
+    def waiting_source(record)
+      @sources ||= @household.records.where(recurring_template_id: waiting.map(&:recurring_template_id))
+        .where.not(external_ref: nil).order(:period_year, :period_start_month).pluck(:recurring_template_id, :external_ref).to_h
+      @sources[record.recurring_template_id]
+    end
+
     private
 
     def unpaid = @household.records.where(settled: false).includes(:category)
+    def waiting_scope = unpaid.where(due_on: nil, amount_required: nil).where.not(recurring_template_id: nil).where.not(record_type: "maintenance")
   end
 end

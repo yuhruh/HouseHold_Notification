@@ -1,4 +1,8 @@
 en:
+  date:
+    formats:
+      # Bills › To Pay: "first due Dec 21", "Next up: … moves here on Dec 18"
+      pending_day: "%b %-d"
   layouts:
     header:
       install: "Install App"
@@ -62,7 +66,6 @@ en:
       cancelled: "Snooze cancelled."
   pending:
     show:
-      empty: "Nothing is due. 🎉"
       overdue: "Overdue"
       soon: "Due In The Next 30 Days"
       maintenance: "Maintenance Due"
@@ -70,6 +73,16 @@ en:
       intro: "What needs doing now. Open a bill's Details to see it and record what you paid."
       next_up: "Next up: %{title} moves here on %{date}"
       see_coming_up: "Coming Up"
+      summary:
+        bills:
+          one: "1 bill to pay"
+          other: "%{count} bills to pay"
+        first_due: "first due %{date}"
+        first_was_due: "first was due %{date}"
+        all_clear: "Nothing to pay right now"
+      waiting_line:
+        one: "1 bill hasn't come in yet"
+        other: "%{count} bills haven't come in yet"
       hints:
         overdue: "Past the due date. Pay these first."
         soon: "Pay these before their due date."
@@ -88,7 +101,14 @@ en:
         one: "Starts %{date} (tomorrow)"
         other: "Starts %{date} (in %{count} days)"
       moves_on: "Moves to To Pay on %{date}"
+      waiting: "Waiting For The Bill"
+      waiting_hint: "Repeating bills that haven't come in yet. Each moves to To Pay once its amount or due date is filled in."
       recurring_bills: "Recurring Bills"
+    waiting:
+      taipower: "Waiting for the 台電 email"
+      water: "Waiting for the 台水 email"
+      gas: "Waiting for the 欣桃天然氣 sync"
+      none: "Not here yet. Open it to fill in the amount when it comes."
   notifications:
     index:
       title: "Inbox"

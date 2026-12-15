@@ -14,15 +14,18 @@
     <%= render "records/bills_switch", current: :to_pay, to_pay: @to_pay %>
     <p class="text-sm text-gray-700"><%= t(".intro") %></p>
   </div>
-  <% if next_up %>
-    <% title = next_up.is_a?(Records::ToPay::Scheduled) ? next_up.template.title : next_up.title %>
-    <%= link_to household_coming_up_path(Current.household), class: "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border-2 border-sky-300 bg-sky-50 px-4 py-2.5 text-sm font-semibold text-sky-900 hover:bg-sky-100 dark:bg-sky-50/60" do %>
-      <span><%= t(".next_up", title:, date: l(@to_pay.to_pay_on(next_up))) %></span>
-      <span class="whitespace-nowrap"><%= t(".see_coming_up") %> ›</span>
-    <% end %>
+  <%# The summary first: how many bills, what's left on them, the first due date. Bills waiting for their
+      bill aren't here (they're on Coming Up); with nothing left at all it turns green %>
+  <% if @to_pay.bills.any? %>
+    <% first = @to_pay.first_due %>
+    <% amounts = @to_pay.outstanding.map { |currency, amount| money(amount, currency) }.join(" + ").presence %>
+    <p class="card-raised flex flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded-xl bg-white px-4 py-2.5" data-testid="to-pay-summary">
+      <span class="text-xl font-extrabold text-red-700 lg:text-lg"><%= t(".summary.bills", count: @to_pay.bills.size) %></span>
+      <span class="font-semibold text-gray-700"><%= [ amounts, (t(first < @today ? ".summary.first_was_due" : ".summary.first_due", date: l(first, format: :pending_day)) if first) ].compact.join(" · ") %></span>
+    </p>
   <% end %>
   <% if sections.all? { |_, list| list.empty? } %>
-    <% if Current.household.records.none? %><%= render "records/empty_hint" %><% else %><p class="text-gray-600"><%= t(".empty") %></p><% end %>
+    <% if Current.household.records.none? %><%= render "records/empty_hint" %><% else %><p class="card-raised rounded-xl bg-green-50 px-4 py-2.5 text-xl font-extrabold text-green-800 lg:text-lg" data-testid="to-pay-summary"><%= t(".summary.all_clear") %></p><% end %>
   <% end %>
   <div class="grid items-start gap-6 lg:gap-4 <%= { 2 => "lg:grid-cols-2", 3 => "lg:grid-cols-2 xl:grid-cols-3" }[columns.size] %>">
     <% columns.each do |column| %>
@@ -41,4 +44,22 @@
       </div>
     <% end %>
   </div>
+  <%# One line to Coming Up at the bottom: the bills that haven't come in yet, and what joins this page next %>
+  <% waiting = @to_pay.waiting %>
+  <% if waiting.any? || next_up %>
+    <%= link_to household_coming_up_path(Current.household), class: "flex items-center gap-3 rounded-xl border-2 border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50", data: { testid: "to-pay-coming-up" } do %>
+      <svg class="h-5 w-5 shrink-0 text-gray-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+      <span class="min-w-0 flex-1">
+        <% if waiting.any? %>
+          <% periods = waiting.map { it.period.to_s }.uniq %>
+          <span class="block"><b class="text-gray-900"><%= t(".waiting_line", count: waiting.size) %></b> · <%= waiting.map(&:title).uniq.to_sentence %><%= " (#{periods.first})" if periods.one? %></span>
+        <% end %>
+        <% if next_up %>
+          <% title = next_up.is_a?(Records::ToPay::Scheduled) ? next_up.template.title : next_up.title %>
+          <span class="block <%= waiting.any? ? 'text-gray-600' : 'font-semibold text-gray-900' %>"><%= t(".next_up", title:, date: l(@to_pay.to_pay_on(next_up), format: :pending_day)) %></span>
+        <% end %>
+      </span>
+      <span class="whitespace-nowrap font-bold text-blue-800"><%= t(".see_coming_up") %> ›</span>
+    <% end %>
+  <% end %>
 </div>

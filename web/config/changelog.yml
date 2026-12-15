@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.52.0"
+  date: 2026-12-15
+  en:
+    - "Bills › To Pay counts only bills you can pay now. A repeating bill the schedule made before its bill came in (no amount, no due date yet) waits on Coming Up under \"Waiting For The Bill\", saying which email or sync fills it in, and moves to To Pay once it does."
+    - "To Pay starts with a summary, such as \"2 bills to pay · NT$3,673 · first due Dec 21\", or \"Nothing to pay right now\" in green. One line at the bottom says how many bills haven't come in yet and what joins next, with a link to Coming Up."
+  zh-TW:
+    - "帳單 › 待繳只計算現在可以繳的帳單。定期帳單在帳單寄來前（還沒有金額和到期日）會在「即將到來」的「等待帳單」等著，並說明會由哪封 email 或同步填入，填入後就會移到待繳。"
+    - "待繳最上面有一行摘要，例如「2 張帳單要繳 · NT$3,673 · 最早一張 12月21日 到期」，全部繳完時會顯示綠色的「目前沒有要繳的帳單」。最下面一行會說還有幾張帳單沒寄來、下一筆是什麼，並連到「即將到來」。"
 - version: "1.51.1"
   date: 2026-12-15
   en:

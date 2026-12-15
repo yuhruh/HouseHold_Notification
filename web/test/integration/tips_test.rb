@@ -89,7 +89,7 @@ class TipsTest < ActionDispatch::IntegrationTest
     bill(paid: true)
     get household_pending_path(@home)
     assert_select "[data-empty-hint]", 0
-    assert_select "p", /目前沒有需要處理的帳單/
+    assert_select "[data-testid=to-pay-summary]", "目前沒有要繳的帳單"
 
     sign_in_as users(:google_only)
     @home.records.destroy_all

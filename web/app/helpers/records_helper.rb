@@ -20,6 +20,16 @@ module RecordsHelper
     end
   end
 
+  # Coming Up › Waiting For The Bill: what fills a waiting bill in, from its template's last sync ref
+  def waiting_source_text(ref)
+    key = if ref.nil? then "none"
+    elsif ref.start_with?("taipower:") then "taipower"
+    elsif ref.start_with?("twwater:") then "water"
+    else "gas"
+    end
+    t("pending.waiting.#{key}")
+  end
+
   # Who an Activity line came from when no person did it: the sync that logged it, or nil
   def record_event_source(event)
     case event.action

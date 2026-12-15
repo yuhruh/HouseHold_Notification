@@ -27,7 +27,7 @@ class RemindersTest < ActionDispatch::IntegrationTest
     assert_select "h2", /30 天內到期 \(1\)/
     assert_select "h2", /未設定到期日 \(1\)/
     assert_select "li#record_#{later.id}", 0
-    assert_select "a[href=?]", household_coming_up_path(@home), /下一筆：水費 會在 #{(today + 6).strftime('%Y-%m-%d')} 移到待繳區/
+    assert_select "a[href=?]", household_coming_up_path(@home), /下一筆：水費 會在 #{(today + 6).month}月#{(today + 6).day}日 移到待繳區/
     assert_select "main nav a[aria-current=page]", /待繳\s*3/, "bills due later aren't counted"
 
     get household_coming_up_path(@home)
@@ -35,6 +35,39 @@ class RemindersTest < ActionDispatch::IntegrationTest
     assert_select "main nav a[aria-current=page][href=?]", household_coming_up_path(@home), /即將到來\s*1/
     assert_select "li#record_#{later.id} p.text-amber-900", /36 天後到期/
     assert_select "li#record_#{later.id} p", /#{(today + 6).strftime('%Y-%m-%d')} 移到待繳/
+  end
+
+  test "To Pay sums up the bills; bills waiting for their bill are on Coming Up, not counted as to pay" do
+    soon = bill(due_on: today + 6, amount_required: 416)
+    bill(due_on: today + 13, amount_required: 3257)
+    own = bill(amount_required: nil, details: "自己記的")
+    electricity = @home.categories.find_by!(name_zh: "電費")
+    template = @home.recurring_templates.create!(category: electricity, interval_months: 2, starts_on: Date.new(2026, 9, 1))
+    @home.records.create!(record_type: "expense", category: electricity, period: Period.parse(2026, "9月-10月"), recurring_template: template,
+      amount_required: 3257, due_on: today + 40, external_ref: "taipower:TEST-1")
+    waiting = @home.records.create!(record_type: "expense", category: electricity, period: Period.parse(2026, "11月-12月"), recurring_template: template)
+
+    get household_pending_path(@home)
+    assert_select "[data-testid=to-pay-summary]", /3 張帳單要繳\s*NT\$3,673 · 最早一張 #{soon.due_on.month}月#{soon.due_on.day}日 到期/
+    assert_select "h2", /未設定到期日 \(1\)/, "a bill added by hand with no due date is still to pay"
+    assert_select "li#record_#{own.id}"
+    assert_select "li#record_#{waiting.id}", 0
+    assert_select "main nav a[aria-current=page]", /待繳\s*3/
+    assert_select "[data-testid=to-pay-coming-up]", /1 張帳單還沒寄來 · 電費 \(2026 11月-12月\)/
+
+    get household_coming_up_path(@home)
+    assert_select "h2#waiting-for-bill", /等待帳單 \(1\)/
+    assert_select "li#record_#{waiting.id}", /電費.*2026 11月-12月.*等台電 email 寄來/m
+    assert_select "main nav a[aria-current=page]", /即將到來\s*#{Records::ToPay.new(@home, today:).coming_up_count}/
+
+    get household_path(@home)
+    assert_select "span", /另有 1 筆未繳/, "only the bill added by hand, not the waiting one"
+  end
+
+  test "To Pay with nothing left says so in green" do
+    bill(paid_on: today, amount_paid: 580)
+    get household_pending_path(@home)
+    assert_select "[data-testid=to-pay-summary].bg-green-50", "目前沒有要繳的帳單"
   end
 
   test "pending cards say what each bill needs, link to it, and have no Mark Paid button" do
@@ -103,6 +136,7 @@ class RemindersTest < ActionDispatch::IntegrationTest
     start = today.next_month.beginning_of_month >> 1
     @home.recurring_templates.create!(category: ac, details: "客廳", interval_months: 2, starts_on: start, lead_days: 7)
     moves = (start - 7).strftime("%Y-%m-%d")
+    moves_day = "#{(start - 7).month}月#{(start - 7).day}日"
 
     get household_coming_up_path(@home)
     assert_select "h2", /#{start.year} #{start.month}月/
@@ -111,7 +145,7 @@ class RemindersTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", household_recurring_templates_path(@home)
 
     get household_pending_path(@home)
-    assert_select "a[href=?]", household_coming_up_path(@home), /下一筆：冷氣清洗 會在 #{moves} 移到待繳區/
+    assert_select "a[href=?]", household_coming_up_path(@home), /下一筆：冷氣清洗 會在 #{moves_day} 移到待繳區/
     get household_records_path(@home)
     assert_select "a[href=?]", household_coming_up_path(@home), /1 筆定期帳單已排定，尚未建立：冷氣清洗/
     get household_path(@home)

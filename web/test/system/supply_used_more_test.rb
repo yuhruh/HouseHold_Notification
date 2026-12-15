@@ -105,7 +105,10 @@ class SupplyUsedMoreTest < ActionDispatch::SystemTestCase
       find("input[aria-label='How many bottles']").set("x")
       assert_selector "button[data-used-amount-target=choice][disabled]", count: 2
       find("input[aria-label='How many bottles']").set("２")
-      find("button[aria-label='Used 2: Lux Shampoo 750ml']").click
+      # The brands scroll inside the menu: bring the one to tap into view once it's enabled
+      lux = find("button[aria-label='Used 2: Lux Shampoo 750ml']:not([disabled])")
+      execute_script("arguments[0].scrollIntoView({ block: 'center' })", lux)
+      lux.click
     end
     assert_selector "#supply_toast", text: "Used 2 Lux Shampoo 750ml · 1 bottle left", wait: 5
     assert_equal [ [ "Pantene 700ml", 1 ] ], shampoo.reload.brands.list.map { [ it.name, it.known ] }

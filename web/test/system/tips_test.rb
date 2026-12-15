@@ -83,7 +83,8 @@ class TipsTest < ActionDispatch::SystemTestCase
     shot "5-supplies-used-one"
     find("[data-tip-shade]").click(x: 20, y: 120) # tapping outside closes it, and it's seen
     assert_no_selector "[data-tip-bubble]"
-    assert_includes @alex.reload.seen_tips, "used_one"
+    # Closing it saves in the background: wait for the save before reading the account
+    page.document.synchronize(5) { @alex.reload.seen_tips.include?("used_one") or raise Capybara::ExpectationNotMet, "used_one not saved yet" }
     assert supply
 
     visit household_pending_path(@home)

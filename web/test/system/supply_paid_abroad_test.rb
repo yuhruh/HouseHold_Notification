@@ -97,7 +97,9 @@ class SupplyPaidAbroadTest < ActionDispatch::SystemTestCase
     assert_equal "250", amount("home_total_with_fee")
     find("#supply_purchase_store").set("松本清")
     click_on "Save"
-    assert_text "+2 pieces · NT$250 (JP¥1,196) · 松本清", wait: 5
+    assert_text "Saved 2 pieces", wait: 5
+    find("details summary", text: "History").click # History is folded
+    assert_text "+2 pieces · NT$250 (JP¥1,196) · 松本清"
     purchase = @supply.purchases.sole
     assert_equal [ 250, "JPY", 1196, BigDecimal("0.20612"), "card", BigDecimal("1.5"), true, @day ],
                  purchase.values_at(:total_price, :paid_currency, :paid_total, :exchange_rate, :paid_by, :card_fee_percent, :card_fee_included, :purchased_on)

@@ -1,4 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
+import { frame } from "controllers/bill_scan/image"
+import { barcodeDecoder } from "controllers/bill_scan/barcodes"
+import { ocrStarted, ocrWorker, photoWords } from "controllers/bill_scan/photo_text"
+import { pdfWords } from "controllers/bill_scan/pdf_text"
 
 // New Record → Scan the Bill's Barcodes (三段式條碼). The live camera (or a photo) is read on the phone:
 // with the browser's own BarcodeDetector where it reads Code 39 (Android Chrome, Samsung Internet,
@@ -22,13 +26,12 @@ import { Controller } from "@hotwired/stimulus"
 // only then), and its words go to bill_pdfs#create like a PDF's. The photo is never uploaded. A photo can be
 // misread, so every number and date it fills is "please check"; only the title and category (from the
 // bill's 統一編號, matched exactly) are "from photo".
-const ZXING_URL = "/vendor/zxing-0.21.3.min.js"
-const TESSERACT = "/vendor/tesseract-5.1.1"
+//
+// Reading itself is in bill_scan/: barcodes.js, photo_text.js, pdf_text.js and image.js. This controller
+// runs the card, the camera dialog, the lookup and the form.
 const FIRST = /^(\d{6})([0-9A-Z]{3})$/
 const THIRD = /^\d{4}[0-9A-Z]{2}\d{9}$/
 const SECOND = /^[0-9A-Z]{6,20}$/
-let zxingLoading = null
-let ocrLoading = null
 
 export default class extends Controller {
   static targets = ["card", "message", "photo", "dialog", "video", "tick", "light", "lightSpacer", "texts",
@@ -58,7 +61,7 @@ export default class extends Controller {
     const torch = track.getCapabilities?.().torch
     this.lightTarget.hidden = !torch
     this.lightSpacerTarget.hidden = !!torch
-    this.decode = await this.decoder()
+    this.decode = await barcodeDecoder()
     this.loop()
   }
 
@@ -66,7 +69,7 @@ export default class extends Controller {
     if (!this.stream) return
     const video = this.videoTarget
     if (video.videoWidth) {
-      const canvas = this.frame(video, video.videoWidth, video.videoHeight)
+      const canvas = frame(video, video.videoWidth, video.videoHeight)
       this.decode(canvas).then((codes) => this.found(codes)).finally(() => { this.timer = setTimeout(() => this.loop(), 200) })
     } else {
       this.timer = setTimeout(() => this.loop(), 200)
@@ -87,8 +90,8 @@ export default class extends Controller {
       return this.say(this.texts.photo_unreadable, "warn")
     }
     try {
-      const decode = await this.decoder()
-      this.found(await decode(this.frame(bitmap, bitmap.width, bitmap.height, 2400)))
+      const decode = await barcodeDecoder()
+      this.found(await decode(frame(bitmap, bitmap.width, bitmap.height, 2400)))
     } catch (_) { /* no barcode reader: read the text */ }
     if (!this.complete()) this.readText(bitmap)
   }
@@ -98,61 +101,22 @@ export default class extends Controller {
   async readText(bitmap) {
     this.reset()
     this.source = "photo"
-    this.say(ocrLoading ? this.texts.reading_text : this.texts.reading_text_first)
+    this.say(ocrStarted() ? this.texts.reading_text : this.texts.reading_text_first)
     let worker
     try {
-      worker = await this.ocr()
+      worker = await ocrWorker()
     } catch (_) {
       return this.say(this.texts.ocr_unavailable, "warn")
     }
     this.say(this.texts.reading_text)
     try {
-      const { data } = await worker.recognize(this.frame(bitmap, bitmap.width, bitmap.height, 2400))
-      this.words = this.photoWords(data)
+      const { data } = await worker.recognize(frame(bitmap, bitmap.width, bitmap.height, 2400))
+      this.words = photoWords(data)
     } catch (_) {
       return this.say(this.texts.photo_unreadable, "warn")
     }
     if (!this.words.length) return this.say(this.texts.photo_unreadable, "warn")
     this.lookUp()
-  }
-
-  // Tesseract's words in the PDF's shape, [{ s, x, y, w, h }], so Records::BillPdfParser reads them the
-  // same way: every word of a line gets the line's place and letter height (a photo taken at a slight
-  // angle still reads as lines), and the page is scaled so a line is about 10 high, as in a PDF (pt)
-  photoWords(data) {
-    const median = (values) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)]
-    const lines = (data?.lines || []).map((line) => {
-      const words = (line.words || []).filter((word) => word.confidence >= 30 && word.text?.trim())
-      if (!words.length) return null
-      const h = median(words.map((word) => word.bbox.y1 - word.bbox.y0))
-      const middle = median(words.map((word) => (word.bbox.y0 + word.bbox.y1) / 2))
-      return { words, h, y: middle - h / 2 }
-    }).filter((line) => line && line.h > 0)
-    if (!lines.length) return []
-    const scale = 10 / median(lines.map((line) => line.h))
-    const round = (v) => Math.round(v * scale * 10) / 10
-    return lines.flatMap((line) => line.words.map((word) => ({
-      s: word.text.trim(), x: round(word.bbox.x0), y: round(line.y), w: round(word.bbox.x1 - word.bbox.x0), h: round(line.h)
-    })))
-  }
-
-  // One reader per page visit, kept for the next photo
-  ocr() {
-    ocrLoading ??= this.loadTesseract().then((Tesseract) => Tesseract.createWorker(["chi_tra", "eng"], 1, {
-      workerPath: `${TESSERACT}/worker.min.js`, corePath: `${TESSERACT}/core`, langPath: `${TESSERACT}/lang`, workerBlobURL: false, gzip: true
-    })).catch((error) => { ocrLoading = null; throw error })
-    return ocrLoading
-  }
-
-  loadTesseract() {
-    if (window.Tesseract) return Promise.resolve(window.Tesseract)
-    return new Promise((resolve, reject) => {
-      const script = document.createElement("script")
-      script.src = `${TESSERACT}/tesseract.min.js`
-      script.onload = () => resolve(window.Tesseract)
-      script.onerror = () => reject(new Error("Tesseract didn't load"))
-      document.head.append(script)
-    })
   }
 
   photoInstead() {
@@ -173,64 +137,6 @@ export default class extends Controller {
     if (!track) return
     this.lit = !this.lit
     track.applyConstraints({ advanced: [{ torch: this.lit }] }).catch(() => {})
-  }
-
-  // The browser's own reader when it reads Code 39, else ZXing
-  async decoder() {
-    if ("BarcodeDetector" in window) {
-      const formats = await window.BarcodeDetector.getSupportedFormats().catch(() => [])
-      if (formats.includes("code_39")) {
-        const detector = new window.BarcodeDetector({ formats: ["code_39"] })
-        return async (canvas) => (await detector.detect(canvas).catch(() => [])).map((code) => code.rawValue)
-      }
-    }
-    const ZXing = await this.loadZxing()
-    const hints = new Map([[ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.CODE_39]], [ZXing.DecodeHintType.TRY_HARDER, true]])
-    const reader = new ZXing.MultiFormatReader()
-    reader.setHints(hints)
-    // ZXing returns one barcode per image, so read overlapping horizontal strips, one barcode each
-    return async (canvas) => {
-      const codes = new Set()
-      const strip = Math.max(40, Math.round(canvas.height / 6))
-      for (let y = 0; y + strip <= canvas.height; y += Math.round(strip / 2)) {
-        const part = this.frame(canvas, canvas.width, strip, null, y)
-        try {
-          const bitmap = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(part)))
-          codes.add(reader.decode(bitmap).getText())
-        } catch (_) { /* nothing in this strip */ }
-        reader.reset()
-      }
-      return [...codes]
-    }
-  }
-
-  loadZxing() {
-    if (window.ZXing) return Promise.resolve(window.ZXing)
-    zxingLoading ??= new Promise((resolve, reject) => {
-      const script = document.createElement("script")
-      script.src = ZXING_URL
-      script.onload = () => resolve(window.ZXing)
-      script.onerror = () => { zxingLoading = null; reject(new Error("ZXing didn't load")) }
-      document.head.append(script)
-    })
-    return zxingLoading
-  }
-
-  // A canvas of the source (scaled down to `maxEdge` when given; or a horizontal strip from y)
-  frame(source, width, height, maxEdge = 1600, y = null) {
-    const canvas = document.createElement("canvas")
-    const context = canvas.getContext("2d", { willReadFrequently: true })
-    if (y !== null) {
-      canvas.width = width
-      canvas.height = height
-      context.drawImage(source, 0, y, width, height, 0, 0, width, height)
-    } else {
-      const scale = maxEdge ? Math.min(1, maxEdge / Math.max(width, height)) : 1
-      canvas.width = Math.round(width * scale)
-      canvas.height = Math.round(height * scale)
-      context.drawImage(source, 0, 0, canvas.width, canvas.height)
-    }
-    return canvas
   }
 
   // ---- A bill PDF ------------------------------------------------------------------------------
@@ -264,46 +170,17 @@ export default class extends Controller {
     this.source = "pdf"
     this.say(this.texts.reading_pdf)
     try {
-      this.words = await this.pdfWords(file)
+      this.words = await pdfWords(file, {
+        base: this.pdfBaseValue,
+        askPassword: (name, wrong) => this.askPassword(name, wrong),
+        opened: () => { this.lockTarget.hidden = true }
+      })
     } catch (_) {
       this.lockTarget.hidden = true
       return this.cancelled ? (this.messageTarget.hidden = true) : this.say(this.texts.pdf_cant_open, "warn")
     }
     if (!this.words.length) return this.say(this.texts.pdf_no_text, "warn")
     this.lookUp()
-  }
-
-  // The PDF's text pieces with where each sits on the page: [{ s, x, y (from the top), w, h }]
-  async pdfWords(file) {
-    const pdfjs = await this.pdfjs()
-    const task = pdfjs.getDocument({ data: await file.arrayBuffer(), cMapUrl: `${this.pdfBaseValue}cmaps/`, cMapPacked: true, isEvalSupported: false })
-    task.onPassword = (update, reason) => {
-      this.askPassword(file.name, reason === pdfjs.PasswordResponses.INCORRECT_PASSWORD)
-        .then((answer) => (answer === null ? task.destroy() : update(answer)))
-    }
-    const doc = await task.promise
-    this.lockTarget.hidden = true
-    const words = []
-    for (let n = 1; n <= Math.min(doc.numPages, 3); n++) {
-      const page = await doc.getPage(n)
-      const view = page.getViewport({ scale: 1 })
-      for (const item of (await page.getTextContent()).items) {
-        if (!item.str?.trim()) continue
-        const [x, y] = view.convertToViewportPoint(item.transform[4], item.transform[5])
-        const round = (v) => Math.round(v * 10) / 10
-        words.push({ s: item.str, x: round(x), y: round(y - item.height + (n - 1) * 10000), w: round(item.width), h: round(item.height) })
-      }
-    }
-    doc.destroy()
-    return words
-  }
-
-  pdfjs() {
-    this.pdfLoading ??= import(`${this.pdfBaseValue}pdf.min.mjs`).then((pdfjs) => {
-      pdfjs.GlobalWorkerOptions.workerSrc = `${this.pdfBaseValue}pdf.worker.min.mjs`
-      return pdfjs
-    }).catch((error) => { this.pdfLoading = null; throw error })
-    return this.pdfLoading
   }
 
   // A locked PDF: asks in the card, resolves with the password, or null for Cancel

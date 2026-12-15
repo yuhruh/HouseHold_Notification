@@ -8,7 +8,7 @@
 <% tags = supply_star_tags(supply) unless full || local_assigns[:tags] == false %>
 <% if supply_can_star?(supply) %>
   <% on = supply_starrers.starred_by?(supply, Current.user) %>
-  <% tone = SuppliesHelper::STAR_TONE.fetch(supply_starrers.person(Current.user).color) %>
+  <% tone = SupplyStarsHelper::STAR_TONE.fetch(supply_starrers.person(Current.user).color) %>
   <% button = capture do %>
     <%= button_to household_supply_favorite_path(Current.household, supply), method: (on ? :delete : :post),
           form: { data: { turbo_stream: true }, class: "shrink-0" }, title: t(on ? "supplies.favorite.remove" : "supplies.favorite.add"),

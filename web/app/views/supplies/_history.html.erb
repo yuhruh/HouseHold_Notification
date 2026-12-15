@@ -24,7 +24,7 @@
     <div class="flex flex-col gap-3 border-t border-gray-200 p-4">
       <% look = supply_category_tone(supply.category) %>
       <% history.groups.each_with_index do |group, index| %>
-        <% tone = group.finished? ? SuppliesHelper::CATEGORY_GREY : look %>
+        <% tone = group.finished? ? SupplyColorsHelper::CATEGORY_GREY : look %>
         <details class="group/box overflow-hidden rounded-xl border-2 <%= tone[:line] %>" <%= "open" unless group.finished? %>>
           <summary class="flex cursor-pointer list-none flex-col gap-2 px-3.5 py-3 <%= tone[:fill] %> <%= tone[:ink] %> dark:brightness-[0.85] [&::-webkit-details-marker]:hidden">
             <span class="flex flex-wrap items-center justify-between gap-2">
@@ -55,7 +55,7 @@
           </div>
           <% if group.changes.any? %>
             <% entries = supply_history_entries(group) %>
-            <% line = ->(entry) { entry.is_a?(SuppliesHelper::DayUse) ? render("supplies/history_day", supply:, group:, day_use: entry, fix:) : render("supplies/history_change", supply:, group:, change: entry, fix:, today: entry.event.at.to_date == Date.current) } %>
+            <% line = ->(entry) { entry.is_a?(SupplyHistoryHelper::DayUse) ? render("supplies/history_day", supply:, group:, day_use: entry, fix:) : render("supplies/history_change", supply:, group:, change: entry, fix:, today: entry.event.at.to_date == Date.current) } %>
             <ul class="divide-y divide-gray-100 bg-white px-3.5">
               <% entries.first(6).each do |entry| %><%= line.(entry) %><% end %>
             </ul>

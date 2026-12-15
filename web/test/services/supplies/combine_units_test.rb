@@ -31,7 +31,7 @@ class Supplies::CombineUnitsTest < ActiveSupport::TestCase
     @ciao.reload
     assert_equal [ "piece", "pack", 108 ], [ @ciao.unit, @ciao.packed_in, @ciao.level ]
     assert_equal "box", @ciao.pack_word_for("Ciao 560g"), "the box stays a box"
-    assert_equal({ 4 => "pack", 40 => "box" }, ApplicationController.helpers.then { it.extend(SuppliesHelper) }.supply_pack_amounts(@ciao))
+    assert_equal({ 4 => "pack", 40 => "box" }, ApplicationController.helpers.then { it.extend(SupplyPricesHelper) }.supply_pack_amounts(@ciao))
     assert_not Supply.exists?(@mix.id)
   end
 

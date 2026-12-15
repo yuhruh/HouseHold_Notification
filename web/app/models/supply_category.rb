@@ -6,7 +6,7 @@
 # until theirs is added. color: one of six (nil is grey, "no colour yet"); categories that belong
 # together share one, and the All tab groups its filter chips by it. Each person can give it their own
 # (SupplyCategoryColor), and picks the palette that decides what the colours look like
-# (User#supply_palette, SuppliesHelper::CATEGORY_TONE).
+# (User#supply_palette, SupplyColorsHelper::CATEGORY_TONE).
 class SupplyCategory < ApplicationRecord
   DEFAULTS = { "toiletries" => %w[盥洗用品 Toiletries], "cleaning" => %w[清潔用品 Cleaning], "kitchen" => %w[廚房用品 Kitchen],
                "food_drink" => [ "食品飲料", "Food & drink" ], "health" => %w[保健醫療 Health], "other" => %w[其他 Other] }.freeze

@@ -23,7 +23,7 @@
         On All, as on Bills › All, a computer also pins the filters and the table's column headings (the
         top of the table card, so the rows scroll under it) and a phone scrolls the whole page %>
     <% pinned = @tab == "all" ? "space-y-3 lg:sticky lg:top-(--header-h) lg:z-20 lg:mb-0! lg:-mx-2 lg:bg-mauve-100 lg:px-2 lg:pt-2" : "sticky top-(--header-h) z-20 -mx-2 space-y-2 bg-mauve-100 px-2 py-3 lg:py-2" %>
-    <div class="<%= pinned %>">
+    <div class="<%= pinned %>" data-pinned>
       <%= render "supplies/switch", current: @tab, counts: @counts %>
       <% whose = @tab == "favorites" && @supply_starrers.several? %>
       <p class="text-sm text-gray-700"><%= t(whose ? ".intro.favorites_whose" : ".intro.#{@tab}") %></p>

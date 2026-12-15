@@ -41,7 +41,7 @@
   <div class="contents" data-controller="used-ask">
   <div data-used-ask-target="buttons" class="flex shrink-0 items-center gap-2" title="<%= t("supplies.actions.used_up_hint") if used_up %>">
     <% if (brands.several? || batched) && !used_up %>
-      <details class="group <%= wide %>" data-controller="dropdown" data-action="toggle->dropdown#reveal" <%= "open data-kept" if state %>>
+      <details class="group <%= wide %>" data-controller="dropdown" data-action="toggle->dropdown#reveal" data-dropdown-fit-value="<%= menu == :row %>" <%= "open data-kept" if state %>>
         <summary data-tip="used_one" aria-label="<%= t("supplies.actions.used_one_label", button: supply_used_one(supply), item: supply.name) %>" class="<%= minus %> block list-none text-center group-open:bg-gray-200 [&::-webkit-details-marker]:hidden">
           <%= supply_used_one(supply) %>
         </summary>
@@ -57,6 +57,9 @@
               <% end %>
             </div>
           <% end %>
+          <%# In an All row on a computer the menu fits the window under the row and scrolls inside
+              (dropdown#fit): the question and the 1 · 2 · 3 row stay on top %>
+          <div class="flex flex-col gap-2.5 <%= "lg:sticky lg:top-0 lg:z-10 lg:-mt-3 lg:bg-white lg:pt-3 lg:pb-1" if menu == :row %>">
           <% if picked.any? %>
             <div class="flex items-center justify-between gap-2">
               <p class="text-sm font-extrabold"><%= t("supplies.brands.which_more") %></p>
@@ -66,6 +69,7 @@
             <p class="text-sm font-extrabold"><%= t("supplies.brands.which") %></p>
           <% end %>
           <%= render "supplies/used_amount_row", supply:, unit:, forecast: %>
+          </div>
           <% brands.list.each do |brand| %>
             <% if brand.several_batches? %>
               <% brand.batches.each do |batch| %>
@@ -104,7 +108,7 @@
         <% if used_up %>
           <button type="button" disabled aria-label="<%= more %>" class="<%= key %> -ml-0.5 cursor-not-allowed rounded-r-xl px-2 opacity-50"><svg aria-hidden="true" class="inline-block h-4 w-4 align-[-3px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
         <% else %>
-          <details class="group -ml-0.5" data-controller="dropdown" data-action="toggle->dropdown#reveal">
+          <details class="group -ml-0.5" data-controller="dropdown" data-action="toggle->dropdown#reveal" data-dropdown-fit-value="<%= menu == :row %>">
             <summary aria-label="<%= more %>" class="<%= key %> block list-none rounded-r-xl px-2 group-open:bg-gray-200 [&::-webkit-details-marker]:hidden">
               <svg aria-hidden="true" class="inline-block h-4 w-4 align-[-3px] group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
             </summary>

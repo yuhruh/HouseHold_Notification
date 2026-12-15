@@ -40,7 +40,8 @@ class RemindersTest < ActionDispatch::IntegrationTest
   test "To Pay sums up the bills; bills waiting for their bill are on Coming Up, not counted as to pay" do
     soon = bill(due_on: today + 6, amount_required: 416)
     bill(due_on: today + 13, amount_required: 3257)
-    own = bill(amount_required: nil, details: "自己記的")
+    own = bill(amount_required: 500, details: "自己記的")
+    unlinked = bill(amount_required: nil, period: Period.parse(2026, "11月-12月"), details: "沒有排程")
     electricity = @home.categories.find_by!(name_zh: "電費")
     template = @home.recurring_templates.create!(category: electricity, interval_months: 2, starts_on: Date.new(2026, 9, 1))
     @home.records.create!(record_type: "expense", category: electricity, period: Period.parse(2026, "9月-10月"), recurring_template: template,
@@ -48,15 +49,17 @@ class RemindersTest < ActionDispatch::IntegrationTest
     waiting = @home.records.create!(record_type: "expense", category: electricity, period: Period.parse(2026, "11月-12月"), recurring_template: template)
 
     get household_pending_path(@home)
-    assert_select "[data-testid=to-pay-summary]", /3 張帳單要繳\s*NT\$3,673 · 最早一張 #{soon.due_on.month}月#{soon.due_on.day}日 到期/
-    assert_select "h2", /未設定到期日 \(1\)/, "a bill added by hand with no due date is still to pay"
+    assert_select "[data-testid=to-pay-summary]", /3 張帳單要繳\s*NT\$4,173 · 最早一張 #{soon.due_on.month}月#{soon.due_on.day}日 到期/
+    assert_select "h2", /未設定到期日 \(1\)/, "a bill added by hand with an amount and no due date is still to pay"
     assert_select "li#record_#{own.id}"
     assert_select "li#record_#{waiting.id}", 0
+    assert_select "li#record_#{unlinked.id}", 0, "no amount and no due date waits too, schedule or not"
     assert_select "main nav a[aria-current=page]", /待繳\s*3/
-    assert_select "[data-testid=to-pay-coming-up]", /1 張帳單還沒寄來 · 電費 \(2026 11月-12月\)/
+    assert_select "[data-testid=to-pay-coming-up]", /2 張帳單還沒寄來 · 水費和電費 \(2026 11月-12月\)/
 
     get household_coming_up_path(@home)
-    assert_select "h2#waiting-for-bill", /等待帳單 \(1\)/
+    assert_select "h2#waiting-for-bill", /等待帳單 \(2\)/
+    assert_select "li#record_#{unlinked.id}", /水費.*沒有排程.*還沒寄來，收到後打開填入金額。/m
     assert_select "li#record_#{waiting.id}", /電費.*2026 11月-12月.*等台電 email 寄來/m
     assert_select "main nav a[aria-current=page]", /即將到來\s*#{Records::ToPay.new(@home, today:).coming_up_count}/
 

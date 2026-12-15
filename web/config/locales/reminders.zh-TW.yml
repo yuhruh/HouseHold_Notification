@@ -102,7 +102,7 @@ zh-TW:
         other: "%{date} 開始（%{count} 天後）"
       moves_on: "%{date} 移到待繳"
       waiting: "等待帳單"
-      waiting_hint: "還沒寄來的定期帳單。填入金額或到期日後會移到待繳。"
+      waiting_hint: "還沒寄來的帳單：沒有金額，也沒有到期日。填入其中一項後會移到待繳。"
       recurring_bills: "定期帳單"
     waiting:
       taipower: "等台電 email 寄來"

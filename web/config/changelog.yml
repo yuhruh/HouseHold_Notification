@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.52.1"
+  date: 2026-12-15
+  en:
+    - "Bills › To Pay: any bill with no amount and no due date yet waits on Coming Up under \"Waiting For The Bill\", not only the ones a repeating schedule made. Add an amount or a due date and it's back on To Pay."
+  zh-TW:
+    - "帳單 › 待繳：沒有金額也沒有到期日的帳單，都會在「即將到來」的「等待帳單」等著，不只是定期排程產生的。填入金額或到期日後就會回到待繳。"
 - version: "1.52.0"
   date: 2026-12-15
   en:

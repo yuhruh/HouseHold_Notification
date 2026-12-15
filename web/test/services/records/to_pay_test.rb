@@ -52,29 +52,30 @@ class Records::ToPayTest < ActiveSupport::TestCase
     assert_equal 1, template.ambiguous_periods(Date.new(2026, 11, 14)).size
   end
 
-  test "a bill the schedule made with no amount and no due date waits on Coming Up until it's filled in" do
+  test "a bill with no amount and no due date waits on Coming Up until it's filled in" do
     electricity = @home.categories.find_by!(name_zh: "電費")
     template = @home.recurring_templates.create!(category: electricity, interval_months: 2, starts_on: Date.new(2026, 11, 1))
     Recurring::Generator.call(template, today: Date.new(2026, 11, 1))
     placeholder = template.records.sole
-    own = @home.records.create!(record_type: "expense", category: electricity, details: "自己記的", period: Period.parse(2026, "11月"))
+    unlinked = @home.records.create!(record_type: "expense", category: electricity, details: "沒有排程", period: Period.parse(2026, "11月"))
+    own = @home.records.create!(record_type: "expense", category: electricity, details: "自己記的", period: Period.parse(2026, "11月"), amount_required: 800)
     fixed = @home.recurring_templates.create!(category: @home.categories.find_by!(name_zh: "社區管理費"), interval_months: 1,
       starts_on: Date.new(2026, 12, 1), default_amount: 2000, amount_fixed: true)
     Recurring::Generator.call(fixed, today: Date.new(2026, 12, 1))
 
     list = to_pay(Date.new(2026, 12, 15))
-    assert_equal [ placeholder ], list.waiting
-    assert_equal [ own, fixed.records.sole ], list.no_due, "a bill added by hand, or with a fixed amount, is still to pay"
+    assert_equal [ placeholder, unlinked ], list.waiting, "no amount and no due date, made by the schedule or by hand"
+    assert_equal [ own, fixed.records.sole ], list.no_due, "with an amount (typed or fixed) it's to pay"
     assert_equal 2, list.count
     assert_equal list.waiting.size + list.coming_up.size, list.coming_up_count
-    assert_equal({ "TWD" => 2000 }, list.outstanding)
+    assert_equal({ "TWD" => 2800 }, list.outstanding)
     assert_nil list.first_due
 
     placeholder.update!(amount_required: 3257, due_on: Date.new(2026, 12, 28), external_ref: "taipower:TEST-1")
     list = to_pay(Date.new(2026, 12, 15))
-    assert_empty list.waiting, "the email filled it in"
+    assert_equal [ unlinked ], list.waiting, "the email filled it in"
     assert_equal [ placeholder ], list.soon
     assert_equal Date.new(2026, 12, 28), list.first_due
-    assert_equal({ "TWD" => 5257 }, list.outstanding)
+    assert_equal({ "TWD" => 6057 }, list.outstanding)
   end
 end

@@ -2,7 +2,7 @@ module Records
   # Bills › To Pay and Bills › Coming Up (PRD §6), in the viewer's local today.
   # To Pay: what needs doing now (overdue, due in the next 30 days, maintenance coming up, no due date);
   # its count is the red number on the Bills tabs. Coming Up: what isn't due yet: bills waiting for
-  # their bill (`waiting`, on top), then soonest first unpaid bills due after the 30 days and each
+  # their bill (`waiting`, on top: no amount, no due date), then soonest first unpaid bills due after the 30 days and each
   # recurring bill's next period the daily job hasn't created yet (`scheduled`). Nothing on Coming Up
   # is counted as to pay.
   class ToPay
@@ -28,8 +28,9 @@ module Records
     def maintenance = @maintenance ||= @household.records.where(next_due_on: ..(today + HORIZON)).includes(:category).order(:next_due_on).to_a
     def no_due = @no_due ||= unpaid.where(due_on: nil).where.not(id: waiting_scope.select(:id)).order(:period_year, :period_start_month).to_a
 
-    # Bills the schedule made that have neither an amount nor a due date yet: the bill hasn't come in
-    # (the 台電 / 台水 email or the gas sync fills in this same record), so there's nothing to pay
+    # Bills with neither an amount nor a due date: the bill hasn't come in yet (the 台電 / 台水 email or
+    # the gas sync fills in this same record, or someone types it in), so there's nothing to pay yet.
+    # Made by the schedule or added by hand alike
     def waiting = @waiting ||= waiting_scope.order(:period_year, :period_start_month, :title).to_a
 
     def sections = SECTIONS.map { [ it, public_send(it) ] }
@@ -61,17 +62,19 @@ module Records
       .group_by(&:first).transform_values { it.sum(&:last) }
     def first_due = bills.filter_map(&:due_on).min
 
-    # Where a waiting bill's amount usually comes from: the sync ref of its template's latest bill
-    # (taipower:…, twwater:…, a gas account), or nil when it's filled in by hand
+    # Where a waiting bill's amount usually comes from: the sync ref of the latest synced bill of the
+    # same category and details, else of the same category (taipower:…, twwater:…, a gas account), or
+    # nil when it's filled in by hand
     def waiting_source(record)
-      @sources ||= @household.records.where(recurring_template_id: waiting.map(&:recurring_template_id))
-        .where.not(external_ref: nil).order(:period_year, :period_start_month).pluck(:recurring_template_id, :external_ref).to_h
-      @sources[record.recurring_template_id]
+      @sources ||= @household.records.where(category_id: waiting.map(&:category_id)).where.not(external_ref: nil)
+        .order(:period_year, :period_start_month).pluck(:category_id, :details, :external_ref)
+        .each_with_object({}) { |(category, details, ref), h| h[[ category, details.to_s ]] = h[category] = ref }
+      @sources[[ record.category_id, record.details.to_s ]] || @sources[record.category_id]
     end
 
     private
 
     def unpaid = @household.records.where(settled: false).includes(:category)
-    def waiting_scope = unpaid.where(due_on: nil, amount_required: nil).where.not(recurring_template_id: nil).where.not(record_type: "maintenance")
+    def waiting_scope = unpaid.where(due_on: nil, amount_required: nil).where.not(record_type: "maintenance")
   end
 end

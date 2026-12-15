@@ -102,7 +102,7 @@ en:
         other: "Starts %{date} (in %{count} days)"
       moves_on: "Moves to To Pay on %{date}"
       waiting: "Waiting For The Bill"
-      waiting_hint: "Repeating bills that haven't come in yet. Each moves to To Pay once its amount or due date is filled in."
+      waiting_hint: "Bills that haven't come in yet: no amount, no due date. Each moves to To Pay once one is filled in."
       recurring_bills: "Recurring Bills"
     waiting:
       taipower: "Waiting for the 台電 email"

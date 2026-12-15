@@ -21,7 +21,7 @@
     <% amounts = @to_pay.outstanding.map { |currency, amount| money(amount, currency) }.join(" + ").presence %>
     <p class="card-raised flex flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded-xl bg-white px-4 py-2.5" data-testid="to-pay-summary">
       <span class="text-xl font-extrabold text-red-700 lg:text-lg"><%= t(".summary.bills", count: @to_pay.bills.size) %></span>
-      <span class="font-semibold text-gray-700"><%= [ amounts, (t(first < @today ? ".summary.first_was_due" : ".summary.first_due", date: l(first, format: :pending_day)) if first) ].compact.join(" · ") %></span>
+      <span class="font-semibold text-gray-700"><%= [ amounts, (t(first < @today ? ".summary.first_was_due" : ".summary.first_due", date: pending_day(first, today: @today)) if first) ].compact.join(" · ") %></span>
     </p>
   <% end %>
   <% if sections.all? { |_, list| list.empty? } %>
@@ -56,7 +56,7 @@
         <% end %>
         <% if next_up %>
           <% title = next_up.is_a?(Records::ToPay::Scheduled) ? next_up.template.title : next_up.title %>
-          <span class="block <%= waiting.any? ? 'text-gray-600' : 'font-semibold text-gray-900' %>"><%= t(".next_up", title:, date: l(@to_pay.to_pay_on(next_up), format: :pending_day)) %></span>
+          <span class="block <%= waiting.any? ? 'text-gray-600' : 'font-semibold text-gray-900' %>"><%= t(".next_up", title:, date: pending_day(@to_pay.to_pay_on(next_up), today: @today)) %></span>
         <% end %>
       </span>
       <span class="whitespace-nowrap font-bold text-blue-800"><%= t(".see_coming_up") %> ›</span>

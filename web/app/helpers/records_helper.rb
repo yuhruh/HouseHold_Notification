@@ -20,6 +20,11 @@ module RecordsHelper
     end
   end
 
+  # A date on Bills › To Pay and Coming Up: "Dec 25", with the year when it isn't this year ("Jan 17, 2027")
+  def pending_day(date, today: Current.household&.today || Date.current)
+    l(date, format: date.year == today.year ? :pending_day : :pending_day_year)
+  end
+
   # Coming Up › Waiting For The Bill: what fills a waiting bill in, from its template's last sync ref
   def waiting_source_text(ref)
     key = if ref.nil? then "none"

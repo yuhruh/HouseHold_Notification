@@ -14,7 +14,7 @@
     <p class="font-bold <%= key.in?(%i[overdue soon]) ? "text-red-700" : "text-amber-900" %>"><%= status %><%= " · #{left}" if left %></p>
     <p><span class="text-lg font-bold lg:text-base"><%= record.title %></span>
       <span class="text-sm text-gray-600"><%= [ record.details.presence, record.period.to_s ].compact.join(" · ") %></span></p>
-    <% if key == :later %><p class="text-sm text-gray-700"><%= t("pending.coming_up.moves_on", date: l(@to_pay.to_pay_on(record))) %></p><% end %>
+    <% if key == :later %><p class="text-sm text-gray-700"><%= t("pending.coming_up.moves_on", date: pending_day(@to_pay.to_pay_on(record), today: @today)) %></p><% end %>
   </div>
   <div class="flex flex-wrap items-start gap-3 lg:gap-2">
     <%= link_to household_record_path(Current.household, record), class: "btn-press inline-flex min-h-11 items-center gap-1 rounded-xl bg-blue-200 px-3.5 py-2 font-medium text-gray-900 lg:min-h-9 lg:px-3 lg:py-1 lg:text-sm" do %><%= image_tag("icons/details.png", alt: "", class: "h-5 w-5 object-contain") %><span><%= t("records.index.open") %></span><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><% end %>

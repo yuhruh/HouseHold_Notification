@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.52.3"
+  date: 2026-12-15
+  en:
+    - "Bills › Coming Up writes dates the way To Pay does: \"Moves to To Pay on Dec 25\" instead of \"2026-12-25\", with the year only when it isn't this year (\"Starts Jan 1, 2027\")."
+  zh-TW:
+    - "帳單 › 即將到來的日期寫法和待繳一樣：「12月25日 移到待繳」，不再是「2026-12-25」；不是今年的才寫年份（「2027年1月1日 開始」）。"
 - version: "1.52.2"
   date: 2026-12-15
   en:

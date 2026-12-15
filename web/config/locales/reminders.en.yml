@@ -1,8 +1,9 @@
 en:
   date:
     formats:
-      # Bills › To Pay: "first due Dec 21", "Next up: … moves here on Dec 18"
+      # Bills › To Pay and Coming Up: "Dec 21"; in another year "Jan 17, 2027"
       pending_day: "%b %-d"
+      pending_day_year: "%b %-d, %Y"
   layouts:
     header:
       install: "Install App"

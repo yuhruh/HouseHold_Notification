@@ -9,6 +9,18 @@ class RecordsHelperTest < ActionView::TestCase
     end
   end
 
+  test "a date on To Pay and Coming Up is short, with the year only when it isn't this year" do
+    today = Date.new(2026, 12, 15)
+    I18n.with_locale(:en) do
+      assert_equal "Dec 25", pending_day(Date.new(2026, 12, 25), today:)
+      assert_equal "Jan 17, 2027", pending_day(Date.new(2027, 1, 17), today:)
+    end
+    I18n.with_locale(:"zh-TW") do
+      assert_equal "12月25日", pending_day(Date.new(2026, 12, 25), today:)
+      assert_equal "2027年1月17日", pending_day(Date.new(2027, 1, 17), today:)
+    end
+  end
+
   test "an Activity line with no person names the sync" do
     I18n.with_locale(:"zh-TW") do
       assert_equal "台水 Email", record_event_source(RecordEvent.new(action: "water_paid"))

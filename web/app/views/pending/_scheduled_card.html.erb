@@ -9,8 +9,8 @@
     <p class="font-bold text-sky-900"><%= status.compact.join(" · ") %></p>
     <p><span class="text-lg font-bold lg:text-base"><%= template.title %></span>
       <span class="text-sm text-gray-600"><%= [ template.details.presence, scheduled.period.to_s ].compact.join(" · ") %></span></p>
-    <p class="text-sm text-gray-700"><%= t(scheduled.due_on ? "pending.coming_up.due" : "pending.coming_up.starts", date: l(scheduled.date), count: (scheduled.date - @today).to_i) %>
-      · <%= t("pending.coming_up.moves_on", date: l(scheduled.to_pay_on)) %></p>
+    <p class="text-sm text-gray-700"><%= t(scheduled.due_on ? "pending.coming_up.due" : "pending.coming_up.starts", date: pending_day(scheduled.date, today: @today), count: (scheduled.date - @today).to_i) %>
+      · <%= t("pending.coming_up.moves_on", date: pending_day(scheduled.to_pay_on, today: @today)) %></p>
   </div>
   <div class="flex flex-wrap items-center gap-3 lg:gap-2">
     <span class="rounded-md bg-sky-100 px-2 py-0.5 text-sm font-semibold text-sky-900"><%= interval_label(template.interval_months) %></span>

@@ -69,7 +69,7 @@ end
 gem "sentry-ruby", "~> 7.1"
 gem "sentry-rails", "~> 7.1"
 gem "web-push", "~> 3.1"
-gem "google-apis-gmail_v1", "~> 0.53.0"
+gem "google-apis-gmail_v1", "~> 0.56"
 gem "google-apis-drive_v3", "~> 0.60"
 gem "googleauth", "~> 1.17"
 

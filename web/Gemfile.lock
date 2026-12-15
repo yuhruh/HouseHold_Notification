@@ -151,7 +151,7 @@ GEM
       retriable (>= 3.1, < 6.0)
     google-apis-drive_v3 (0.92.0)
       google-apis-core (>= 0.15.0, < 2.a)
-    google-apis-gmail_v1 (0.53.0)
+    google-apis-gmail_v1 (0.56.0)
       google-apis-core (>= 0.15.0, < 2.a)
     google-cloud-env (2.4.3)
       base64 (~> 0.2)
@@ -509,7 +509,7 @@ DEPENDENCIES
   csv (~> 3.3)
   debug
   google-apis-drive_v3 (~> 0.60)
-  google-apis-gmail_v1 (~> 0.53.0)
+  google-apis-gmail_v1 (~> 0.56)
   googleauth (~> 1.17)
   image_processing (~> 2.2)
   importmap-rails
@@ -594,7 +594,7 @@ CHECKSUMS
   globalid (1.5.0) sha256=2b38ddb12f0765feba4a38b71032d8917ee341aaec0931f5d362eb5b192de4a3
   google-apis-core (1.4.5) sha256=66e48af0a3c2f4c382a25848ff314fc1356a337c15f3208f7b969e7173caeeaf
   google-apis-drive_v3 (0.92.0) sha256=c08ebb7d9ddd80ae367d3c419d16425dcb19b08e4a2fcfe43947487a82172823
-  google-apis-gmail_v1 (0.53.0) sha256=8ac02850e636de42bd6f54f20565eab4bf089f4334ae6ee76ad7c051e92cd5a4
+  google-apis-gmail_v1 (0.56.0) sha256=f23afb53ea0eb7d8df292e4c683c8916dd7c5d1b7a9cf4783b203099ea2c3277
   google-cloud-env (2.4.3) sha256=e135d0701a6c9b8622e966a2ac98c55907819ef7be5196aa192e1836bf2d699a
   google-logging-utils (0.2.2) sha256=ad2436ef22e918e2b1c3ad2bbaf5949f42f5389d49fd37e41b43bbdd3068e27c
   googleauth (1.17.10) sha256=c5b546ae7de156e32d6bc7830505c4fa7ccdad11c65ecf078d617f6c30f047b9

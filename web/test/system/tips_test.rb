@@ -13,6 +13,11 @@ class TipsTest < ActionDispatch::SystemTestCase
     @alex.update!(seen_tips: [])
   end
 
+  # Got it and tapping outside save in the background: wait for the save before reading the account
+  def assert_tip_saved(key)
+    page.document.synchronize(5) { @alex.reload.seen_tips.include?(key) or raise Capybara::ExpectationNotMet, "#{key} not saved yet" }
+  end
+
   def sign_in
     visit new_session_path
     page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 664, deviceScaleFactor: 2, mobile: true)
@@ -44,13 +49,17 @@ class TipsTest < ActionDispatch::SystemTestCase
     shot "1-first-time-new"
     click_on "Got it"
     assert_no_selector "[data-tip-bubble]"
-    assert_equal %w[new], @alex.reload.seen_tips
+    assert_tip_saved "new"
+    assert_equal %w[new], @alex.seen_tips
 
     visit household_pending_path(@home)
     sleep 1
     assert_no_selector "[data-tip-bubble]" # seen: not by itself again
 
-    find("header button[aria-label='Tips for this page']").hover
+    # The tooltip shows on hover where the browser has a mouse (Tailwind's hover needs (hover: hover);
+    # headless Chrome on Linux reports none), and on keyboard focus everywhere
+    tips = find("header button[aria-label='Tips for this page']")
+    evaluate_script("matchMedia('(hover: hover)').matches") ? tips.hover : execute_script("arguments[0].focus()", tips)
     assert_selector "header [role=tooltip]", text: "Tips", visible: true
     shot "2-hover-tips"
     find("header button[aria-label='Tips for this page']").click
@@ -69,7 +78,7 @@ class TipsTest < ActionDispatch::SystemTestCase
     shot "4-new-sheet"
     within("dialog[open]") { click_on "Got it" }
     assert_no_selector "dialog[open] [data-tip-note]"
-    assert_includes @alex.reload.seen_tips, "new_sheet"
+    assert_tip_saved "new_sheet"
     within("dialog[open]") { find("[data-new-card=record]").click }
     assert_current_path new_household_record_path(@home)
   end
@@ -84,7 +93,7 @@ class TipsTest < ActionDispatch::SystemTestCase
     find("[data-tip-shade]").click(x: 20, y: 120) # tapping outside closes it, and it's seen
     assert_no_selector "[data-tip-bubble]"
     # Closing it saves in the background: wait for the save before reading the account
-    page.document.synchronize(5) { @alex.reload.seen_tips.include?("used_one") or raise Capybara::ExpectationNotMet, "used_one not saved yet" }
+    assert_tip_saved "used_one"
     assert supply
 
     visit household_pending_path(@home)

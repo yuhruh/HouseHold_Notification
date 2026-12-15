@@ -2,14 +2,44 @@
     again before it ran out. `title` and `detail` say which; the −1 posts `choice` (product or batch).
     The 1 · 2 · 3 · Other row above (used-amount) sets how many it takes: its `amount`, its −1 (−3), its
     label (from `who`), and it turns off when `left` (what the line shows) is fewer than that.
-    `keep` (from and picked) brings the menu back open after the pick %>
-<%= button_to household_supply_counts_path(Current.household, supply), params: { used_one: 1, amount: 1, **choice, **local_assigns.fetch(:keep, {}) },
-      form: { data: { turbo_stream: true } }, "aria-label": label,
-      data: { used_amount_target: "choice", left:, label_one: label, label_many: t("supplies.brands.used_label", count: "__N__", product: who) },
-      class: "btn-press flex min-h-13 w-full cursor-pointer items-center justify-between gap-3 rounded-xl bg-white px-3 py-1.5 text-left text-gray-900 [--press:3px] disabled:cursor-not-allowed disabled:opacity-45" do %>
-  <span class="min-w-0">
-    <%= title %>
-    <span class="block text-xs text-gray-700"><%= detail %></span>
-  </span>
-  <span class="shrink-0 text-sm font-extrabold" aria-hidden="true" data-used-amount-target="mark">−1</span>
-<% end %>
+    `keep` (from and picked) brings the menu back open after the pick.
+    `picks`: what this line took since the menu opened (supply_picks_of). Any: the line turns green, says
+    "✓ Used 2 just now", and keeps its −1 for one more. When it holds `newest`, the menu's last pick, an
+    Undo beside it takes that one back (only the newest count can be removed).
+    `finished`: a line picked from that has none left now (supply_picks_finished): green, no −1 %>
+<% picks = local_assigns.fetch(:picks, []) %>
+<% keep = local_assigns.fetch(:keep, {}) %>
+<% newest = local_assigns[:newest] %>
+<% undo = newest if newest && picks.include?(newest) %>
+<% used = picks.sum(&:used_count) %>
+<div class="flex items-stretch gap-2">
+  <% if local_assigns[:finished] %>
+    <div class="flex min-h-13 min-w-0 flex-1 items-center rounded-xl border-2 border-emerald-700 bg-emerald-50 px-3 py-1.5 text-left text-gray-900">
+      <span class="min-w-0">
+        <%= title %>
+        <span class="block text-xs text-gray-700"><%= detail %></span>
+        <span class="mt-0.5 block text-[13px] font-extrabold text-emerald-900"><%= t("supplies.brands.used_now", count: used) %></span>
+      </span>
+    </div>
+  <% else %>
+  <%= button_to household_supply_counts_path(Current.household, supply), params: { used_one: 1, amount: 1, **choice, **keep },
+        form: { data: { turbo_stream: true } }, form_class: "button_to min-w-0 flex-1", "aria-label": label,
+        data: { used_amount_target: "choice", left:, label_one: label, label_many: t("supplies.brands.used_label", count: "__N__", product: who) },
+        class: "btn-press flex min-h-13 w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-1.5 text-left text-gray-900 [--press:3px] disabled:cursor-not-allowed disabled:opacity-45 #{used.positive? ? "bg-emerald-50 [--press-line:var(--color-emerald-700)]" : "bg-white"}" do %>
+    <span class="min-w-0">
+      <%= title %>
+      <span class="block text-xs text-gray-700"><%= detail %></span>
+      <% if used.positive? %>
+        <span class="mt-0.5 block text-[13px] font-extrabold text-emerald-900"><%= t("supplies.brands.used_now", count: used) %></span>
+      <% end %>
+    </span>
+    <span class="shrink-0 text-sm font-extrabold" aria-hidden="true" data-used-amount-target="mark">−1</span>
+  <% end %>
+  <% end %>
+  <% if undo %>
+    <%= button_to t("supplies.toast.undo"), household_supply_count_path(Current.household, supply, undo), method: :delete,
+          params: { from: keep[:from], picked: Array(keep[:picked]) - [ undo.id ] }, form: { data: { turbo_stream: true } }, form_class: "button_to flex",
+          "aria-label": t("supplies.brands.undo_label", count: undo.used_count, product: who),
+          class: "btn-press cursor-pointer rounded-xl bg-white px-3 text-sm font-bold text-gray-900 [--press:3px]" %>
+  <% end %>
+</div>

@@ -227,8 +227,8 @@ zh-TW:
       edit: "編輯品項"
     brands:
       which: "用掉哪一個？"
-      which_more: "還有用掉別的嗎？"
-      picked: "✓ 用掉 %{count} · %{product}"
+      used_now: "✓ 剛用掉 %{count}"
+      undo_label: "復原：%{product} 用掉 %{count}"
       done: "完成"
       oldest: "最早買的"
       expires_first: "最快到期"
@@ -238,6 +238,7 @@ zh-TW:
       title: "各品牌庫存"
       left: "剩 %{count}"
       probably_used: "可能已用完"
+      none_left: "已用完"
       bought: "%{date} 購買"
       inside: "（%{count}）"
       used_one_label: "%{product} 用掉一個"
@@ -338,6 +339,9 @@ zh-TW:
       body: "以個數計算，%{item} 共有 %{pieces}，加總才會正確。"
       switch: "改成以個數計算（%{count}）"
       keep: "維持 %{left}"
+    # The ✓ line when "Which one did you use?" closes after picks of several brands (supplies_picks_line)
+    used_picks:
+      many: "用掉 %{kinds} 種共 %{count} · 剩 %{left}"
     used_more:
       open: "%{item} 用掉不只 1 個"
       question: "用掉了幾%{unit}？"

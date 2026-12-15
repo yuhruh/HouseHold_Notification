@@ -3,8 +3,9 @@
 <% fixed = @toast == :fixed %>
 <%# @menu: a pick (or its Undo) in "Which one did you use?": that menu (row, card or page) comes back open %>
 <% state = ->(menu) { { picked: @picked } if @menu == menu } %>
-<%# After Used (not a pick in that menu, which shows its own ✓ lines) and the Undo on its line: the ✓ line
-    under the item's buttons (supplies/used_line) says it, in place of the toast at the bottom %>
+<%# After Used and the Undo on its line: the ✓ line under the item's buttons (supplies/used_line) says it,
+    in place of the toast at the bottom. A pick in that menu (and the Undo beside it) has no toast either:
+    the line it took from turns green, and the ✓ line shows when the menu closes (used-picks) %>
 <% line = if @toast == :used_one && !@menu then { text: toast_text, count: @count }
           elsif @toast == :undone && params[:line].present? then { text: toast_text }
           end %>
@@ -16,7 +17,7 @@
 <%= turbo_stream.update "supply_toast" do %>
   <% if @toast.in?(%i[used_one counted]) && supply_used_up?(@forecast) %>
     <%= render "supplies/restock_prompt", count: @count %>
-  <% elsif !line %>
+  <% elsif !line && !@menu %>
     <%= render "supplies/toast", text: toast_text, count: (@count if @toast.in?(%i[used_one counted])), restock: @forecast.needs_buying? && @toast == :used_one, error: @fix_error %>
   <% end %>
 <% end %>

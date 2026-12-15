@@ -39,6 +39,7 @@ class SupplyUsedMenuFitTest < ActionDispatch::SystemTestCase
     # Scrolled inside, the question and 1 · 2 · 3 stay on top
     page.execute_script("arguments[0].scrollTop = arguments[0].scrollHeight", card)
     card_top = page.evaluate_script("arguments[0].getBoundingClientRect().top", card)
-    assert_in_delta card_top, page.evaluate_script("arguments[0].getBoundingClientRect().top", question), 30
+    # (the question's row, tall enough for Done beside it after a pick)
+    assert_in_delta card_top, page.evaluate_script("arguments[0].parentElement.getBoundingClientRect().top", question), 30
   end
 end

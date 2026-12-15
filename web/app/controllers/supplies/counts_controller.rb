@@ -40,6 +40,36 @@ class Supplies::CountsController < ApplicationController
     end
   end
 
+  # Undo on the ✓ line a "Which one did you use?" menu shows when it closes: takes back every pick made
+  # in it (`ids`, this item's −1s only), newest first. Each must be the newest count when its turn comes
+  # (as for any Undo); if something was recorded after them, none is taken back and the toast says why
+  def undo_picks
+    authorize @supply, :update?
+    picks = @supply.counts.where(id: Array(params[:ids]).map(&:to_s), used_one: true).order(id: :desc).to_a
+    raise ActiveRecord::RecordNotFound if picks.empty?
+
+    undone = false
+    SupplyCount.transaction do
+      picks.each do |count|
+        raise ActiveRecord::Rollback unless @supply.reload.brands.latest?(count)
+        Supplies::RecordCount.undo(count)
+      end
+      undone = true
+    end
+    unless undone
+      @count = refused(t("supplies.fix.only_one"))
+      return respond_invalid
+    end
+
+    @supply.reload
+    @forecast = @supply.forecast
+    @toast = :undone
+    respond_to do |format|
+      format.turbo_stream { render :update }
+      format.html { redirect_to household_supply_path(Current.household, @supply), notice: toast_text, status: :see_other }
+    end
+  end
+
   # History › tap a "Used 1" line: which one did you use? The boxes that had some left that day, and
   # "Undo this Used 1" when nothing was bought or counted after it (removing an older one would shift every
   # number after it). A dialog on every screen (the "modal" frame), its own page without JavaScript
@@ -129,9 +159,9 @@ class Supplies::CountsController < ApplicationController
     Supplies::RecordCount.used_one(@supply, user: Current.user, amount:, product: @batch.product, purchase: @batch.purchase, no_purchase: @batch.purchase.nil?)
   end
 
-  # A pick in "Which one did you use?" (or the Undo on its ✓ line) sends `from`, the menu it was in, and
-  # the ids picked since it opened: that menu comes back open, a ✓ line per pick (this item's Used
-  # lines only), plus `count`, the one just saved
+  # A pick in "Which one did you use?" (or the Undo beside the newest one) sends `from`, the menu it was
+  # in, and the ids picked since it opened: that menu comes back open, each line it took from green
+  # (this item's Used lines only), plus `count`, the one just saved
   def keep_menu_open(count = nil)
     @menu = params[:from].presence_in(%w[row card page])
     return unless @menu

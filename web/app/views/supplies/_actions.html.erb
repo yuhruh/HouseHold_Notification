@@ -17,9 +17,11 @@
     From 1024px an All row's Used is 9.5rem wide at least (as wide as "Used 1 bottle ▾"), with a ▾ or without,
     so Details, Used and Restock line up from row to row.
     `menu_state`: after a pick in "Which one did you use?" (supplies/counts, from this menu), the menu comes back
-    open: what was picked since it opened (`picked`, a ✓ line each, Undo on the newest), "Used any other?", the
-    chips back at 1, and Done beside the question (the toast covers the menu's foot on a phone; more room
-    below lets it scroll clear). Each pick carries `from` (this menu) and the ids picked so far %>
+    open, with no clock and no toast: each line picked from since it opened (`picked`) is green, "✓ Used 2 just
+    now", keeps its −1 for one more of it, and the newest pick has Undo beside it. The chips are back at 1, and
+    Done sits beside the question. When the menu closes (Done, a tap outside, Escape) the ✓ line for all of
+    it shows under the buttons for 8 seconds, its Undo taking back every pick (used-picks). Each pick carries
+    `from` (this menu) and the ids picked so far %>
 <% if policy(supply).update? && supply.archived_at.nil? %>
   <% used_up = supply_used_up?(forecast) %>
   <% brands = supply_brands(supply, forecast) %>
@@ -38,61 +40,61 @@
   <% unit = t("supplies.units.#{supply.unit}_other") %>
   <% batched = brands.list.any?(&:several_batches?) %>
   <% asks = !(brands.several? || batched) && !used_up %>
-  <div class="contents" data-controller="used-ask">
+  <div class="contents" data-controller="used-ask used-picks">
   <div data-used-ask-target="buttons" class="flex shrink-0 items-center gap-2" title="<%= t("supplies.actions.used_up_hint") if used_up %>">
     <% if (brands.several? || batched) && !used_up %>
-      <details class="group <%= wide %>" data-controller="dropdown" data-action="toggle->dropdown#reveal" data-dropdown-fit-value="<%= menu == :row %>" <%= "open data-kept" if state %>>
+      <details class="group <%= wide %>" data-controller="dropdown" data-action="toggle->dropdown#reveal toggle->used-picks#closed" data-dropdown-fit-value="<%= menu == :row %>" <%= "open data-kept" if state %>>
         <summary data-tip="used_one" aria-label="<%= t("supplies.actions.used_one_label", button: supply_used_one(supply), item: supply.name) %>" class="<%= minus %> block list-none text-center group-open:bg-gray-200 [&::-webkit-details-marker]:hidden">
           <%= supply_used_one(supply) %>
         </summary>
-        <div data-dropdown-target="panel" class="pointer-events-none absolute z-10 <%= state ? "pb-52" : "pb-28" %> <%= place %>">
+        <div data-dropdown-target="panel" class="pointer-events-none absolute z-10 pb-28 <%= place %>">
         <div data-controller="used-amount" class="card-raised pointer-events-auto flex flex-col gap-2.5 rounded-2xl bg-white p-3 pr-3.5 pb-4 text-left text-gray-900">
-          <% picked.each do |count| %>
-            <div class="flex min-h-10 items-center gap-2 rounded-lg border-[1.5px] border-emerald-300 bg-emerald-50 px-2.5 py-1 text-sm font-bold text-emerald-900">
-              <span class="min-w-0 flex-1 [overflow-wrap:anywhere]"><%= t("supplies.brands.picked", count: count.used_count, product: supply_picked_name(supply, count)) %></span>
-              <% if count == picked.last %>
-                <%= button_to t("supplies.toast.undo"), household_supply_count_path(Current.household, supply, count), method: :delete,
-                      params: { from: menu, picked: picked.map(&:id) - [ count.id ] }, form: { data: { turbo_stream: true } },
-                      class: "btn-press cursor-pointer rounded-lg bg-white px-2.5 py-1 text-sm font-bold text-gray-900 [--press:2px]" %>
+          <%# In an All row on a computer the menu fits the window under the row and scrolls inside
+              (dropdown#fit): the question and the 1 · 2 · 3 row stay on top. Nothing is drawn above them,
+              so pulling them up over the card's top padding (-mt-3, pt-3) covers nothing %>
+          <div class="flex flex-col gap-2.5 <%= "lg:sticky lg:top-0 lg:z-10 lg:-mt-3 lg:bg-white lg:pt-3 lg:pb-1" if menu == :row %>">
+            <div class="flex min-h-9 items-center justify-between gap-2">
+              <p class="text-sm font-extrabold"><%= t("supplies.brands.which") %></p>
+              <% if picked.any? %>
+                <button type="button" data-action="dropdown#hide" class="btn-press cursor-pointer rounded-xl bg-blue-200 px-4 py-1.5 text-sm font-bold text-gray-900"><%= t("supplies.brands.done") %></button>
               <% end %>
             </div>
-          <% end %>
-          <%# In an All row on a computer the menu fits the window under the row and scrolls inside
-              (dropdown#fit): the question and the 1 · 2 · 3 row stay on top %>
-          <div class="flex flex-col gap-2.5 <%= "lg:sticky lg:top-0 lg:z-10 lg:-mt-3 lg:bg-white lg:pt-3 lg:pb-1" if menu == :row %>">
-          <% if picked.any? %>
-            <div class="flex items-center justify-between gap-2">
-              <p class="text-sm font-extrabold"><%= t("supplies.brands.which_more") %></p>
-              <button type="button" data-action="dropdown#hide" class="btn-press cursor-pointer rounded-xl bg-white px-4 py-1.5 text-sm font-bold text-gray-900"><%= t("supplies.brands.done") %></button>
-            </div>
-          <% else %>
-            <p class="text-sm font-extrabold"><%= t("supplies.brands.which") %></p>
-          <% end %>
-          <%= render "supplies/used_amount_row", supply:, unit:, forecast: %>
+            <%= render "supplies/used_amount_row", supply:, unit:, forecast: %>
           </div>
+          <% if picked.any? %>
+            <%# The ✓ line for all of it, shown under the buttons once the menu closes (used-picks) %>
+            <template data-used-picks-target="line"><%= render "supplies/used_line", supply:, line: { text: supply_picks_line(supply, picked, forecast), picks: picked.map(&:id) } %></template>
+          <% end %>
           <% brands.list.each do |brand| %>
             <% if brand.several_batches? %>
               <% brand.batches.each do |batch| %>
                 <% bought = (t("supplies.brands.bought", date: l(batch.purchase.purchased_on, format: :short)) if batch.purchase) %>
                 <% if brands.several? %>
                   <% who = "#{supply_brand_name(brand, supply)} · #{supply_expiry(batch.expires_on)}" %>
-                  <%= render "supplies/used_one_choice", supply:, keep:, choice: { batch: batch.id }, who:, left: batch.left,
+                  <%= render "supplies/used_one_choice", supply:, keep:, newest: picked.last, picks: supply_picks_of(picked, batch: batch.id), choice: { batch: batch.id }, who:, left: batch.left,
                         label: t("supplies.brands.used_one_batch_label", batch: who),
                         title: tag.span(safe_join([ supply_brand_name(brand, supply), (supply_first_tag(batch.expires_on) if brand.first && batch.first) ].compact, " "), class: "block text-sm font-bold [overflow-wrap:anywhere]"),
                         detail: safe_join([ supply_expiry(batch.expires_on), t("supplies.brands.left", count: batch.left), bought ].compact, " · ") %>
                 <% else %>
-                  <%= render "supplies/used_one_choice", supply:, keep:, choice: { batch: batch.id }, who: supply_expiry(batch.expires_on), left: batch.left,
+                  <%= render "supplies/used_one_choice", supply:, keep:, newest: picked.last, picks: supply_picks_of(picked, batch: batch.id), choice: { batch: batch.id }, who: supply_expiry(batch.expires_on), left: batch.left,
                         label: t("supplies.brands.used_one_batch_label", batch: supply_expiry(batch.expires_on)),
                         title: supply_batch_title(batch),
                         detail: safe_join([ t("supplies.brands.left", count: batch.left), bought, batch.purchase&.store.presence ].compact, " · ") %>
                 <% end %>
               <% end %>
             <% else %>
-              <%= render "supplies/used_one_choice", supply:, keep:, choice: { product: brand.key }, who: supply_brand_name(brand, supply), left: brand.left,
+              <%= render "supplies/used_one_choice", supply:, keep:, newest: picked.last, picks: supply_picks_of(picked, product: brand.key), choice: { product: brand.key }, who: supply_brand_name(brand, supply), left: brand.left,
                     label: t("supplies.brands.used_one_label", product: supply_brand_name(brand, supply)),
                     title: supply_brand_title(brand, supply),
                     detail: safe_join([ brand.left.positive? ? t("supplies.brands.left", count: brand.left) : t("supplies.brands.probably_used"), supply_brand_source(brand, store: brand.expires_on.nil?) ].compact, " · ") %>
             <% end %>
+          <% end %>
+          <% supply_picks_finished(picked, brands).each do |picks| %>
+            <% name = picks.first.used_product.presence || supply.name %>
+            <% expires = picks.first.used_purchase&.expires_on %>
+            <%= render "supplies/used_one_choice", supply:, keep:, newest: picked.last, picks:, finished: true, who: name, label: name,
+                  title: tag.span(name, class: "block text-sm font-bold [overflow-wrap:anywhere]"),
+                  detail: safe_join([ (supply_expiry(expires) if expires), t("supplies.brands.none_left") ].compact, " · ") %>
           <% end %>
         </div>
         </div>
@@ -159,6 +161,12 @@
       </div>
     </div>
   <% end %>
-  <%= render "supplies/used_line", supply:, line: local_assigns[:line] if local_assigns[:line] %>
+  <% if local_assigns[:line] %>
+    <%= render "supplies/used_line", supply:, line: local_assigns[:line] %>
+  <% elsif picked.any? && !((brands.several? || batched) && !used_up) %>
+    <%# A pick left one brand (or none): the menu doesn't come back, so its ✓ line shows at once %>
+    <%= render "supplies/used_line", supply:, line: { text: supply_picks_line(supply, picked, forecast), picks: picked.map(&:id) } %>
+  <% end %>
+  <div data-used-picks-target="slot" class="contents"></div>
   </div>
 <% end %>

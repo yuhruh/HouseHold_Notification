@@ -10,12 +10,36 @@ module SupplyBrandsHelper
     t("supplies.units.#{supply.in_packs? ? supply.pack_word_for(brand.key) : supply.unit}_other")
   end
 
-  # A pick's ✓ line in "Which one did you use?": its brand ("" or none is the item itself) and, for one
-  # batch with an expiry date, which ("Pantene · expires Apr 08, 2027")
-  def supply_picked_name(supply, count)
-    name = count.used_product.presence || supply.name
-    expires = count.used_purchase&.expires_on
-    expires ? "#{name} · #{supply_expiry(expires)}" : name
+  # The picks made in one "Which one did you use?" menu (counts, oldest first) that took from one of its
+  # lines: a brand (`product`, its key) or one batch (`batch`, Supplies::Brands::Batch#id). That line
+  # turns green and says how many (supplies/used_one_choice)
+  def supply_picks_of(picked, product: nil, batch: nil)
+    picked.select do |count|
+      next count.used_product.to_s == product.to_s unless batch
+      id = count.used_purchase_id ? count.used_purchase_id.to_s : (Supplies::Brands::NO_PURCHASE if count.used_no_purchase)
+      id == batch
+    end
+  end
+
+  # Picks whose line the menu no longer lists (that brand or batch has none left now), one group per
+  # brand or batch: each keeps a green line of its own, without −1, so its "✓ Used" and Undo stay
+  def supply_picks_finished(picked, brands)
+    shown = brands.list.flat_map do |brand|
+      brand.several_batches? ? brand.batches.flat_map { supply_picks_of(picked, batch: it.id) } : supply_picks_of(picked, product: brand.key)
+    end
+    (picked - shown).group_by { [ it.used_product.to_s, it.used_purchase_id ] }.values
+  end
+
+  # The ✓ line once that menu closes: "Used 2 Pantene · 3 bottles left" for one brand (batches of it
+  # count as one), "Used 3 packs of 2 kinds · 14 packs left" for several
+  def supply_picks_line(supply, picked, forecast)
+    left = supply_left(supply, forecast)
+    count = picked.sum(&:used_count)
+    products = picked.map { it.used_product.to_s }.uniq
+    return t("supplies.used_picks.many", count: supply_count(supply, count), kinds: products.size, left:) if products.size > 1
+
+    product = products.first.presence
+    product ? t("supplies.toast.used_one_product", count:, product:, left:) : t("supplies.toast.used_one", count:, left:)
   end
 
   # What is left of each brand of an item (Supplies::Brands), worked out once per item on a page

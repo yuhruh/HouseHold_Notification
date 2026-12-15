@@ -109,40 +109,64 @@ class SupplyUsedMoreTest < ActionDispatch::SystemTestCase
       # the button's centre at phone width, so a mouse click there may land on it instead
       find("button[aria-label='Used 2: Lux Shampoo 750ml']:not([disabled])").send_keys(:enter)
     end
-    assert_selector "#supply_toast", text: "Used 2 Lux Shampoo 750ml · 1 bottle left", wait: 5
+    # Lux is used up and Pantene is the only brand left: no menu to come back to, so the ✓ line shows at once
+    assert_selector "#row_supply_#{shampoo.id} [data-controller=used-line]", text: "Used 2 Lux Shampoo 750ml · 1 bottle left", wait: 5
+    assert_no_selector "#row_supply_#{shampoo.id} details[open]"
+    assert_no_selector "[data-controller=supply-toast]"
     assert_equal [ [ "Pantene 700ml", 1 ] ], shampoo.reload.brands.list.map { [ it.name, it.known ] }
   end
 
-  test "several brands: after a pick the menu stays open, so a second brand is one more pick; Done closes it" do
+  test "several brands: each pick turns its brand green and keeps its −1; Done shows one ✓ line for all, and its Undo takes all back" do
     home = households(:home)
     shampoo = home.supplies.create!(name: "Shampoo", unit: "bottle", level: 0, guess_days_per_unit: 30)
     [ [ "Pantene", 3, 9 ], [ "Dove", 2, 6 ], [ "Lux", 1, 3 ] ].each do |name, quantity, ago|
       Supplies::LogPurchase.call(shampoo.reload, { quantity:, total_price: 300, purchased_on: home.today - ago, left_before: shampoo.level, product_name: name }, user: users(:alex))
     end
+    row = "#row_supply_#{shampoo.id}"
     sign_in
 
     visit household_supplies_path(home, tab: "all")
-    find("#row_supply_#{shampoo.id} summary", text: "Used 1 bottle").click
-    within("#row_supply_#{shampoo.id} details[open]") do
+    find("#{row} summary", text: "Used 1 bottle").click
+    within("#{row} details[open]") do
       click_on "2"
       find("button[aria-label='Used 2: Pantene']").click
     end
-    assert_selector "#supply_toast", text: "Used 2 Pantene · 4 bottles left", wait: 5
-    within("#row_supply_#{shampoo.id} details[open]") do
-      assert_selector "p", text: "Used any other?"
-      assert_selector "div", text: "✓ Used 2 · Pantene"
+    within("#{row} details[open]") do
+      assert_selector "button.bg-emerald-50", text: "✓ Used 2 just now", wait: 5
+      assert_no_selector "p", text: "Used any other?"
       assert_selector "button[aria-pressed=true]", text: "1"
       shot "7-stays-open"
+      # The same one again: its −1 is still there
+      find("button[aria-label='Used one Pantene']").click
+    end
+    within("#{row} details[open]") do
+      assert_selector "div.bg-emerald-50", text: /Pantene.*None left.*✓ Used 3 just now/m, wait: 5
+      assert_no_selector "button[aria-label='Used one Pantene']"
       find("button[aria-label='Used one Dove']").click
     end
-    assert_selector "#supply_toast", text: "Used 1 Dove · 3 bottles left", wait: 5
-    within("#row_supply_#{shampoo.id} details[open]") do
-      assert_selector "div.bg-emerald-50", count: 2
+    within("#{row} details[open]") do
+      assert_selector "button.bg-emerald-50", text: "✓ Used 1 just now", wait: 5
+      assert_selector "button", text: "Undo", count: 1
+      assert_selector "button[aria-label='Undo: used 1 Dove']"
       shot "8-two-picks"
-      find("button[data-action='dropdown#hide']").click
     end
-    assert_no_selector "#row_supply_#{shampoo.id} details[open]"
-    assert_equal [ 2, 1 ], shampoo.reload.counts.where(used_one: true).order(:id).map(&:used_count)
-    assert_equal [ "Pantene", "Dove" ], shampoo.counts.where(used_one: true).order(:id).map(&:used_product)
+    assert_no_selector "[data-controller=supply-toast]"
+    find("#{row} button[data-action='dropdown#hide']").click
+
+    assert_no_selector "#{row} details[open]"
+    within(row) do
+      assert_selector "[data-controller=used-line]", text: "Used 4 bottles of 2 kinds · 2 bottles left"
+      shot "9-line-for-all"
+      click_on "Undo"
+      assert_selector "[data-controller=used-line]", text: "Undone · 6 bottles left", wait: 5
+    end
+    assert_equal 0, shampoo.reload.counts.where(used_one: true).count
+
+    # Closed by a tap outside: the same line
+    find("#{row} summary", text: "Used 1 bottle").click
+    within("#{row} details[open]") { find("button[aria-label='Used one Lux']").click }
+    within("#{row} details[open]") { assert_selector "div.bg-emerald-50", text: "✓ Used 1 just now", wait: 5 }
+    find("h1").click
+    assert_selector "#{row} [data-controller=used-line]", text: "Used 1 Lux · 5 bottles left"
   end
 end

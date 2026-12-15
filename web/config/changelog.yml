@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.54.1"
+  date: 2026-12-15
+  en:
+    - "Supplies › Which one did you use?: the one you picked turns green and says \"✓ Used 1 just now\", with Undo beside it, and keeps its −1 so you can add another of it or pick a different one. No more green lines on top (one was half hidden on a computer) and no message at the bottom. When you close the menu, one ✓ line on the item says what was used, for 8 seconds, and its Undo takes all of it back."
+  zh-TW:
+    - "用品 › 用掉哪一個？：選的那一個會變綠色，寫「✓ 剛用掉 1」，旁邊有復原，也還能再按 −1 多記一個，或再選別的。上方不再出現綠色列（在電腦上有一條會被遮住一半），下方也不再跳出訊息。關上選單後，品項上會出現一條 ✓ 列說明用掉了什麼，停留 8 秒，按它的復原會全部還原。"
 - version: "1.54.0"
   date: 2026-12-15
   en:

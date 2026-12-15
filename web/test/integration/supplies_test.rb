@@ -918,10 +918,11 @@ class SuppliesTest < ActionDispatch::IntegrationTest
       assert_select "details summary[aria-label='Shampoo 用掉 1 瓶']", "用掉 1 瓶"
       assert_select "details p", "用掉哪一個？"
       assert_select "details form[action=?]", counts, 2
-      assert_select "details form:first-of-type button", /Pantene 700ml\s+最早買的.*剩 1 · .*購買 · Coupang/m
-      assert_select "details form:first-of-type input[name=product][value='Pantene 700ml']"
-      assert_select "details form:last-of-type button", /Lux Shampoo 750ml.*剩 2 · .*購買 · PX Mart/m
-      assert_select "details form:last-of-type button", text: /最早買的/, count: 0
+      first, last = css_select("details form[action='#{counts}']").to_a
+      assert_match(/Pantene 700ml\s+最早買的.*剩 1 · .*購買 · Coupang/m, first.at_css("button").text)
+      assert first.at_css("input[name=product][value='Pantene 700ml']")
+      assert_match(/Lux Shampoo 750ml.*剩 2 · .*購買 · PX Mart/m, last.at_css("button").text)
+      assert_no_match(/最早買的/, last.at_css("button").text)
       assert_select "form[action=?]", counts, 2, "no one-tap −1 beside the menu"
     end
     assert_select "#row_supply_#{paper.id} details p", text: "用掉哪一個？", count: 0, msg: "one brand: −1 stays a single tap"
@@ -2288,40 +2289,61 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "several brands: after a pick the menu it came from stays open, with a ✓ line, Used any other? and Done" do
+  test "several brands: after a pick the menu it came from stays open, the brand picked green with Undo and its −1, and no toast" do
     travel_to ActiveSupport::TimeZone[@home.time_zone].now.noon
     shampoo = two_brands
     Supplies::LogPurchase.call(shampoo, { quantity: 2, total_price: 300, store: "Costco", purchased_on: @home.today, left_before: 3, product_name: "Dove" }, user: users(:alex))
     counts = household_supply_counts_path(@home, shampoo)
     row = "turbo-stream[target=row_supply_#{shampoo.id}]"
+    green = "form:has(button.bg-emerald-50)"
     stranger = create_item(name: "Soap")
     Supplies::RecordCount.used_one(stranger.reload, user: nil)
 
-    post counts, params: { used_one: 1, amount: 2, product: "Lux Shampoo 750ml", from: "row", picked: [ stranger.counts.last.id ] }, as: :turbo_stream
+    post counts, params: { used_one: 1, amount: 1, product: "Lux Shampoo 750ml", from: "row", picked: [ stranger.counts.last.id ] }, as: :turbo_stream
     lux = shampoo.counts.order(:id).last
     assert_select "#{row} details[open]", 1, "the row's menu comes back open"
     assert_select "turbo-stream[target=card_supply_#{shampoo.id}] details[open]", 0, "the card's stays closed"
     assert_select "#{row} details[open]" do
-      assert_select "div.bg-emerald-50", text: /\A\s*✓ 用掉 2 · Lux Shampoo 750ml\s*復原\s*\z/, count: 1, msg: "one ✓ line: Soap's count is not this item's"
-      assert_select "p", "還有用掉別的嗎？"
+      assert_select "button.bg-emerald-50", 1, "only Lux is green: Soap's count is not this item's"
+      assert_select "button.bg-emerald-50", text: /Lux Shampoo 750ml.*✓ 剛用掉 1.*−1/m
+      assert_select "#{green} input[name=product][value=?]", "Lux Shampoo 750ml", 1, "its −1 is still there, for one more"
+      assert_select "form[action=?] input[name=_method][value=delete]", household_supply_count_path(@home, shampoo, lux), 1, "Undo beside it"
+      assert_select "p", "用掉哪一個？"
+      assert_select "p", text: "還有用掉別的嗎？", count: 0
       assert_select "button[data-action='dropdown#hide']", "完成"
-      assert_select "form[action=?] input[name=_method][value=delete]", household_supply_count_path(@home, shampoo, lux)
       assert_select "button[data-used-amount-target=chip][aria-pressed=true]", "1"
-      assert_select "form:has(button[data-used-amount-target=choice]) input[name=from][value=row]", 2
-      assert_select "form:has(button[data-used-amount-target=choice]) input[name='picked[]'][value='#{lux.id}']", 2, "the next pick carries this one"
+      assert_select "form:has(button[data-used-amount-target=choice]) input[name=from][value=row]", 3
+      assert_select "form:has(button[data-used-amount-target=choice]) input[name='picked[]'][value='#{lux.id}']", 3, "the next pick carries this one"
     end
+    assert_match "用掉 1（Lux Shampoo 750ml）· 剩", response.body, "the ✓ line waiting for the menu to close"
+    assert_no_match "supply-toast", response.body, "no toast at the bottom"
 
     post counts, params: { used_one: 1, amount: 1, product: "Dove", from: "row", picked: [ lux.id ] }, as: :turbo_stream
     dove = shampoo.counts.order(:id).last
     assert_select "#{row} details[open]" do
-      assert_select "div.bg-emerald-50", text: /✓ 用掉 2 · Lux Shampoo 750ml\s*\z/, count: 1, msg: "no Undo on the older pick"
-      assert_select "div.bg-emerald-50", text: /✓ 用掉 1 · Dove\s*復原/, count: 1
-      assert_select "form input[name=_method][value=delete]", 1
+      assert_select "button.bg-emerald-50", 2
+      assert_select "button.bg-emerald-50", text: /Dove.*✓ 剛用掉 1/m
+      assert_select "form:not([action$=undo_picks]) input[name=_method][value=delete]", 1, "Undo only beside the newest pick"
+      assert_select "form[action$=undo_picks]", 1, "and the ✓ line's, for when the menu closes"
+      assert_select "form[action=?]", household_supply_count_path(@home, shampoo, dove)
     end
+    assert_match "用掉 2 種共 2 瓶 · 剩", response.body
+    assert_match %r{data-used-picks-target="line"}, response.body
 
     delete household_supply_count_path(@home, shampoo, dove), params: { from: "row", picked: [ lux.id ] }, as: :turbo_stream
-    assert_select "#{row} details[open] div.bg-emerald-50", text: /✓ 用掉 1 · Dove/, count: 0
-    assert_select "#{row} details[open] div.bg-emerald-50", text: /✓ 用掉 2 · Lux Shampoo 750ml\s*復原/, count: 1
+    assert_select "#{row} details[open] button.bg-emerald-50", 1
+    assert_select "#{row} details[open] form[action=?]", household_supply_count_path(@home, shampoo, lux), 1, "Undo back on Lux, now the newest"
+
+    # Lux's last one: it has none left, so the menu no longer offers it, but its green line stays, with Undo
+    post counts, params: { used_one: 1, amount: 1, product: "Lux Shampoo 750ml", from: "row", picked: [ lux.id ] }, as: :turbo_stream
+    last_lux = shampoo.counts.order(:id).last
+    assert_select "#{row} details[open]" do
+      assert_select "input[name=product][value=?]", "Lux Shampoo 750ml", 0, "no −1 for Lux any more"
+      assert_select "div.bg-emerald-50", text: /Lux Shampoo 750ml.*已用完.*✓ 剛用掉 2/m
+      assert_select "form[action=?]", household_supply_count_path(@home, shampoo, last_lux), 1
+    end
+    delete household_supply_count_path(@home, shampoo, last_lux), params: { from: "row", picked: [ lux.id ] }, as: :turbo_stream
+    post counts, params: { used_one: 1, product: "Lux Shampoo 750ml" }, as: :turbo_stream
 
     post counts, params: { used_one: 1, amount: 2, product: "Dove", from: "card", picked: [ lux.id ] }, as: :turbo_stream
     assert_equal [ "Pantene 700ml" ], shampoo.reload.brands.list.select { it.known.positive? }.map(&:name)
@@ -2329,6 +2351,34 @@ class SuppliesTest < ActionDispatch::IntegrationTest
 
     post counts, params: { used_one: 1, product: "Lux Shampoo 750ml" }, as: :turbo_stream
     assert_response :unprocessable_content
+  end
+
+  test "the ✓ line's Undo after the menu closes takes back every pick, newest first; none once more was recorded" do
+    shampoo = two_brands
+    counts = household_supply_counts_path(@home, shampoo)
+    level = shampoo.level
+    post counts, params: { used_one: 1, product: "Lux Shampoo 750ml", from: "row" }, as: :turbo_stream
+    first = shampoo.counts.order(:id).last
+    post counts, params: { used_one: 1, product: "Pantene 700ml", from: "row", picked: [ first.id ] }, as: :turbo_stream
+    second = shampoo.counts.order(:id).last
+
+    delete undo_picks_household_supply_counts_path(@home, shampoo), params: { line: 1, ids: [ first.id, second.id ] }, as: :turbo_stream
+    assert_response :success
+    assert_equal level, shampoo.reload.level
+    assert_empty shampoo.counts.where(id: [ first.id, second.id ])
+    assert_select "turbo-stream[target=row_supply_#{shampoo.id}] [data-controller=used-line]", text: /已復原 · 剩/
+
+    post counts, params: { used_one: 1, product: "Lux Shampoo 750ml", from: "row" }, as: :turbo_stream
+    picked = shampoo.counts.order(:id).last
+    Supplies::RecordCount.call(shampoo.reload, 1, user: users(:alex))
+    delete undo_picks_household_supply_counts_path(@home, shampoo), params: { line: 1, ids: [ picked.id ] }, as: :turbo_stream
+    assert_response :unprocessable_content
+    assert shampoo.counts.exists?(picked.id), "a count after it: nothing is taken back"
+
+    soap = create_item(name: "Soap")
+    Supplies::RecordCount.used_one(soap.reload, user: nil)
+    delete undo_picks_household_supply_counts_path(@home, shampoo), params: { ids: [ soap.counts.last.id ] }, as: :turbo_stream
+    assert_response :not_found
   end
 
   test "All rows: Used is as wide as Used 1 bottle ▾ from 1024px, with a ▾ or without" do

@@ -1,9 +1,13 @@
-<%# Add a vehicle / Edit: Car or Scooter, then Brand · Model · Year (廠牌 · 車型 · 年份), an optional
-    nickname (it tells two of the same kind apart), plate, usual fuel, odometer now and tank size %>
+<%# Add a vehicle / Edit: Car or Scooter, then Brand · Model · Year (廠牌 · 車型 · 年份), an optional color
+    (the picture on Vehicles takes it; the Kind button and a preview show it as you tap, vehicle_color_controller),
+    an optional nickname (it tells two of the same kind apart), plate, usual fuel, odometer now and tank size %>
 <% field = "block w-full rounded-md border border-gray-400 px-3 py-2 shadow-sm focus:outline-blue-600" %>
 <% label = "block text-sm font-medium" %>
 <% hint = "mt-1 text-xs text-gray-600" %>
-<%= form_with model: [ Current.household, vehicle ], class: "space-y-4", data: { turbo_frame: "_top" } do |form| %>
+<%= form_with model: [ Current.household, vehicle ], class: "space-y-4",
+      data: { turbo_frame: "_top", controller: "vehicle-color", action: "change->vehicle-color#update input->vehicle-color#update",
+              vehicle_color_pictures_value: vehicle_pictures.to_json, vehicle_color_kinds_value: Vehicle::KINDS.values.index_with { t("vehicles.kinds.#{it}") }.to_json,
+              vehicle_color_template_value: t("vehicles.form.color_preview") } do |form| %>
   <% if vehicle.errors.any? %>
     <ul class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"><% vehicle.errors.full_messages.each do |m| %><li><%= m %></li><% end %></ul>
   <% end %>
@@ -12,7 +16,7 @@
     <div class="mt-1 grid grid-cols-2 gap-2">
       <% Vehicle::KINDS.each_value do |kind| %>
         <label class="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border-[1.5px] border-gray-400 bg-white font-bold text-gray-700 has-checked:border-2 has-checked:border-blue-900 has-checked:bg-blue-100 has-checked:text-blue-900 has-focus-visible:outline-2 has-focus-visible:outline-blue-600">
-          <%= form.radio_button :kind, kind, class: "sr-only" %><%= vehicle_icon(kind) %><%= t("vehicles.kinds.#{kind}") %>
+          <%= form.radio_button :kind, kind, class: "sr-only" %><%= vehicle_icon(kind, size: 24, color: (vehicle.color if vehicle.kind == kind), data: { vehicle_color_target: "picture", kind: }) %><%= t("vehicles.kinds.#{kind}") %>
         </label>
       <% end %>
     </div>
@@ -33,6 +37,30 @@
     </div>
   </div>
   <p class="-mt-2 <%= hint %>"><%= t("vehicles.form.brand_hint") %></p>
+  <fieldset>
+    <legend class="<%= label %>"><%= Vehicle.human_attribute_name(:color) %></legend>
+    <div class="mt-2 flex flex-wrap gap-x-1 gap-y-2">
+      <% [ nil, *Vehicle::COLORS.keys ].each do |color| %>
+        <label class="flex w-14 cursor-pointer flex-col items-center gap-1 text-xs font-bold text-gray-700 has-checked:text-blue-900">
+          <%= form.radio_button :color, color.to_s, class: "peer sr-only", data: { name: (t("vehicles.colors.#{color}") if color) } %>
+          <% if color %>
+            <span class="h-9 w-9 rounded-full border-[1.5px] border-gray-900/40 peer-checked:outline-3 peer-checked:outline-offset-2 peer-checked:outline-blue-900 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue-600" style="background: <%= Vehicle::COLORS[color] %>"></span>
+          <% else %>
+            <span class="flex h-9 w-9 items-center justify-center rounded-full border-[1.5px] border-dashed border-gray-500 text-gray-500 peer-checked:outline-3 peer-checked:outline-offset-2 peer-checked:outline-blue-900 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue-600" aria-hidden="true">–</span>
+          <% end %>
+          <%= t("vehicles.colors.#{color || "none"}") %>
+        </label>
+      <% end %>
+    </div>
+    <p class="<%= hint %>"><%= t("vehicles.form.color_hint") %></p>
+    <div class="mt-2 flex items-center gap-4 rounded-xl border-[1.5px] border-gray-300 bg-white px-4 py-2">
+      <%= vehicle_icon(vehicle, size: 56, data: { vehicle_color_target: "preview" }) %>
+      <span class="min-w-0">
+        <b class="block" data-vehicle-color-target="name"><%= vehicle.color ? t("vehicles.form.color_preview", color: t("vehicles.colors.#{vehicle.color}"), name: vehicle.nickname || vehicle.model || t("vehicles.kinds.#{vehicle.kind}")) : (vehicle.nickname || vehicle.model || t("vehicles.kinds.#{vehicle.kind}")) %></b>
+        <span class="block text-xs text-gray-600"><%= t("vehicles.form.color_preview_hint") %></span>
+      </span>
+    </div>
+  </fieldset>
   <div class="grid gap-3 sm:grid-cols-2">
     <div>
       <%= form.label :nickname, class: label %>

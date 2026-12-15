@@ -7,11 +7,24 @@ module VehiclesHelper
 
   def vehicle_color(vehicle, vehicles) = COLORS[(vehicles.index(vehicle) || 0) % COLORS.size]
 
-  # The drawn car and scooter (icons/focus.png, icons/scooter.png) are wider than tall: a little wider
-  # than size, as tall as size
-  def vehicle_icon(vehicle_or_kind, size: 20, css: "shrink-0")
-    kind = vehicle_or_kind.is_a?(Vehicle) ? vehicle_or_kind.kind : vehicle_or_kind.to_s
-    image_tag("icons/#{kind == "scooter" ? "scooter" : "focus"}.png", alt: "", width: (size * 1.4).round, height: size, class: "#{css} object-contain")
+  # The drawn car and scooter are wider than tall: a little wider than size, as tall as size. In the
+  # vehicle's color (Vehicle::COLORS) when it has one, else today's black car or yellow scooter
+  def vehicle_icon(vehicle_or_kind, size: 20, css: "shrink-0", color: nil, **html)
+    kind, color = vehicle_or_kind.is_a?(Vehicle) ? [ vehicle_or_kind.kind, vehicle_or_kind.color ] : [ vehicle_or_kind.to_s, color ]
+    image_tag(vehicle_picture(kind, color), alt: "", width: (size * 1.4).round, height: size, class: "#{css} object-contain", **html)
+  end
+
+  # icons/vehicles/car_red.png; no color: icons/focus.png (the car, without a badge) or icons/scooter.png
+  def vehicle_picture(kind, color = nil)
+    scooter = kind.to_s == "scooter"
+    return "icons/#{scooter ? "scooter" : "focus"}.png" if color.blank?
+
+    "icons/vehicles/#{scooter ? "scooter" : "car"}_#{color}.png"
+  end
+
+  # Every picture's URL, by kind and color ("" for none), for the form's live preview (vehicle_color_controller)
+  def vehicle_pictures
+    Vehicle::KINDS.values.index_with { |kind| [ "", *Vehicle::COLORS.keys ].index_with { image_path(vehicle_picture(kind, it)) } }
   end
 
   # The drawn pump and e-invoice (icons/log_fuel.png): logging a fill-up

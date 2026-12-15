@@ -20,6 +20,31 @@ class VehiclesTest < ActionDispatch::IntegrationTest
     assert_select "header nav > a.bg-blue-100[aria-current=page][href=?]", household_vehicles_path(@home), text: "車輛"
   end
 
+  test "a red car: picked on Add, its picture is red on Vehicles and on Edit; None goes back to today's" do
+    sign_in_as users(:alex)
+    get new_household_vehicle_path(@home)
+    assert_select "fieldset legend", "顏色"
+    assert_select "input[type=radio][name='vehicle[color]']", 11
+    assert_select "input[type=radio][name='vehicle[color]'][value=''][checked]", 1, "None to begin with"
+    assert_select "label", text: "紅色"
+
+    post household_vehicles_path(@home), params: { vehicle: { kind: "car", brand: "Toyota", model: "Corolla Altis", color: "red", fuel: "95", start_odometer: 41_000 } }
+    car = @home.vehicles.sole
+    assert_equal "red", car.color
+    get household_vehicles_path(@home)
+    assert_select "[data-vehicle-card='#{car.id}'] img[src*='vehicles/car_red']"
+
+    get edit_household_vehicle_path(@home, car)
+    assert_select "input[name='vehicle[color]'][value=red][checked]"
+    assert_select "[data-vehicle-color-target=preview][src*='vehicles/car_red']"
+    assert_select "[data-vehicle-color-target=name]", "紅色 Corolla Altis"
+
+    patch household_vehicle_path(@home, car), params: { vehicle: { color: "" } }
+    assert_nil car.reload.color
+    get household_vehicles_path(@home)
+    assert_select "[data-vehicle-card='#{car.id}'] img[src*='icons/focus']"
+  end
+
   test "the old Car address opens Vehicles" do
     sign_in_as users(:alex)
     get "/h/#{@home.id}/car"

@@ -40,4 +40,13 @@ class VehicleTest < ActiveSupport::TestCase
     fill(car, "2026-12-01", 42_180, 19.0, 30.3)
     assert_equal 42_180, car.odometer
   end
+
+  test "a color is one of the ten, or none; it's saved in lower case" do
+    car = make_vehicle(@home, color: "Red")
+    assert_equal "red", car.reload.color
+    assert_nil make_vehicle(@home, kind: "scooter", color: "").reload.color, "None"
+    other = @home.vehicles.new(kind: "car", fuel: "95", nickname: "Pink", color: "pink")
+    assert_not other.valid?
+    assert other.errors.added?(:color, :inclusion, value: "pink")
+  end
 end

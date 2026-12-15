@@ -20,6 +20,7 @@ en:
         year: "Year"
         nickname: "Nickname"
         plate: "Plate"
+        color: "Color"
         fuel: "Usual fuel"
         tank_litres: "Tank size"
         start_odometer: "Odometer now"
@@ -47,6 +48,18 @@ en:
             discount_value:
               more_than_total: "can't be more than the pump total"
   vehicles:
+    colors:
+      none: "None"
+      white: "White"
+      black: "Black"
+      silver: "Silver"
+      gray: "Gray"
+      red: "Red"
+      blue: "Blue"
+      green: "Green"
+      yellow: "Yellow"
+      orange: "Orange"
+      brown: "Brown"
     kinds:
       car: "Car"
       scooter: "Scooter"
@@ -271,6 +284,9 @@ en:
       year_blank: "Not sure"
       nickname_hint: "Shown on buttons and lists. Blank: the model name is used."
       plate_hint: "Optional."
+      color_hint: "Optional. The car or scooter picture on Vehicles takes this color."
+      color_preview: "%{color} %{name}"
+      color_preview_hint: "This is how it shows on Vehicles."
       tank_hint: "Optional. Lets the app question a fill-up of more than it holds."
       odometer_hint: "What the dashboard says now. The first fill-up's km count from it."
       save: "Save"

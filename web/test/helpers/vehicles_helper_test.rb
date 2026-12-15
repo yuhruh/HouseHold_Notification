@@ -31,4 +31,15 @@ class VehiclesHelperTest < ActionView::TestCase
     assert_includes tank_chip(:worse, 12.8), "▼"
     assert_nil tank_chip(:first, nil)
   end
+
+  test "the picture follows the vehicle's color; no color is today's car (no badge) or scooter" do
+    assert_equal "icons/focus.png", vehicle_picture("car")
+    assert_equal "icons/scooter.png", vehicle_picture("scooter", "")
+    assert_equal "icons/vehicles/car_red.png", vehicle_picture("car", "red")
+    assert_equal "icons/vehicles/scooter_white.png", vehicle_picture("scooter", "white")
+    assert_match "icons/vehicles/car_red", vehicle_icon(Vehicle.new(kind: "car", color: "red"))
+    Vehicle::COLORS.each_key do |color|
+      %w[car scooter].each { assert Rails.root.join("app/assets/images", vehicle_picture(it, color)).file?, "#{it} in #{color}" }
+    end
+  end
 end

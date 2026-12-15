@@ -4,6 +4,10 @@
 class Vehicle < ApplicationRecord
   KINDS = { car: "car", scooter: "scooter" }.freeze
   FUELS = %w[92 95 98 diesel].freeze
+  # The paint, as on the Add/Edit swatches: [name, swatch hex]. Each has its picture under
+  # icons/vehicles/ (car_red.png, scooter_red.png); no color is today's black car or yellow scooter
+  COLORS = { "white" => "#ffffff", "black" => "#1f2937", "silver" => "#c7cbd1", "gray" => "#6b7280", "red" => "#dc2626",
+             "blue" => "#2563eb", "green" => "#16a34a", "yellow" => "#facc15", "orange" => "#f97316", "brown" => "#8b5e3c" }.freeze
   # Common brands offered as you type (any name is accepted)
   BRANDS = %w[Toyota Honda Nissan Mitsubishi Mazda Ford Hyundai Kia Lexus Suzuki Subaru Volkswagen BMW Mercedes-Benz Audi Volvo
               Luxgen Tesla Kymco SYM Yamaha Suzuki PGO Aeon Vespa].uniq.freeze
@@ -16,9 +20,11 @@ class Vehicle < ApplicationRecord
   enum :kind, KINDS, validate: true
 
   normalizes :brand, :model, :nickname, with: ->(text) { text.to_s.squish.presence }
+  normalizes :color, with: ->(text) { text.to_s.strip.downcase.presence }
   normalizes :plate, with: ->(text) { text.to_s.squish.upcase.presence }
 
   validates :fuel, inclusion: { in: FUELS }
+  validates :color, inclusion: { in: COLORS.keys }, allow_nil: true
   validates :brand, length: { maximum: 40 }
   validates :model, length: { maximum: 60 }
   validates :nickname, length: { maximum: 30 }

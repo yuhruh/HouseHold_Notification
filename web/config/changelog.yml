@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.54.0"
+  date: 2026-12-15
+  en:
+    - "Vehicles: pick a color for each car and scooter on Add or Edit (white, black, silver, gray, red, blue, green, yellow, orange or brown). Its picture takes that color everywhere on Vehicles, and the form shows how it'll look as you tap. No color keeps today's pictures."
+    - "The car picture no longer carries a brand badge or a plate name, so it stands for any make."
+  zh-TW:
+    - "車輛：新增或編輯時可以替每台汽車和機車選顏色（白、黑、銀、灰、紅、藍、綠、黃、橘、棕）。車輛頁上它的圖都會換成這個顏色，表單上點選時就能預覽。不選就維持原本的圖。"
+    - "汽車圖不再有廠牌標誌和車名，任何廠牌都適用。"
 - version: "1.53.0"
   date: 2026-12-15
   en:

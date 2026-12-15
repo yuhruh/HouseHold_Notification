@@ -2,10 +2,10 @@
     any number). Hidden until used-amount starts: without JavaScript each brand's button takes 1 %>
 <div data-used-amount-target="row" hidden class="flex flex-col gap-2">
   <div class="grid grid-cols-4 gap-2" role="group" aria-label="<%= t("supplies.used_more.question", unit:) %>">
-    <% packs = supply_pack_amounts(supply) %>
-    <% ([ 1, 2, 3 ] + packs).uniq.each do |amount| %>
+    <% packs = supply_pack_amounts(supply, local_assigns[:forecast]) %>
+    <% ([ 1, 2, 3 ] + packs.keys).uniq.each do |amount| %>
       <button type="button" data-used-amount-target="chip" data-amount="<%= amount %>" data-action="used-amount#pick" aria-pressed="<%= amount == 1 %>"
-              class="btn-press min-h-11 cursor-pointer rounded-xl bg-white text-lg font-extrabold text-gray-900 [--press:3px] aria-pressed:bg-blue-200 <%= "flex flex-col items-center justify-center leading-tight" if packs.include?(amount) %>"><%= amount %><% if packs.include?(amount) %><span class="text-[11px] font-semibold text-gray-600"><%= t("supplies.counted_in.a_pack", pack: t("supplies.units.#{supply.packed_in}_one")) %></span><% end %></button>
+              class="btn-press min-h-11 cursor-pointer rounded-xl bg-white text-lg font-extrabold text-gray-900 [--press:3px] aria-pressed:bg-blue-200 <%= "flex flex-col items-center justify-center leading-tight" if packs.key?(amount) %>"><%= amount %><% if packs.key?(amount) %><span class="text-[11px] font-semibold text-gray-600"><%= t("supplies.counted_in.a_pack", pack: t("supplies.units.#{packs[amount]}_one")) %></span><% end %></button>
     <% end %>
     <button type="button" data-used-amount-target="chip" data-action="used-amount#other" aria-pressed="false"
             class="btn-press min-h-11 cursor-pointer rounded-xl bg-white text-sm font-extrabold text-gray-900 [--press:3px] aria-pressed:bg-blue-200"><%= t("supplies.used_more.other") %></button>

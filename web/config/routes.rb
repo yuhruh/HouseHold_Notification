@@ -137,6 +137,7 @@ Rails.application.routes.draw do
       resources :barcodes, only: :destroy, controller: "supplies/barcodes"
       resource :combine, only: %i[new create], controller: "supplies/combines"
       resource :counted_in, only: %i[new create], controller: "supplies/counted_in"
+      resource :keep_packs, only: :create, controller: "supplies/keep_packs"
       resource :plan, only: :show, controller: "supplies/plans"
     end
     resources :payment_methods, except: %i[show destroy] do

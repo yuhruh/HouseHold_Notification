@@ -97,7 +97,29 @@ class Supply < ApplicationRecord
   end
 
   # The size a brand came in last time, [4, "piece"], or nil; the item's own name is no brand
-  def pack_size_for(product_name) = pack_sizes[Supplies::Brands.key(product_name == name ? nil : product_name&.squish)]
+  def pack_size_for(product_name) = pack_sizes[product_key(product_name)]
+
+  # What its packs, boxes or bags are called: the item's word, or what it was counted in before it
+  # was counted in pieces (Supplies::CountBy). Nil for an item of bottles or rolls
+  def pack_word = packed_in || (unit if in_packs?)
+
+  # Each brand that came in something other than the item's word, from its newest purchase or old
+  # price that says: { "Ciao 560g" => "box" }
+  def pack_names
+    newest_first(purchases.to_a + prices.to_a).select(&:pack_name).reverse.to_h { [ Supplies::Brands.key(it.product_name), it.pack_name ] }
+  end
+
+  # What a brand comes in ("box"), or nil when it's the item's own word
+  def pack_name_for(product_name) = pack_names[product_key(product_name)]
+
+  # What one brand's packs are called, by its key: "box", else the item's word ("pack")
+  def pack_word_for(key) = pack_names[key] || pack_word
+
+  # Counted in packs, its products come in different sizes (packs of 4 and a box of 40), so the count
+  # in packs doesn't add up to what is there: the item page asks once whether to count in pieces
+  def asks_for_pieces?
+    in_packs? && pieces_declined_at.nil? && pack_sizes.values.map(&:first).uniq.size > 1 && Supplies::CountBy.new(self).direction == :pieces
+  end
 
   # What "cheapest" compares: the price per piece when every purchase and old price says what's in
   # its pack (and the same kind: pieces, rolls…), so a pack of 20 at NT$12 a piece beats a pack of 4
@@ -110,6 +132,8 @@ class Supply < ApplicationRecord
   end
 
   private
+
+  def product_key(product_name) = Supplies::Brands.key(product_name == name ? nil : product_name&.squish)
 
   def newest_first(entries) = entries.sort_by { [ -it.purchased_on.jd, -(it.created_at || Time.current).to_f ] }
 end

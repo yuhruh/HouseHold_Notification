@@ -13,6 +13,8 @@ class Supplies::CountedInController < ApplicationController
   def create
     to = params[:to].to_s.presence_in(%w[pieces packs])&.to_sym
     Supplies::CountBy.call(@supply, to:)
+    # Back to packs on purpose: the item page doesn't ask about pieces again
+    @supply.update_columns(pieces_declined_at: Time.current) if to == :packs
     redirect_to household_supply_path(Current.household, @supply), notice: t(".#{to}", item: @supply.name), status: :see_other
   rescue ArgumentError
     redirect_to edit_household_supply_path(Current.household, @supply), alert: t(".refused"), status: :see_other

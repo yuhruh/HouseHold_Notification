@@ -34,7 +34,7 @@ module Supplies
     # An old price becomes the purchase, with how many were bought and the expiry date given
     def from_price(price, quantity:, expires_on:, user:, add_to_ledger:)
       attributes = price.attributes.symbolize_keys.slice(*%i[product_name store total_price currency purchased_on paid_currency paid_total exchange_rate
-                                                             paid_by card_fee_percent card_fee_included pack_size pack_unit])
+                                                             paid_by card_fee_percent card_fee_included pack_size pack_unit pack_name])
       save(attributes.merge(quantity:, expires_on:), user:, add_to_ledger:, price:)
     end
 

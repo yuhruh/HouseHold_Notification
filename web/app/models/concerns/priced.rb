@@ -2,7 +2,8 @@
 # price per unit worked out from the total, and the product it was (the brand or pack, when it
 # differs from the item's name: one item can be several brands). Counted in packs, boxes or bags, it
 # can also say what was in each ("Each pack has 4 pieces"), for the price per piece: each brand keeps
-# its own size, so it's on the purchase, not the item
+# its own size, so it's on the purchase, not the item. So is what it comes in (`pack_name`: a pack, a
+# box or a bag), since one item can hold packs of 4 and a box of 40; empty, it is the item's own word
 module Priced
   extend ActiveSupport::Concern
 
@@ -17,6 +18,8 @@ module Priced
     before_validation { self.product_name = nil if product_name && product_name == supply&.name }
     # Given a size, what's inside is pieces unless said otherwise; with none, nothing is inside
     before_validation { pack_size.present? ? self.pack_unit = pack_unit.presence || "piece" : self.pack_unit = nil }
+    # The item's own word isn't kept: it goes with the item, as an empty one does
+    before_validation { self.pack_name = nil if pack_name.blank? || pack_name == supply&.pack_word }
 
     # The two home-currency boxes of a price typed in another currency (Supplies::PaidAmount), kept
     # only so the form shows them again when it is refused
@@ -25,6 +28,7 @@ module Priced
     validates :product_name, length: { maximum: PRODUCT_NAME_MAX }
     validates :pack_size, numericality: { only_integer: true, in: 2..999 }, allow_nil: true
     validates :pack_unit, inclusion: { in: Supply::PACK_UNITS }, allow_nil: true
+    validates :pack_name, inclusion: { in: Supply::PACKS }, allow_nil: true
     validates :purchased_on, presence: true
     validates :quantity, numericality: { only_integer: true, greater_than: 0, less_than: 100_000 }
     validates :total_price, numericality: { greater_than_or_equal_to: 0, less_than: MAX_TOTAL }, unless: -> { home_amount_missing? || (total_price.nil? && price_optional?) }
@@ -55,11 +59,15 @@ module Priced
 
   def piece_price = unit_price / pack_size
 
-  # A new one of a brand bought before in packs: the size it came in then (Supply#pack_size_for).
-  # True when there was one
+  # What this one came in: "box", or the item's own word ("pack") when it doesn't say
+  def pack_word = pack_name || supply.pack_word
+
+  # A new one of a brand bought before in packs: the size it came in then (Supply#pack_size_for),
+  # and what it came in (a box). True when there was a size
   def fill_pack_size
     size, inner = supply.pack_size_for(product_name)
     self.pack_size, self.pack_unit = size, inner if size
+    self.pack_name ||= supply.pack_name_for(product_name)
     size.present?
   end
 

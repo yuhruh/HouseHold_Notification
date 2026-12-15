@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -882,6 +882,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_120000) do
     t.bigint "supply_category_id", null: false
     t.string "former_names", default: [], null: false, array: true
     t.string "packed_in"
+    t.datetime "pieces_declined_at"
     t.index ["created_by_id"], name: "index_supplies_on_created_by_id"
     t.index ["household_id"], name: "index_supplies_on_household_id"
     t.index ["supply_category_id"], name: "index_supplies_on_supply_category_id"
@@ -978,10 +979,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_120000) do
     t.boolean "card_fee_included"
     t.integer "pack_size"
     t.string "pack_unit"
+    t.string "pack_name"
     t.index ["created_by_id"], name: "index_supply_prices_on_created_by_id"
     t.index ["household_id"], name: "index_supply_prices_on_household_id"
     t.index ["supply_id"], name: "index_supply_prices_on_supply_id"
     t.check_constraint "(paid_currency IS NULL) = (paid_total IS NULL)", name: "supply_prices_paid_currency_and_total"
+    t.check_constraint "pack_name IS NULL OR (pack_name::text = ANY (ARRAY['pack'::character varying, 'box'::character varying, 'bag'::character varying]::text[]))", name: "supply_prices_pack_name"
     t.check_constraint "pack_size IS NULL OR pack_size >= 2", name: "supply_prices_pack_size"
     t.check_constraint "pack_unit IS NULL OR (pack_unit::text = ANY (ARRAY['piece'::character varying, 'roll'::character varying, 'bottle'::character varying, 'can'::character varying]::text[]))", name: "supply_prices_pack_unit"
     t.check_constraint "paid_by::text = ANY (ARRAY['card'::character varying, 'cash'::character varying]::text[])", name: "supply_prices_paid_by_known"
@@ -1015,6 +1018,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_120000) do
     t.boolean "card_fee_included"
     t.integer "pack_size"
     t.string "pack_unit"
+    t.string "pack_name"
     t.index ["created_by_id"], name: "index_supply_purchases_on_created_by_id"
     t.index ["household_id"], name: "index_supply_purchases_on_household_id"
     t.index ["receipt_import_id"], name: "index_supply_purchases_on_receipt_import_id"
@@ -1022,6 +1026,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_120000) do
     t.index ["supply_id"], name: "index_supply_purchases_on_supply_id"
     t.check_constraint "(paid_currency IS NULL) = (paid_total IS NULL)", name: "supply_purchases_paid_currency_and_total"
     t.check_constraint "left_before >= 0", name: "supply_purchases_left_before_not_negative"
+    t.check_constraint "pack_name IS NULL OR (pack_name::text = ANY (ARRAY['pack'::character varying, 'box'::character varying, 'bag'::character varying]::text[]))", name: "supply_purchases_pack_name"
     t.check_constraint "pack_size IS NULL OR pack_size >= 2", name: "supply_purchases_pack_size"
     t.check_constraint "pack_unit IS NULL OR (pack_unit::text = ANY (ARRAY['piece'::character varying, 'roll'::character varying, 'bottle'::character varying, 'can'::character varying]::text[]))", name: "supply_purchases_pack_unit"
     t.check_constraint "paid_by::text = ANY (ARRAY['card'::character varying, 'cash'::character varying]::text[])", name: "supply_purchases_paid_by_known"

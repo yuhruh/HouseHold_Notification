@@ -29,6 +29,9 @@
     <% end %>
     <li class="text-gray-600"><%= forecast.samples.any? ? t("supplies.show.based_on", count: forecast.samples.size) : t("supplies.show.learning_hint", button: supply_used_one(supply)) %></li>
   </ul>
+  <% if writer && supply.asks_for_pieces? %>
+    <%= render "supplies/pieces_ask", supply:, forecast: %>
+  <% end %>
   <% if brands.several_batches? %>
     <%# One brand bought again before it ran out: each batch by its expiry date, with its own −1 %>
     <div class="rounded-xl border border-gray-300 bg-white/60 px-3 pt-2.5 pb-1">
@@ -63,7 +66,7 @@
               </span>
               <span class="flex shrink-0 items-center gap-3 pb-1">
                 <% if brand.left.positive? %>
-                  <span class="text-right"><span class="font-extrabold"><%= supply_count(supply, brand.left) %></span>
+                  <span class="text-right"><span class="font-extrabold"><%= supply_brand_count(supply, brand) %></span>
                     <% if (inside = supply_brand_inside(supply, brand)) %><span class="block text-xs text-gray-600"><%= inside %></span><% end %></span>
                 <% else %>
                   <span class="text-sm font-semibold text-gray-600"><%= t("supplies.brands.probably_used") %></span>
@@ -107,7 +110,7 @@
             <span class="min-w-0 [overflow-wrap:anywhere]"><%= supply_brand_name(brand, supply) %></span>
             <span class="inline-flex shrink-0 items-center gap-1.5">
               <%= hidden_field_tag "supply_count[brands][][name]", brand.key, id: nil %><%= number_field_tag "supply_count[brands][][left]", brand.left, min: 0, step: 1, required: true, inputmode: "numeric", id: nil, class: "w-16 rounded-md border border-gray-400 px-2 py-1" %>
-              <%= t("supplies.units.#{supply.unit}_other") %>
+              <%= supply_brand_unit(supply, brand) %>
             </span>
           </label>
         <% end %>

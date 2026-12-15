@@ -1384,7 +1384,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
 
     get new_household_supply_purchase_path(@home, snack)
     assert_select "form[data-controller~=pack-size][data-pack-size-sizes-value='{}']"
-    assert_select "[data-pack-size-target=row] [data-pack-size-target=label]", "每包有"
+    assert_select "[data-pack-size-target=row] select[name='supply_purchase[pack_name]'] option[selected]", "一包"
     assert_select "select[name='supply_purchase[pack_unit]'] option", 4
     post household_supply_purchases_path(@home, snack), params: { supply_purchase: { product_name: "Brand A", quantity: 6, total_price: 360, store: "Costco", purchased_on: @home.today - 10, pack_size: 4, pack_unit: "piece" } }
     post household_supply_purchases_path(@home, snack), params: { supply_purchase: { product_name: "Brand B", quantity: 2, total_price: 480, store: "全聯", purchased_on: @home.today, pack_size: 20 } }

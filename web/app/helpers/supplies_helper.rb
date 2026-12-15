@@ -26,7 +26,40 @@ module SuppliesHelper
     estimate && count.positive? ? "~#{text}" : text
   end
 
-  def supply_left(supply, forecast) = supply_count(supply, forecast.on_hand_rounded, estimate: forecast.estimated?)
+  # Counted in packs with a product that comes in a box, each word added up: "17 packs + 1 box"
+  def supply_left(supply, forecast)
+    left = forecast.on_hand_rounded
+    # Only an item counted in packs with a product in another word adds up word by word
+    unless forecast.estimated? || !supply.in_packs? || supply.pack_names.empty?
+      brands = supply_brands(supply, forecast).list
+      words = supply_words_left(supply, brands.to_h { [ it.key, it.left ] }) if brands.sum(&:left) == left
+    end
+    words || supply_count(supply, left, estimate: forecast.estimated?)
+  end
+
+  # Counted in packs, what each brand has left in the word it comes in, added up word by word, the
+  # item's own word first: "17 packs + 1 box". Nil when they are all in the item's word
+  def supply_words_left(supply, shares)
+    return unless supply.in_packs?
+    by_word = shares.select { |_, left| left.positive? }.group_by { |key, _| supply.pack_word_for(key) }.transform_values { it.sum(&:last) }
+    supply_words(by_word, first: supply.unit) unless by_word.empty? || by_word.keys == [ supply.unit ]
+  end
+
+  # { "pack" => 17, "box" => 1 } as "17 packs + 1 box", `first`'s word first
+  def supply_words(by_word, first:)
+    by_word.sort_by { |word, _| [ word == first ? 0 : 1, Supply::PACKS.index(word) || 9 ] }
+           .map { |word, count| t("supplies.units.#{word}", count:) }.join(" + ")
+  end
+
+  # One brand's count in its own word: "1 box" in an item counted in packs, else the item's unit
+  def supply_brand_count(supply, brand)
+    supply.in_packs? ? t("supplies.units.#{supply.pack_word_for(brand.key)}", count: brand.left) : supply_count(supply, brand.left)
+  end
+
+  # Inventory's word after one brand's box: "boxes", or the item's unit ("packs", "pieces")
+  def supply_brand_unit(supply, brand)
+    t("supplies.units.#{supply.in_packs? ? supply.pack_word_for(brand.key) : supply.unit}_other")
+  end
 
   # What the take-one-off button says, in the item's own unit: "Used 1 bottle", "Used 1 roll"
   def supply_used_one(supply) = t("supplies.actions.used_one", amount: supply_count(supply, 1))
@@ -299,7 +332,8 @@ module SuppliesHelper
   def supply_unit_prices(purchase) = (supply_unit_price_parts(purchase).join(" · ") if purchase.priced?)
 
   def supply_unit_price_parts(purchase)
-    prices = [ t("supplies.unit_price", price: supply_unit_price(purchase), unit: t("supplies.units.#{purchase.supply.unit}_one")) ]
+    unit = purchase.supply.in_packs? ? purchase.pack_word : purchase.supply.unit
+    prices = [ t("supplies.unit_price", price: supply_unit_price(purchase), unit: t("supplies.units.#{unit}_one")) ]
     if purchase.packed?
       prices << t("supplies.unit_price", price: supply_price(purchase.piece_price, purchase.currency), unit: t("supplies.units.#{purchase.pack_unit}_one"))
     end
@@ -322,38 +356,47 @@ module SuppliesHelper
     t("supplies.units.#{sizes.first.last}", count: stocked.zip(sizes).sum { |brand, (size, _)| brand.left * size })
   end
 
-  # Counted in pieces (Supplies::CountBy): the packs those pieces are, an opened one counted as one
-  # ("≈ 18 packs"), or nil when a product in stock has no size
+  # Counted in pieces (Supplies::CountBy): the packs and boxes those pieces are, an opened one counted
+  # as one ("≈ 17 packs + 1 box"), or nil when a product in stock has no size
   def supply_packs_left(supply, forecast)
     sizes = supply.pack_sizes
     stocked = supply_brands(supply, forecast).list.select { it.left.positive? }
     return if stocked.empty? || stocked.any? { !sizes.key?(it.key) }
-    t("supplies.counted_in.about", packs: t("supplies.units.#{supply.packed_in}", count: stocked.sum { (it.left.to_f / sizes[it.key].first).ceil }))
+    by_word = stocked.group_by { supply.pack_word_for(it.key) }.transform_values { |brands| brands.sum { (it.left.to_f / sizes[it.key].first).ceil } }
+    t("supplies.counted_in.about", packs: supply_words(by_word, first: supply.packed_in))
   end
 
-  # Counted in pieces: each pack size, so Used can take a whole pack at once ("4 · a pack")
-  def supply_pack_amounts(supply) = supply.packed_in ? supply.pack_sizes.values.map(&:first).uniq.sort : []
+  # Counted in pieces: each size in stock (all of them when none is) with what it comes in, so Used
+  # can take a whole one at once: { 4 => "pack", 40 => "box" }. With one product in stock, only its
+  # own size
+  def supply_pack_amounts(supply, forecast = nil)
+    return {} unless supply.packed_in
+    sizes = supply.pack_sizes
+    stocked = forecast ? supply_brands(supply, forecast).list.select { it.left.positive? && sizes.key?(it.key) }.map(&:key) : []
+    keys = stocked.presence || sizes.keys
+    keys.map { [ sizes[it].first, supply.pack_word_for(it) ] }.uniq(&:first).sort_by(&:first).to_h
+  end
 
-  # One product's pieces as its packs: "5 packs", "4 packs + 3 open"
-  def supply_packs_of(supply, left, size)
+  # One product's pieces as its packs: "5 packs", "4 packs + 3 open", in the word it comes in
+  def supply_packs_of(supply, left, size, word = supply.packed_in)
     packs, rest = left.divmod(size)
-    whole = t("supplies.units.#{supply.packed_in}", count: packs)
+    whole = t("supplies.units.#{word}", count: packs)
     return whole if rest.zero?
     packs.zero? ? t("supplies.counted_in.open_only", rest:) : t("supplies.counted_in.open", packs: whole, rest:)
   end
 
   # One brand's packs left in pieces, on the brand line: "(12 pieces)"; counted in pieces, the packs
-  # they are: "(4 packs + 3 open)". Nil when it has no size
+  # or boxes they are: "(4 packs + 3 open)", "(1 box)". Nil when it has no size
   def supply_brand_inside(supply, brand)
     if supply.packed_in
       size, = supply.pack_sizes[brand.key]
-      return size && t("supplies.brands.inside", count: supply_packs_of(supply, brand.left, size))
+      return size && t("supplies.brands.inside", count: supply_packs_of(supply, brand.left, size, supply.pack_word_for(brand.key)))
     end
     size, inner = supply.pack_sizes[brand.key] if supply.in_packs?
     t("supplies.brands.inside", count: t("supplies.units.#{inner}", count: brand.left * size)) if size
   end
 
-  # "Each pack has" / "Each box has": the pack size row's label for each unit that has one
+  # Which units have the pack size row ("It comes in … of …"): packs, boxes and bags
   def supply_pack_labels = Supply::PACKS.to_h { [ it, t("supplies.form.pack_size", unit: t("supplies.units.#{it}_one")) ] }
 
   # Restock's "What did you buy?" chips: [short name, latest purchase] per product. The words every
@@ -386,6 +429,7 @@ module SuppliesHelper
   # in it came from the brand already typed in, so typing a new brand clears it
   def supply_pack_data(supply, prefilled: false)
     { pack_size_labels_value: supply_pack_labels.to_json, pack_size_sizes_value: supply.pack_sizes.to_json,
+      pack_size_names_value: supply.pack_names.to_json, pack_size_word_value: supply.pack_word.to_s,
       pack_size_item_name_value: supply.name.to_s, pack_size_prefilled_value: prefilled.present? }
   end
 

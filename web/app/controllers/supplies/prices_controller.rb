@@ -37,6 +37,6 @@ class Supplies::PricesController < ApplicationController
   end
 
   def price_params
-    params.expect(supply_price: %i[product_name store quantity total_price purchased_on pack_size pack_unit] + Supplies::PaidAmount::KEYS)
+    params.expect(supply_price: %i[product_name store quantity total_price purchased_on pack_size pack_unit pack_name] + Supplies::PaidAmount::KEYS)
   end
 end

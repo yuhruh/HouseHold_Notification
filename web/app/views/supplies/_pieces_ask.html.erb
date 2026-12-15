@@ -1,0 +1,20 @@
+<%# Counted in packs, products of different sizes (packs of 4 and a box of 40) don't add up: the
+    item page asks once whether to count in pieces (Supply#asks_for_pieces?). Both answers say their
+    number; the first opens the Counted in question, "Keep" stops asking for this item %>
+<%# locals: (supply:, forecast:) %>
+<% count_by = Supplies::CountBy.new(supply) %>
+<% lines = count_by.lines %>
+<% inner = supply.pack_sizes.values.first.last %>
+<% sizes = supply.pack_sizes.map { |key, (size, _)| [ size, supply.pack_word_for(key) ] }.uniq.sort.map { |size, word| t("supplies.pieces_ask.size", pack: t("supplies.counted_in.a_pack", pack: t("supplies.units.#{word}_one")), size:) } %>
+<% total = lines.sum(&:pieces) %>
+<% pieces = t("supplies.units.#{inner}", count: total) %>
+<div class="space-y-2 rounded-xl border-2 border-blue-800 bg-blue-50 p-3 text-sm text-blue-950" role="group" aria-labelledby="<%= dom_id(supply, :pieces_ask) %>">
+  <p id="<%= dom_id(supply, :pieces_ask) %>"><strong><%= t("supplies.pieces_ask.title", sizes: sizes.to_sentence(locale: I18n.locale), left: supply_left(supply, forecast)) %></strong>
+    <%= t("supplies.pieces_ask.body", item: supply.name, pieces:) %></p>
+  <div class="flex flex-wrap gap-2">
+    <%= link_to t("supplies.pieces_ask.switch", count: total), new_household_supply_counted_in_path(Current.household, supply, from: "item"), data: { turbo_frame: "_top" },
+          class: "btn-press rounded-xl bg-blue-200 px-3 py-1.5 font-bold text-gray-900" %>
+    <%= button_to t("supplies.pieces_ask.keep", left: supply_left(supply, forecast)), household_supply_keep_packs_path(Current.household, supply),
+          form: { data: { turbo_frame: "_top" } }, class: "btn-press cursor-pointer rounded-xl bg-white px-3 py-1.5 font-bold text-gray-900" %>
+  </div>
+</div>

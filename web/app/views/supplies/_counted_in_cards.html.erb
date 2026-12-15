@@ -8,7 +8,7 @@
 <% inner = switch_to == :pieces ? supply.pack_sizes.values.first.last : supply.unit %>
 <% cards = [
      [ :packs, t("supplies.counted_in.packs_title", packs: t("supplies.units.#{packed}_other")).upcase_first, t("supplies.counted_in.packs_hint", pack: t("supplies.units.#{packed}_one")),
-       t("supplies.units.#{packed}", count: lines.sum(&:packs)) ],
+       supply_words(lines.group_by { supply.pack_word_for(it.key) }.transform_values { it.sum(&:packs) }, first: packed).presence || t("supplies.units.#{packed}", count: 0) ],
      [ :pieces, t("supplies.counted_in.pieces_title", pieces: t("supplies.units.#{inner}_other")).upcase_first, t("supplies.counted_in.pieces_hint", piece: t("supplies.units.#{inner}_one"), pack: t("supplies.units.#{packed}_one")),
        t("supplies.units.#{inner}", count: lines.sum(&:pieces)) ]
    ] %>

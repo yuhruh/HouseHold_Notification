@@ -58,6 +58,7 @@ en:
           attributes:
             base:
               home_amount_missing: "The rate for %{paid} couldn't be fetched. Type the amount in %{symbol} to save."
+              needed_in_pieces: "Say how many %{pieces} are in one %{pack}: counted in pieces, the app needs it to add this up."
             total_price:
               whole_number: "must be a whole number of dollars"
             home_total:
@@ -331,6 +332,13 @@ en:
         pieces: "%{item} is counted in pieces now."
         packs: "%{item} is counted in packs again."
         refused: "This item can't switch: every product needs its pack size, with the same thing inside."
+    # Counted in packs, products of different sizes: the item page asks once about pieces
+    pieces_ask:
+      size: "%{pack} of %{size}"
+      title: "Your products come in different sizes: %{sizes}."
+      body: "Counted in pieces, %{item} has %{pieces}, one number that adds them up right."
+      switch: "Count in pieces (%{count})"
+      keep: "Keep %{left}"
     used_more:
       open: "Used more than 1: %{item}"
       question: "How many %{unit} did you use?"
@@ -570,8 +578,21 @@ en:
         none: "There is no other item to bring in yet."
         other_way: "To keep the other item's name instead of “%{item}”, open that item and combine from there."
         confirm: "Move %{item} into %{target}? %{target} will have %{mine} + %{theirs} = %{total}, and “%{item}” becomes one of its brands. %{item} then stops being an item of its own. This can't be undone."
+      units:
+        title: "Move %{item} into %{target}?"
+        add_up: "The two count differently, so they're added up in %{pieces}:"
+        together: "Together"
+        size: "How many %{pieces} are in %{pack} of %{product}?"
+        note: "Each product keeps what it comes in: a box stays a box. Counted in pieces, the history turns into pieces too, so the forecast keeps learning."
+        no_pieces: "These hold different things, or a product has no purchase to keep its size, so they can only be combined in packs and boxes."
+        cannot: "These can't be added up: one is counted in pieces, and the other's products can't be turned into pieces (they hold something else, or have no size)."
+        in_pieces: "Combine, count %{pieces}"
+        in_pieces_unknown: "Combine, count in pieces"
+        keep: "Combine, keep %{packs}"
+        cant_undo: "%{item} then stops being an item of its own. This can't be undone."
       create:
         combined: "%{item} is now a brand of %{target}."
+        sizes_needed: "Type how many are in each, 2 or more, to count in pieces."
     archive:
       archived: "Archived %{item}. Its history and Ledger entries are kept."
       restored: "%{item} is back on the list."
@@ -580,7 +601,11 @@ en:
       pack_size: "Each %{unit} has"
       pack_size_optional: "(optional)"
       pack_unit: "What's inside"
-      pack_size_hint: "This purchase only, for the price per piece; each brand keeps its own. A brand you bought before fills it in. \"Used 1\" still takes a whole one."
+      pack_size_hint: "This purchase only, for the price per piece; each product keeps its own. A product you bought before fills it in."
+      pack_size_hint_pieces: "Needed: counted in pieces, the app adds up what's inside. A product you bought before fills it in."
+      comes_in: "It comes in"
+      comes_in_of: "of"
+      pack_name: "What it comes in"
       new_category_name: "New category name"
       new_category_hint: "Saved with this item, as the category's English name. Add its Chinese name in Settings › Categories."
       new_category_blank: "Type a name for the new category."
@@ -678,7 +703,8 @@ en:
         other: "+ Other"
         fewer: "One fewer"
         more: "One more"
-        more_fields: "More: date, expiry, store, pack size, Ledger"
+        more_fields: "More: date, expiry, store, what it comes in, Ledger"
+        in_pieces: "= %{count}"
         result: "%{now} now + %{added} = %{total}"
         not_now: "Not %{now}?"
         add_to_ledger: "Also add to Ledger as an expense"

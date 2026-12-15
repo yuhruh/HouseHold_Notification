@@ -22,6 +22,7 @@ module Supplies
 
       Supply.transaction do
         [ @source, @target ].sort_by(&:id).each(&:lock!)
+        keep_words
         @brand = (@source.name unless @source.name == @target.name)
         brands = { @source.id => Brands.new(@source), @target.id => Brands.new(@target) }
         shares = ->(supply, time = nil) { named(brands[supply.id].known_at(time), supply) }
@@ -45,6 +46,15 @@ module Supplies
     private
 
     def events(supply) = supply.purchases.to_a + supply.counts.to_a
+
+    # The source's boxes stay boxes in an item of packs: its purchases and old prices that didn't say
+    # what they came in now say the source's word (Priced#pack_word)
+    def keep_words
+      word = @source.pack_word
+      return if word.nil? || word == @target.pack_word
+      @source.purchases.where(pack_name: nil).update_all(pack_name: word)
+      @source.prices.where(pack_name: nil).update_all(pack_name: word)
+    end
 
     # The source's name (and the names of items combined into it before) stay known to the target, so
     # a receipt line with one is still matched here even when no purchase, price or barcode carries it

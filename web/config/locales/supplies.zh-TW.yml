@@ -58,6 +58,7 @@ zh-TW:
           attributes:
             base:
               home_amount_missing: "目前查不到 %{paid} 的匯率。請輸入要記下的 %{symbol} 金額。"
+              needed_in_pieces: "請填一%{pack}有幾%{pieces}：以個數計算時，需要這個數字才能加總。"
             total_price:
               whole_number: "必須是整數"
             home_total:
@@ -331,6 +332,12 @@ zh-TW:
         pieces: "%{item} 現在以個數計算。"
         packs: "%{item} 已改回以包計算。"
         refused: "這個項目無法切換：每個品項都要有每包數量，而且裡面是同一種東西。"
+    pieces_ask:
+      size: "%{pack} %{size} 入"
+      title: "你的品項大小不一：%{sizes}。"
+      body: "以個數計算，%{item} 共有 %{pieces}，加總才會正確。"
+      switch: "改成以個數計算（%{count}）"
+      keep: "維持 %{left}"
     used_more:
       open: "%{item} 用掉不只 1 個"
       question: "用掉了幾%{unit}？"
@@ -570,8 +577,21 @@ zh-TW:
         none: "目前沒有其他品項可以合併進來。"
         other_way: "如果想保留另一個品項的名稱，而不是「%{item}」，請打開那個品項再合併。"
         confirm: "要把「%{item}」合併到「%{target}」嗎？「%{target}」會變成 %{mine} + %{theirs} = %{total}，「%{item}」會變成它的一個品牌，不再是獨立的品項。合併後無法復原。"
+      units:
+        title: "把 %{item} 併入 %{target}？"
+        add_up: "兩個項目的計算單位不同，所以用%{pieces}數加總："
+        together: "合計"
+        size: "%{product} %{pack}有幾%{pieces}？"
+        note: "每個品項保留原本的包裝：盒裝還是盒裝。以個數計算時，過去的記錄也會換算成個數，預測會繼續準確。"
+        no_pieces: "裡面裝的東西不同，或有品項沒有購買記錄可以記下數量，所以只能以包、盒計算合併。"
+        cannot: "無法加總：其中一個以個數計算，另一個的品項無法換算成個數（裝的東西不同，或沒有每包數量）。"
+        in_pieces: "合併，以 %{pieces} 計算"
+        in_pieces_unknown: "合併，以個數計算"
+        keep: "合併，維持 %{packs}"
+        cant_undo: "之後「%{item}」就不再是獨立的項目。這無法復原。"
       create:
         combined: "「%{item}」現在是「%{target}」的一個品牌。"
+        sizes_needed: "請填每個裝幾個（2 以上），才能以個數計算。"
     archive:
       archived: "已封存 %{item}。記錄和帳本項目都會保留。"
       restored: "%{item} 已放回清單。"
@@ -580,7 +600,11 @@ zh-TW:
       pack_size: "每%{unit}有"
       pack_size_optional: "（可不填）"
       pack_unit: "裡面是"
-      pack_size_hint: "只算這次購買，用來算每個多少錢；每個品牌各自記。以前買過的品牌會自動帶入。「用掉 1」還是扣一整個包裝。"
+      pack_size_hint: "只算這次購買，用來算每個多少錢；每個品項各自記。以前買過的品項會自動帶入。"
+      pack_size_hint_pieces: "必填：以個數計算時，App 要知道裡面有幾個才能加總。以前買過的品項會自動帶入。"
+      comes_in: "包裝"
+      comes_in_of: "裝"
+      pack_name: "包裝"
       new_category_name: "新類別名稱"
       new_category_hint: "會和這個品項一起儲存，存成類別的中文名稱。英文名稱可以在「設定 › 類別」補上。"
       new_category_blank: "請輸入新類別的名稱。"
@@ -678,7 +702,8 @@ zh-TW:
         other: "＋ 其他"
         fewer: "少一個"
         more: "多一個"
-        more_fields: "更多：日期、到期日、商店、每包數量、帳本"
+        more_fields: "更多：日期、到期日、商店、包裝、帳本"
+        in_pieces: "＝ %{count}"
         result: "現在 %{now} ＋ %{added} ＝ %{total}"
         not_now: "不是 %{now}？"
         add_to_ledger: "同時加入帳本，記為支出"

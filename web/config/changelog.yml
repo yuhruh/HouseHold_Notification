@@ -3,6 +3,16 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.51.0"
+  date: 2026-12-15
+  en:
+    - "Supplies › Each product says what it comes in: a pack, a box or a bag. Restock asks \"Quantity (boxes)\" for a product that comes in a box, and under More, \"It comes in [a box] of [40] pieces\" is filled in from last time. The item page shows \"1 box (40 pieces)\", \"NT$398/box\" and \"17 packs + 1 box\"."
+    - "An item counted in packs whose products come in different sizes (packs of 4 and a box of 40) asks once whether to count in pieces: \"Count in pieces (108)\" or \"Keep 17 packs + 1 box\". Counted in pieces, Used offers \"4 · a pack\" and \"40 · a box\", and a new product in Restock needs how many are inside."
+    - "Combine: bringing an item of boxes into an item of packs (or one counted in pieces) shows what each has in pieces and asks: \"Combine, count 108 pieces\" or \"Combine, keep 17 packs + 1 box\". The box stays a box."
+  zh-TW:
+    - "日用品 › 每個品項會記下包裝：一包、一盒或一袋。盒裝品項補貨時會問「數量（盒）」，「更多」裡的「包裝［一盒］裝［40］個」會帶入上次的。項目頁會顯示「1 盒（40 個）」、「每盒 NT$398」和「17 包 + 1 盒」。"
+    - "以包計算、但品項大小不一（每包 4 個和一盒 40 個）的項目，會問一次要不要改成以個數計算：「改成以個數計算（108）」或「維持 17 包 + 1 盒」。以個數計算時，「用掉」會有「4 · 一包」和「40 · 一盒」，補貨時新的品項要填裡面有幾個。"
+    - "合併：把盒裝的項目併入以包計算（或以個數計算）的項目時，會顯示各有幾個並詢問：「合併，以 108 個 計算」或「合併，維持 17 包 + 1 盒」。盒裝還是盒裝。"
 - version: "1.50.0"
   date: 2026-12-14
   en:

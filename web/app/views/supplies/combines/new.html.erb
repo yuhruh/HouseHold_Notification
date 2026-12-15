@@ -18,11 +18,18 @@
         <ul class="space-y-2">
           <% list.each do |other| %>
             <li data-supply-pick-target="item" data-name="<%= other.name.downcase %>">
-              <%= button_to household_supply_combine_path(Current.household, @supply), params: { from: other.id },
-                    form: { data: { turbo_frame: "_top", turbo_confirm: t("supplies.combines.new.confirm", item: other.name, target: @supply.name, mine: @supply.level, theirs: other.level, total: supply_count(@supply, @supply.level + other.level)) } },
-                    class: "flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-xl border-2 border-(--card-line) bg-white px-3 py-2 text-left hover:bg-gray-50" do %>
+              <% row = "flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-xl border-2 border-(--card-line) bg-white px-3 py-2 text-left hover:bg-gray-50" %>
+              <% label = capture do %>
                 <span class="min-w-0"><span class="block font-semibold"><%= other.name %></span><span class="text-xs text-gray-600"><%= supply_count(other, other.level) %><% unless other.supply_category_id == @supply.supply_category_id %> · <%= other.category.name %><% end %></span></span>
                 <span aria-hidden="true">›</span>
+              <% end %>
+              <%# Counted differently (a box into packs): the next step asks how to count them together %>
+              <% if @asks.include?(other.id) %>
+                <%= link_to label, new_household_supply_combine_path(Current.household, @supply, from: other.id), class: row %>
+              <% else %>
+              <%= button_to household_supply_combine_path(Current.household, @supply), params: { from: other.id },
+                    form: { data: { turbo_frame: "_top", turbo_confirm: t("supplies.combines.new.confirm", item: other.name, target: @supply.name, mine: @supply.level, theirs: other.level, total: supply_count(@supply, @supply.level + other.level)) } },
+                    class: row do %><%= label %><% end %>
               <% end %>
             </li>
           <% end %>

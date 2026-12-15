@@ -43,9 +43,16 @@ class Supplies::PurchasesController < ApplicationController
 
   def create
     authorize @supply, :update?
-    SupplyPurchase.transaction do
-      @purchase = Supplies::LogPurchase.call(@supply, pieces(purchase_params), user: Current.user, add_to_ledger: params[:add_to_ledger] == "1")
-      SupplyBarcode.remember(@supply, @barcode, product_name: @purchase.product_name) if @barcode && @purchase.persisted?
+    attributes = pieces(purchase_params)
+    if attributes == :no_size
+      # Counted in pieces, a product with no size can't be turned into pieces: ask for it
+      @purchase = @supply.purchases.new(purchase_params)
+      @purchase.errors.add(:base, :needed_in_pieces, pack: t("supplies.units.#{@purchase.pack_word}_one"), pieces: t("supplies.units.#{@supply.unit}_other"))
+    else
+      SupplyPurchase.transaction do
+        @purchase = Supplies::LogPurchase.call(@supply, attributes, user: Current.user, add_to_ledger: params[:add_to_ledger] == "1")
+        SupplyBarcode.remember(@supply, @barcode, product_name: @purchase.product_name) if @barcode && @purchase.persisted?
+      end
     end
     if @purchase.persisted?
       notice = t(@purchase.record ? ".saved_with_ledger" : ".saved", count: @purchase.quantity, unit: t("supplies.units.#{@supply.unit}", count: @purchase.quantity), item: @supply.name)
@@ -85,16 +92,17 @@ class Supplies::PurchasesController < ApplicationController
   end
 
   def purchase_params
-    params.expect(supply_purchase: %i[quantity total_price store purchased_on expires_on left_before product_name pack_size pack_unit] + Supplies::PaidAmount::KEYS)
+    params.expect(supply_purchase: %i[quantity total_price store purchased_on expires_on left_before product_name pack_size pack_unit pack_name] + Supplies::PaidAmount::KEYS)
   end
 
   # Counted in pieces (Supplies::CountBy), Restock asks how many packs: saved as the pieces in them.
-  # With no pack size given, the size this product came in before
+  # With no pack size given, the size this product came in before; with none at all, :no_size
   def pieces(attributes)
     return attributes unless @supply.packed_in && params[:in_packs] == "1"
     size = attributes[:pack_size].presence&.to_i || @supply.pack_size_for(attributes[:product_name])&.first
+    return :no_size unless size
     packs = attributes[:quantity].to_s
-    return attributes unless size&.positive? && packs.match?(/\A\d+\z/)
-    attributes.merge(quantity: packs.to_i * size, pack_size: size)
+    return attributes unless size.positive? && packs.match?(/\A\d+\z/)
+    attributes.merge(quantity: packs.to_i * size, pack_size: size, pack_name: attributes[:pack_name].presence || @supply.pack_name_for(attributes[:product_name]))
   end
 end

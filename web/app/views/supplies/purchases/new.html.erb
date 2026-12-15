@@ -12,19 +12,27 @@
 <%# The name box shows when there are no chips, or for a name that isn't one of them (a scan, a new brand) %>
 <% typing = chips.empty? || (chosen.present? && !on_chip) || @purchase.errors[:product_name].any? %>
 <% now = @purchase.left_before.to_i %>
-<% more_open = @use_first.present? || @purchase.errors.any? || @purchase.paid_abroad? || params[:plan] == "1" %>
+<% more_open = @use_first.present? || @purchase.errors.any? || @purchase.paid_abroad? || params[:plan] == "1" || (@supply.packed_in && @purchase.pack_size.blank?) %>
 <%# Counted in pieces but bought in packs (Supplies::CountBy): how many packs, saved as packs × the size %>
 <% packed = @supply.packed_in %>
-<% units = { one: t("supplies.units.#{packed || @supply.unit}_one"), other: t("supplies.units.#{packed || @supply.unit}_other") } %>
-<%# For the line's numbers as they change: "%{count} packs" in both forms, and the line itself %>
+<%# Bought in packs, boxes or bags, how many is asked in what this product comes in: "Quantity (boxes)" %>
+<% word = @supply.bought_in_packs? ? @purchase.pack_word : @supply.unit %>
+<% units = { one: t("supplies.units.#{word}_one"), other: t("supplies.units.#{word}_other") } %>
+<%# For the line's numbers as they change: "%{count} packs" in both forms, and the line itself; each
+    word's forms, for "Quantity (boxes)" and, counted in packs, "17 packs + 1 box now + 1 box = …" %>
 <% counts = { one: t("supplies.units.#{@supply.unit}.one"), other: t("supplies.units.#{@supply.unit}.other"),
-              line: t("supplies.purchases.form.result", now: "%{now}", added: "%{added}", total: "%{total}") } %>
+              line: t("supplies.purchases.form.result", now: "%{now}", added: "%{added}", total: "%{total}"),
+              quantity: t("supplies.purchases.form.quantity", unit: "%{unit}"), pieces: t("supplies.purchases.form.in_pieces", count: "%{count}"),
+              unit: @supply.unit, words: Supply::PACKS.to_h { [ it, { one: t("supplies.units.#{it}.one"), other: t("supplies.units.#{it}.other"), plural: t("supplies.units.#{it}_other") } ] } } %>
+<%# Counted in packs: what each word has now, from what each product has left ({ "pack" => 17, "box" => 1 }) %>
+<% stock = @supply.in_packs? ? @supply.brands.list.select { it.left.positive? }.group_by { @supply.pack_word_for(it.key) }.transform_values { it.sum(&:left) } : {} %>
 <% chip = "min-h-9 cursor-pointer rounded-full border-2 border-gray-400 bg-white px-3 text-left text-sm font-semibold text-gray-900 aria-pressed:border-blue-800 aria-pressed:bg-blue-100 aria-pressed:text-blue-900" %>
 <% step = "flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center bg-gray-100 text-xl font-extrabold text-gray-900 hover:bg-gray-200" %>
 <%= render layout: "shared/modal_or_page", locals: { title: t(".title", item: @supply.name), icon: "expense.png" } do %>
   <%= form_with model: @purchase, url: household_supply_purchases_path(Current.household, @supply), class: "space-y-4",
         data: { turbo_frame: "_top", **supply_paid_data(unit: units[:one]), **supply_pack_data(@supply, prefilled: @pack_prefilled),
-                controller: "paid-currency pack-size restock-pick", restock_pick_texts_value: counts.to_json, restock_pick_packed_value: packed.present? } do |form| %>
+                controller: "paid-currency pack-size restock-pick", restock_pick_texts_value: counts.to_json, restock_pick_packed_value: packed.present?,
+                restock_pick_stock_value: stock.to_json, action: "change->restock-pick#render" } do |form| %>
     <% if @purchase.errors.any? %>
       <ul class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"><% @purchase.errors.full_messages.each do |m| %><li><%= m %></li><% end %></ul>
     <% end %>
@@ -71,7 +79,7 @@
     <%# How many and the price %>
     <div class="grid grid-cols-2 gap-3">
       <div>
-        <%= form.label :quantity, t("supplies.purchases.form.quantity", unit: units[:other]), class: "block text-sm font-medium" %>
+        <%= form.label :quantity, t("supplies.purchases.form.quantity", unit: units[:other]), class: "block text-sm font-medium", data: { restock_pick_target: "quantityLabel" } %>
         <div class="flex overflow-hidden rounded-md border border-gray-400 focus-within:outline-2 focus-within:outline-blue-600">
           <button type="button" class="<%= step %>" data-action="restock-pick#fewer" aria-label="<%= t("supplies.purchases.form.fewer") %>">−</button>
           <%= form.number_field :quantity, min: 1, step: 1, required: true, inputmode: "numeric",
@@ -79,6 +87,8 @@
                 data: { restock_pick_target: "quantity", paid_currency_target: "quantity", action: "input->paid-currency#render input->restock-pick#render" } %>
           <button type="button" class="<%= step %>" data-action="restock-pick#more" aria-label="<%= t("supplies.purchases.form.more") %>">+</button>
         </div>
+        <%# Counted in pieces: what those packs or boxes are, "= 40 pieces" %>
+        <% if packed %><p class="mt-1 text-xs font-bold text-blue-900" data-restock-pick-target="pieces" aria-live="polite"></p><% end %>
       </div>
       <%= render "supplies/price_field", form:, record: @purchase, label: t("supplies.purchases.form.total_price"), required: true %>
     </div>
@@ -104,7 +114,7 @@
                                                                       amount: supply_count(@supply, @use_first.left), product:, date: supply_expiry(@use_first.expires_on)) %></p>
     <% end %>
 
-    <details class="rounded-xl border border-gray-300 bg-white p-3" <%= "open" if more_open %>>
+    <details class="rounded-xl border border-gray-300 bg-white p-3" data-restock-pick-target="more" <%= "open" if more_open %>>
       <summary class="cursor-pointer text-sm font-semibold"><%= t("supplies.purchases.form.more_fields") %></summary>
       <div class="mt-3 space-y-3">
         <div class="grid grid-cols-2 gap-3">
@@ -122,7 +132,7 @@
           <%= form.text_field :store, maxlength: 60, list: "supply-stores", class: field %>
           <datalist id="supply-stores"><% stores.each do |store| %><option value="<%= store %>"></option><% end %></datalist>
         </div>
-        <% if @supply.bought_in_packs? %><%= render "supplies/pack_size_field", form:, supply: @supply %><% end %>
+        <% if @supply.bought_in_packs? %><%= render "supplies/pack_size_field", form:, supply: @supply, required: packed.present? %><% end %>
         <label class="flex items-start gap-2 text-sm"><%= check_box_tag :add_to_ledger, "1", params[:add_to_ledger] == "1", class: "mt-1" %>
           <span><%= t("supplies.purchases.form.add_to_ledger") %><span class="block text-xs text-gray-600"><%= t("supplies.purchases.form.add_to_ledger_hint", category: Supplies::LedgerRecord::CATEGORY[I18n.locale.to_s == "en" ? :name_en : :name_zh]) %></span></span></label>
       </div>

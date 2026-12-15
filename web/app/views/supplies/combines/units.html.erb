@@ -1,0 +1,59 @@
+<%# Combine two items that count differently (Supplies::CombineUnits): what each has, in its own words
+    and in pieces, and two ways to go on, each with its number: count in pieces, or keep the item kept
+    in packs and boxes. A product with no size yet gets a box for it (needed for pieces only) %>
+<% title = t("supplies.combines.units.title", item: @other.name, target: @supply.name) %>
+<% content_for :title, title %>
+<% inner = @units.inner %>
+<% pieces = ->(count) { count ? t("supplies.units.#{inner}", count:) : "?" } %>
+<% words = ->(side) { supply_words(side.by_word, first: side.supply.pack_word) .presence || t("supplies.units.#{side.supply.pack_word || side.supply.unit}", count: 0) } %>
+<% field = "w-20 rounded-md border border-gray-400 px-3 py-2" %>
+<%= render layout: "shared/modal_or_page", locals: { title:, icon: "ledger.png" } do %>
+  <%= form_with url: household_supply_combine_path(Current.household, @supply), data: { turbo_frame: "_top" }, class: "space-y-4" do %>
+    <%= hidden_field_tag :from, @other.id, id: nil %>
+    <% if @units.pieces? %>
+      <p class="text-sm"><%= t("supplies.combines.units.add_up", pieces: t("supplies.units.#{inner}_other")) %></p>
+      <table class="w-full border-collapse text-sm">
+        <tbody>
+          <% [ @units.target, @units.source ].each do |side| %>
+            <tr class="border-b border-gray-200">
+              <td class="py-2 pr-3 [overflow-wrap:anywhere]"><span class="font-semibold"><%= side.supply.name %></span>
+                <span class="block text-xs text-gray-600"><%= words.(side) %></span></td>
+              <td class="py-2 text-right font-bold whitespace-nowrap"><%= pieces.(side.pieces) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+        <tfoot>
+          <tr><td class="py-2 pr-3 font-bold"><%= t("supplies.combines.units.together") %></td><td class="py-2 text-right text-base font-extrabold whitespace-nowrap"><%= pieces.(@units.pieces) %></td></tr>
+        </tfoot>
+      </table>
+      <% @units.missing.each do |supply, keys| %>
+        <% keys.each_with_index do |key, index| %>
+          <% product = key.presence || supply.name %>
+          <% id = "size_#{supply.id}_#{index}" %>
+          <div>
+            <label for="<%= id %>" class="block text-sm font-medium"><%= t("supplies.combines.units.size", product:, pack: t("supplies.counted_in.a_pack", pack: t("supplies.units.#{supply.pack_word_for(key)}_one")), pieces: t("supplies.units.#{inner}_other")) %></label>
+            <%= hidden_field_tag "keys[#{supply.id}][#{index}]", key, id: nil %>
+            <%= number_field_tag "sizes[#{supply.id}][#{index}]", nil, id:, min: 2, max: 999, step: 1, required: true, inputmode: "numeric", class: "mt-1 #{field}" %>
+          </div>
+        <% end %>
+      <% end %>
+      <p class="text-xs text-gray-600"><%= t("supplies.combines.units.note") %></p>
+    <% else %>
+      <p class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950"><%= t(@units.keep? ? "supplies.combines.units.no_pieces" : "supplies.combines.units.cannot") %></p>
+    <% end %>
+    <div class="flex flex-col gap-2">
+      <% if @units.pieces? %>
+        <%= button_tag type: "submit", name: "count_in", value: "pieces", class: "btn-press w-full cursor-pointer rounded-xl bg-blue-200 px-3.5 py-2.5 font-bold text-gray-900" do %>
+          <%= @units.pieces ? t("supplies.combines.units.in_pieces", pieces: pieces.(@units.pieces)) : t("supplies.combines.units.in_pieces_unknown") %>
+        <% end %>
+      <% end %>
+      <% if @units.keep? %>
+        <%= button_tag type: "submit", name: "count_in", value: "packs", formnovalidate: true, class: "btn-press w-full cursor-pointer rounded-xl bg-gray-100 px-3.5 py-2.5 font-bold text-gray-900" do %>
+          <%= t("supplies.combines.units.keep", packs: supply_words(@units.kept_words, first: @supply.pack_word)) %>
+        <% end %>
+      <% end %>
+      <%= link_to t("records.form.cancel"), new_household_supply_combine_path(Current.household, @supply), class: "btn-press w-full rounded-xl bg-white px-3.5 py-2.5 text-center font-bold text-gray-900" %>
+    </div>
+    <p class="text-xs text-gray-600"><%= t("supplies.combines.units.cant_undo", item: @other.name) %></p>
+  <% end %>
+<% end %>

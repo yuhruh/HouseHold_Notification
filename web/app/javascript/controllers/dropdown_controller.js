@@ -19,6 +19,9 @@ export default class extends Controller {
     document.addEventListener("keydown", this.close)
   }
 
+  // The phone's "reduce motion" setting: scroll at once, without the smooth slide
+  get reducedMotion() { return window.matchMedia("(prefers-reduced-motion: reduce)").matches }
+
   hide() {
     this.element.open = false
   }
@@ -27,7 +30,7 @@ export default class extends Controller {
   reveal() {
     if (!this.element.open || !this.hasPanelTarget) return
     if (this.fitValue && window.matchMedia("(min-width: 1024px)").matches) this.fit()
-    else this.panelTarget.scrollIntoView({ block: "nearest", behavior: "smooth" })
+    else this.panelTarget.scrollIntoView({ block: "nearest", behavior: this.reducedMotion ? "instant" : "smooth" })
   }
 
   // The menu ends 16px above the window's bottom (or the tab bar, while it shows) and scrolls inside.

@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.52.2"
+  date: 2026-12-15
+  en:
+    - "With \"Reduce motion\" turned on in your phone's settings, a Supplies menu that opens low on the screen jumps into view instead of sliding."
+  zh-TW:
+    - "手機設定開啟「減少動態效果」時，日用品在畫面下方打開的選單會直接出現，不再滑動。"
 - version: "1.52.1"
   date: 2026-12-15
   en:

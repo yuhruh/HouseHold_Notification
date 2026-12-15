@@ -236,7 +236,13 @@ module Supplies
       lots.each { it.key ||= NO_BRAND }
     end
 
-    def events = @events ||= (@supply.purchases.to_a + @supply.counts.to_a).reject(&:new_record?).sort_by(&:at)
+    # By time; two at the same moment keep the order they were saved in (purchases, then counts), as
+    # sort_by alone may swap them and a restock would then replay before the one it came after
+    def events
+      saved = ->(records) { records.reject(&:new_record?).sort_by(&:id) }
+      @events ||= (saved.(@supply.purchases) + saved.(@supply.counts))
+        .each_with_index.sort_by { |event, index| [ event.at, index ] }.map(&:first)
+    end
 
     # Lots stay in the order they were bought, not logged: a restock logged today for something
     # bought in September is still the older stock

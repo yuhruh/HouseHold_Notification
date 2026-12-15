@@ -10,7 +10,7 @@ require_relative "test_helpers/bill_pdf_sample"
 require_relative "test_helpers/vehicle_test_helper"
 require_relative "test_helpers/scooter_helper_file"
 require_relative "test_helpers/chrome_storage_reset"
-require_relative "test_helpers/system_test_screen_size"
+require_relative "test_helpers/system_test_browser"
 
 module ActiveSupport
   class TestCase

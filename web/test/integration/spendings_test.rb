@@ -120,4 +120,27 @@ class SpendingsTest < ActionDispatch::IntegrationTest
     get household_spendings_path(@home)
     assert_response :not_found
   end
+  test "a Note is saved with the spending, shows under its row, and only to you" do
+    sign_in_as @alex
+    post household_spendings_path(@home), params: { spending: { amount: "1280", note: "生日晚餐", memo: "和 Amy 慶生\n信義區的義大利餐廳", spending_kind_id: @food.id, spent_on: "2026-12-16" } }
+    dinner = @home.spendings.sole
+    assert_equal "和 Amy 慶生\n信義區的義大利餐廳", dinner.memo
+
+    get household_spendings_path(@home, month: "2026-12", day: "2026-12-16")
+    assert_select "a[data-spending-row='#{dinner.id}'] [data-spending-memo]", text: "和 Amy 慶生"
+
+    get edit_household_spending_path(@home, dinner)
+    assert_select "textarea[name='spending[memo]']", text: /信義區的義大利餐廳/
+    assert_select "#spending_memo_count", "18 / 500"
+
+    patch household_spending_path(@home, dinner), params: { spending: { memo: "字" * 501 } }
+    assert_response :unprocessable_content
+    assert_select "#spending_memo_error", "備註最多 500 個字"
+    assert_select "button[data-spending-form-target=submit][disabled]"
+    assert_equal "和 Amy 慶生\n信義區的義大利餐廳", dinner.reload.memo
+
+    sign_in_as users(:google_only)
+    get household_spendings_path(@home, month: "2026-12", day: "2026-12-16")
+    assert_no_match(/Amy/, response.body)
+  end
 end

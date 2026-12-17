@@ -1,9 +1,10 @@
 # ECharts options for the dashboard (PRD §8). Every data point carries the filters its drill-down
 # uses (`filters`), and box plot outliers carry their record_id, so clicks map back to records.
-# With Add my spending on, the person's spending is green (bars link to the Spending tab).
+# With My spending or Both, the person's spending is purple (bars link to the Spending tab); My spending
+# leaves the bills out.
 class DashboardCharts
   COLORS = { "expense" => "#2563eb", "maintenance" => "#0d9488", "tax" => "#d97706" }.freeze
-  SPENDING_COLOR = "#16a34a"
+  SPENDING_COLOR = "#7c3aed"
   YEAR_COLORS = [ "#f59e0b", "#2563eb", "#9ca3af", "#16a34a", "#7c3aed" ].freeze
 
   def initialize(query, utility_query:)
@@ -14,7 +15,7 @@ class DashboardCharts
   def labels(query = @q) = query.all_years? ? query.buckets.map(&:to_s) : (1..12).map { |m| I18n.t("date.abbr_month_names")[m] }
 
   def monthly
-    series = @q.monthly_by_type.map do |type, values|
+    series = (@q.bills? ? @q.monthly_by_type : {}).map do |type, values|
       { name: I18n.t("records.types.#{type}"), type: "bar", stack: "spend", itemStyle: { color: COLORS[type] },
         data: values.zip(@q.buckets).map { |v, b| point(v, @q, **@q.bucket_filter(b), record_type: type) } }
     end
@@ -41,9 +42,9 @@ class DashboardCharts
     base(legend: true).merge(xAxis: { type: "category", data: labels(@utility) }, yAxis: { type: "value" }, series:)
   end
 
-  # Bill categories, then (Add my spending) the person's kinds in green, each linking to the Spending tab
+  # Bill categories, then (My spending / Both) the person's kinds in purple, each linking to the Spending tab
   def categories
-    rows = @q.by_category.map { |c, v| [ c.name, point(v, @q, category_id: c.id) ] } +
+    rows = (@q.bills? ? @q.by_category : []).map { |c, v| [ c.name, point(v, @q, category_id: c.id) ] } +
       @q.spending_by_kind.map { |kind, v| [ spending_kind_label(kind), spending_point(v, @q.spending_last_month, kind:) ] }
     base.merge(xAxis: { type: "value" }, yAxis: { type: "category", data: rows.map(&:first).reverse, axisLabel: { width: 90, overflow: "truncate" } },
       grid: { left: 100, right: 24, top: 16, bottom: 24 },

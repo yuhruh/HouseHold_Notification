@@ -71,6 +71,31 @@ class SpendingTest < ActionDispatch::SystemTestCase
     assert save.disabled?
   end
 
+  test "phone: a Note past 500 characters shows a red line under it and turns Save off" do
+    sign_in
+    visit new_household_spending_path(@home, locale: "en")
+    find("#spending_amount").fill_in(with: "1280")
+    memo = find("#spending_memo")
+    save = find("button[data-spending-form-target=submit]")
+    assert_selector "#spending_memo_count", text: "0 / 500"
+    assert_selector "#spending_memo_error", visible: :hidden
+
+    memo.fill_in(with: "a" * 501)
+    assert_selector "#spending_memo_error", visible: true, text: "Note can be up to 500 characters"
+    assert_selector "#spending_memo_count", text: "501 / 500"
+    assert_equal "true", memo["aria-invalid"]
+    assert save.disabled?
+    shot "5-note-too-long"
+
+    memo.fill_in(with: "Birthday dinner with Amy")
+    assert_selector "#spending_memo_error", visible: :hidden
+    assert_selector "#spending_memo_count", text: "24 / 500"
+    assert_not save.disabled?
+    shot "6-note"
+    save.click
+    assert_selector "[data-spending-memo]", text: "Birthday dinner with Amy"
+  end
+
   test "phone: New › Spending, 120 for Food; then a day and a kind" do
     sign_in
     visit household_spendings_path(@home, locale: "en")

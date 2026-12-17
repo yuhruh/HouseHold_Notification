@@ -140,8 +140,15 @@ class DashboardQueryTest < ActiveSupport::TestCase
     assert_equal [], off.spending_rows
     assert_equal BigDecimal("0"), off.spending_total
 
-    on = DashboardQuery.new(@home, mode: "paid", year: 2026, currency: "TWD", spending_user: alex)
+    on = DashboardQuery.new(@home, mode: "paid", year: 2026, currency: "TWD", spending_user: alex, view: "both")
     assert on.spending?
+    assert on.bills?
+    refute on.with(view: "bills").spending?, "Bills counts no spending"
+    mine = on.with(view: "mine")
+    assert mine.spending?
+    refute mine.bills?, "My spending leaves the bills out"
+    assert mine.with(record_type: "tax").bills?, "a bill type falls back to bills"
+    assert_equal "bills", on.with(view: "nonsense").view
     assert_equal BigDecimal("700"), on.spending_total
     assert_equal off.total, on.total, "bills stay bills"
     assert_equal [ 0, 0, 620, 0, 0, 0, 0, 0, 0, 0, 0, 80 ], on.spending_by_bucket.map(&:to_i)

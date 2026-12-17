@@ -5,11 +5,13 @@
 # nil) covers every year, and the monthly charts then have one bucket per year instead of per month.
 # A card discount lowers spend (it's what you paid), but charts that compare bills (the utility trend,
 # billing cycles, the box plot) use the bill: Amount Paid + Discount, so a discount isn't a cheap month.
-# With spending_user (Add my spending), that person's own spending is added to the year card, the
-# monthly bars and By Category: by its day (spent_on) in both modes, and only with All Types, since
-# spending is no bill type. Other members' spending is never counted.
+# view: bills (bills only), mine (the person's own spending only) or both. With spending_user and view
+# mine/both, that person's own spending is counted on the year card, the monthly bars and By Category:
+# by its day (spent_on) in both modes, and only with All Types, since spending is no bill type (a type
+# filter means bills). Other members' spending is never counted.
 class DashboardQuery
   MODES = %w[paid period].freeze
+  VIEWS = %w[bills mine both].freeze
   ALL = "all"
   UTILITIES = %w[水費 電費 瓦斯費].freeze
   BOX_MIN = 5
@@ -18,11 +20,12 @@ class DashboardQuery
   # discount added back
   Piece = Data.define(:record, :year, :month, :amount, :bill)
 
-  attr_reader :household, :mode, :year, :currency, :record_type, :spending_user
+  attr_reader :household, :mode, :year, :currency, :record_type, :spending_user, :view
 
-  def initialize(household, mode: "paid", year:, currency:, record_type: nil, spending_user: nil)
+  def initialize(household, mode: "paid", year:, currency:, record_type: nil, spending_user: nil, view: "bills")
     @household = household
     @spending_user = spending_user
+    @view = VIEWS.include?(view.to_s) ? view.to_s : "bills"
     @mode = MODES.include?(mode.to_s) ? mode.to_s : "paid"
     @year = year.nil? || year.to_s == ALL ? nil : year.to_i
     @currency = Household::CURRENCIES.include?(currency) ? currency : household.default_currency
@@ -30,11 +33,14 @@ class DashboardQuery
   end
 
   def with(**changes)
-    self.class.new(household, mode:, year:, currency:, record_type:, spending_user:, **changes)
+    self.class.new(household, mode:, year:, currency:, record_type:, spending_user:, view:, **changes)
   end
 
-  # Add my spending is on and counts (a bill type filter leaves it out)
-  def spending? = spending_user.present? && record_type.nil?
+  # The person's spending counts (My spending or Both, and no bill type filter)
+  def spending? = spending_user.present? && view != "bills" && record_type.nil?
+
+  # Bills count (Bills or Both; My spending with a bill type filter falls back to bills)
+  def bills? = !(view == "mine" && spending?)
 
   # The person's own spending in the year (every year when all years), this currency
   def spending_rows

@@ -22,6 +22,7 @@ en:
         kind: "Kind"
         spent_on: "Day"
         payment_method: "Paid with"
+        memo: "Note"
       spending_kind:
         name_zh: "Name"
     errors:
@@ -32,6 +33,8 @@ en:
               negative: "Amount can't be less than 0"
               empty_amount: "Type an amount more than 0"
               too_large: "Amount is too large"
+            memo:
+              memo_too_long: "Note can be up to 500 characters"
   spendings:
     index:
       title: "Spending"
@@ -59,6 +62,8 @@ en:
       new_title: "Add spending"
       edit_title: "Edit spending"
       note_placeholder: "Lunch, coffee, a haircut…"
+      memo_placeholder: "Anything you want to remember: who with, where, why…"
+      optional: "(optional)"
       new_kind: "New kind"
       new_kind_label: "Name of the new kind"
       new_kind_placeholder: "Like 寵物 or Gym"

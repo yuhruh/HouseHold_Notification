@@ -1,8 +1,8 @@
 require "test_helper"
 
-# Expense Analysis on a phone with Add my spending: the switch turns the year card from bills (Paid In)
-# into bills + my spending (Spent In) with a blue/green bar, is remembered for the next visit, and the
-# green part opens the spending by kind
+# Expense Analysis on a phone: Bills, My spending or Both above the year. Both shows bills + my spending
+# (Spent In) with a blue/purple bar, My spending only mine; the choice is remembered for the next visit,
+# and the purple part opens the spending by kind
 class DashboardSpendingTest < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 390, 844 ]
 
@@ -50,31 +50,30 @@ class DashboardSpendingTest < ActionDispatch::SystemTestCase
 
   def money(amount) = "NT$#{ActiveSupport::NumberHelper.number_to_delimited(amount.to_i)}"
 
-  test "phone: Add my spending adds the year's spending, stays on, and the green part shows it by kind" do
+  test "phone: Bills, My spending or Both; the choice stays, and the purple part shows my spending by kind" do
     sign_in
     visit household_dashboard_path(@home, locale: "en")
     page.execute_script("localStorage.removeItem('dashboard-spending')")
     visit household_dashboard_path(@home, locale: "en")
 
-    switch = find("a[data-add-spending][role=switch]")
-    assert_equal "false", switch["aria-checked"]
-    assert_selector "[data-analysis-year]", text: "Paid In #{@year}"
+    assert_selector "a[data-view=bills][aria-checked=true]", text: "Bills"
+    assert_selector "[data-analysis-year=bills]", text: "Paid In #{@year}"
     assert_selector "[data-year-total]", text: money(@bills)
     assert_no_selector "[data-year-spending]"
-    shot("1-off")
+    shot("1-bills")
 
-    switch.click
-    assert_selector "a[data-add-spending][aria-checked=true]"
-    assert_selector "[data-analysis-year]", text: "Spent In #{@year}"
+    find("a[data-view=both]").click
+    assert_selector "a[data-view=both][aria-checked=true]"
+    assert_selector "[data-analysis-year=both]", text: "Spent In #{@year}"
     assert_selector "[data-year-total]", text: money(@bills + @mine)
     assert_selector "[data-analysis-year]", text: "My spending #{money(@mine)}"
-    assert_selector "[data-year-spending]"
-    assert_no_selector "[data-my-spending]", visible: true # a sheet only when the green part is tapped
-    shot("2-on")
+    assert_selector "[data-year-spending].bg-violet-600"
+    assert_no_selector "[data-my-spending]", visible: true # a sheet only when the purple part is tapped
+    shot("2-both")
 
-    # Remembered: an address without ?spending= comes back with it on
+    # Remembered: an address without ?spending= comes back with Both
     visit household_dashboard_path(@home, locale: "en")
-    assert_selector "a[data-add-spending][aria-checked=true]", wait: 5
+    assert_selector "a[data-view=both][aria-checked=true]", wait: 5
     assert_selector "[data-year-total]", text: money(@bills + @mine)
 
     find("[data-year-spending]").click
@@ -82,26 +81,32 @@ class DashboardSpendingTest < ActionDispatch::SystemTestCase
     assert_match "My spending in #{@year} · #{money(@mine)}", sheet.text
     assert_match "Food", sheet.text
     shot("3-kinds")
-
     sheet.click_on "Open the Spending tab"
     assert_selector "[data-spending-month]"
-    assert_current_path(/spending/)
 
-    # Off again: bills only, and remembered too
+    # My spending: only mine, no bill charts; remembered too
     visit household_dashboard_path(@home, locale: "en")
-    find("a[data-add-spending][aria-checked=true]").click
-    assert_selector "a[data-add-spending][aria-checked=false]"
+    find("a[data-view=mine]").click
+    assert_selector "[data-analysis-year=mine]", text: "My spending in #{@year}"
+    assert_selector "[data-year-total]", text: money(@mine)
+    assert_selector "h2", text: "My Spending Each Month"
+    assert_no_selector "h2", text: "Water, Electricity And Gas"
+    shot("4-mine")
+    visit household_dashboard_path(@home, locale: "en")
+    assert_selector "a[data-view=mine][aria-checked=true]", wait: 5
+
+    find("a[data-view=bills]").click
     assert_selector "[data-year-total]", text: money(@bills)
     visit household_dashboard_path(@home, locale: "en")
-    assert_selector "a[data-add-spending][aria-checked=false]"
+    assert_selector "a[data-view=bills][aria-checked=true]"
   end
 
-  test "computer: with Add my spending on, the kinds sit beside the year card" do
+  test "computer: with Both, the kinds sit beside the year card" do
     page.current_window.resize_to(1440, 1000)
     sign_in
-    visit household_dashboard_path(@home, locale: "en", spending: "1")
+    visit household_dashboard_path(@home, locale: "en", spending: "both")
     assert_selector "section[data-my-spending]", visible: true, text: "My spending in #{@year}"
     assert_selector "[data-year-total]", text: money(@bills + @mine)
-    shot("4-computer")
+    shot("5-computer")
   end
 end

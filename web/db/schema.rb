@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -865,6 +865,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
     t.string "note"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "memo"
     t.index ["household_id"], name: "index_spendings_on_household_id"
     t.index ["payment_method_id"], name: "index_spendings_on_payment_method_id"
     t.index ["spending_kind_id"], name: "index_spendings_on_spending_kind_id"

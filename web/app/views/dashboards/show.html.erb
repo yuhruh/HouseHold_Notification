@@ -17,7 +17,7 @@
     <%= hidden_field_tag :utility_mode, @utility_query.mode %>
     <%= hidden_field_tag :cycle_category, @cycle_category&.id %>
     <%= hidden_field_tag :cycle_view, @cycle_view %>
-    <% if @spending_on %><%= hidden_field_tag :spending, "1" %><% end %>
+    <% unless @view == "bills" %><%= hidden_field_tag :spending, @view %><% end %>
     <noscript><%= f.button type: "submit", name: nil, class: "btn-press inline-flex items-center gap-1.5 rounded-xl bg-gray-200 text-gray-900 cursor-pointer px-3 py-1.5 font-medium" do %><%= image_tag "icons/filter.png", alt: "", class: "h-5 w-5 object-contain" %><span><%= t("records.index.filter") %></span><% end %></noscript>
   <% end %>
   </div>
@@ -26,7 +26,7 @@
   <div class="flex flex-wrap items-center gap-2 text-sm lg:mr-auto" data-controller="remember-mode" data-remember-mode-key-value="dashboard-mode" data-remember-mode-current-value="<%= q.mode %>" data-remember-mode-param-value="mode">
     <span class="text-gray-600"><%= t(".count_by") %></span>
     <% DashboardQuery::MODES.each do |mode| %>
-      <%= link_to t(".modes.#{mode}"), household_dashboard_path(Current.household, year: q.year_param, currency: q.currency, type: q.record_type, mode:, utility_mode: @utility_query.mode, cycle_category: @cycle_category&.id, cycle_view: @cycle_view, spending: (@spending_on ? "1" : nil)),
+      <%= link_to t(".modes.#{mode}"), household_dashboard_path(Current.household, year: q.year_param, currency: q.currency, type: q.record_type, mode:, utility_mode: @utility_query.mode, cycle_category: @cycle_category&.id, cycle_view: @cycle_view, spending: (@view unless @view == "bills")),
             class: "btn-press press-sm rounded-full px-3 py-1 text-gray-900 #{q.mode == mode ? 'bg-blue-200' : 'bg-white'}", aria: { current: (q.mode == mode) },
             data: { action: "remember-mode#save", remember_mode_mode_param: mode } %>
     <% end %>
@@ -51,7 +51,7 @@
 
   <%# Card discounts in the year: one folded line with the total and how many bills; open it (tap the line)
       for the bills, newest payment first, each opening its record. Not shown when there are none %>
-  <% discounted = q.discounted_records %>
+  <% discounted = q.bills? ? q.discounted_records : [] %>
   <% if discounted.any? %>
     <details id="card_discounts" class="card-raised group rounded-xl bg-white">
       <summary class="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2.5 [&::-webkit-details-marker]:hidden">
@@ -84,16 +84,19 @@
   <% end %>
 
   <div class="grid gap-4 lg:grid-cols-2">
-    <%= render "chart", title: q.all_years? ? t(".yearly") : t(".monthly"), option: @charts.monthly,
-          table: { columns: @charts.labels, rows: q.monthly_by_type.map { |type, values| [ t("records.types.#{type}"), values ] } +
+    <%# My spending: only the person's spending charts; the bill-only ones (utilities, billing cycles,
+        payment methods, bill amounts, card discounts) have nothing of theirs and stay hidden %>
+    <%= render "chart", title: q.bills? ? (q.all_years? ? t(".yearly") : t(".monthly")) : (q.all_years? ? t(".my_spending_yearly") : t(".my_spending_monthly")), option: @charts.monthly,
+          table: { columns: @charts.labels, rows: (q.bills? ? q.monthly_by_type : {}).map { |type, values| [ t("records.types.#{type}"), values ] } +
                    (q.spending? ? [ [ t(".my_spending"), q.spending_by_bucket ] ] : []) } %>
+    <% if q.bills? %>
     <%= render "chart", title: t(".utilities"), option: @charts.utilities,
-          extra: link_to(t(".switch_to", mode: t(".modes.#{(DashboardQuery::MODES - [ @utility_query.mode ]).first}")), household_dashboard_path(Current.household, year: q.year_param, currency: q.currency, type: q.record_type, mode: q.mode, utility_mode: (DashboardQuery::MODES - [ @utility_query.mode ]).first, cycle_category: @cycle_category&.id, cycle_view: @cycle_view, spending: (@spending_on ? "1" : nil)), class: "text-xs text-blue-700 underline"),
+          extra: link_to(t(".switch_to", mode: t(".modes.#{(DashboardQuery::MODES - [ @utility_query.mode ]).first}")), household_dashboard_path(Current.household, year: q.year_param, currency: q.currency, type: q.record_type, mode: q.mode, utility_mode: (DashboardQuery::MODES - [ @utility_query.mode ]).first, cycle_category: @cycle_category&.id, cycle_view: @cycle_view, spending: (@view unless @view == "bills")), class: "text-xs text-blue-700 underline"),
           table: { columns: @charts.labels(@utility_query), rows: @utility_query.utility_trend.map { |c, values| [ c.name, values ] } } %>
     <% if @cycle_category %>
       <div class="lg:col-span-2">
         <% cycles = q.cycles(@cycle_category, gaps: @cycle_view == "timeline") %>
-        <% keep = { year: q.year_param, currency: q.currency, type: q.record_type, mode: q.mode, utility_mode: @utility_query.mode, spending: (@spending_on ? "1" : nil) } %>
+        <% keep = { year: q.year_param, currency: q.currency, type: q.record_type, mode: q.mode, utility_mode: @utility_query.mode, spending: (@view unless @view == "bills") } %>
         <% pill = ->(on) { "btn-press press-sm rounded-full px-2.5 py-0.5 text-xs text-gray-900 #{on ? 'bg-blue-200' : 'bg-white'}" } %>
         <% switches = capture do %>
           <div class="flex flex-wrap items-center gap-1.5">
@@ -111,8 +114,10 @@
         <p class="mt-1 text-xs text-gray-500"><%= t(".cycles_hint") %></p>
       </div>
     <% end %>
+    <% end %>
     <%= render "chart", title: t(".categories"), option: @charts.categories,
-          table: { columns: [ t(".amount") ], rows: q.by_category.map { |c, v| [ c.name, [ v ] ] } + q.spending_by_kind.map { |k, v| [ @charts.spending_kind_label(k), [ v ] ] } } %>
+          table: { columns: [ t(".amount") ], rows: (q.bills? ? q.by_category : []).map { |c, v| [ c.name, [ v ] ] } + q.spending_by_kind.map { |k, v| [ @charts.spending_kind_label(k), [ v ] ] } } %>
+    <% if q.bills? %>
     <%= render "chart", title: t(".payment_methods"), option: @charts.payment_methods,
           table: { columns: [ t(".amount") ], rows: q.by_payment_method.map { |pm, v| [ pm&.name || t(".no_payment_method"), [ v ] ] } } %>
     <div class="lg:col-span-2">
@@ -121,6 +126,7 @@
                      rows: q.box_groups.map { |g| [ g[:category].name, (g[:stats] ? g[:stats][:box] : [ "–" ] * 5) + [ g[:records].size.to_s ] ] } } %>
       <p class="mt-1 text-xs text-gray-500"><%= t(".box_hint", min: DashboardQuery::BOX_MIN) %></p>
     </div>
+    <% end %>
   </div>
 
   <%= turbo_frame_tag "drilldown", autoscroll: true, class: "block lg:scroll-mt-36", data: { autoscroll_block: "nearest", autoscroll_behavior: "smooth" } do %>

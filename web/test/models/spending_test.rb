@@ -63,4 +63,13 @@ class SpendingTest < ActiveSupport::TestCase
     assert_equal [ 0, 0 ], [ Spending.where(user_id: sam.id).count, SpendingKind.where(user_id: sam.id).count ]
     assert_equal 1, Spending.where(user: @alex).count, "others' spending stays"
   end
+  test "a Note: trimmed, blank is none, up to 500 characters" do
+    assert_equal "和 Amy 慶生\n信義區", spend(1, memo: "  和 Amy 慶生\n信義區 ").tap(&:validate).memo
+    assert_nil spend(1, memo: "   ").tap(&:validate).memo
+    assert_equal "a\nb", spend(1, memo: "a\r\nb").tap(&:validate).memo, "a line end counts once, as in the form"
+    assert spend(1, memo: "字" * 500).valid?
+    long = spend(1, memo: "字" * 501)
+    assert_not long.valid?
+    assert_equal [ "備註最多 500 個字" ], long.errors[:memo]
+  end
 end

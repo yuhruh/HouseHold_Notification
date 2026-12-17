@@ -22,6 +22,11 @@
             <span class="block truncate font-semibold"><%= spending.label %></span>
             <% details = [ (spending.kind.name if spending.note), spending.payment_method&.label ].compact %>
             <% if details.any? %><span class="block text-sm text-gray-600"><%= details.join(" · ") %></span><% end %>
+            <% if spending.memo %>
+              <span class="mt-0.5 flex items-center gap-1 text-sm text-gray-600" data-spending-memo>
+                <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h5"/></svg>
+                <span class="truncate"><%= spending.memo.lines.first.strip %></span></span>
+            <% end %>
           </span>
           <b class="whitespace-nowrap"><%= money(spending.amount, spending.currency) %></b>
         <% end %></li>

@@ -1,54 +1,77 @@
-<%# The year in one big number: bills (Paid In 2026), or with Add my spending on, bills and the person's own
-    spending (Spent In 2026), with a blue/green bar of the split. The number and the blue part open the bills
-    behind it (drill-down); the green part opens the spending by kind (a sheet on a phone, the panel beside
-    it on a computer). The switch keeps every other filter; remember-mode keeps it for next time %>
+<%# The year in one big number, with three choices under it (remember-mode keeps the one picked):
+    Bills (Paid In 2026, a blue bar), My spending (the person's own, the bar split by kind) or Both (Spent In
+    2026, bills blue and my spending purple). The number and the blue part open the bills behind it
+    (drill-down); the purple part opens my spending by kind (a sheet on a phone, the panel beside it on a
+    computer). A bill type filter (Tax…) counts bills only: My spending and Both grey out %>
 <% q = @query %>
-<% bills = q.total %>
+<% bills = q.bills? ? q.total : 0 %>
 <% mine = q.spending_total %>
 <% all = bills + mine %>
+<% shown = q.spending? ? @view : "bills" %>
 <% drill = drilldown_household_dashboard_path(Current.household, mode: q.mode, year: q.year_param, currency: q.currency, record_type: q.record_type) %>
-<% label = if q.spending? then q.all_years? ? t(".spent_all") : t(".spent", year: q.year)
-           else q.all_years? ? t("dashboards.show.spend_all") : t("dashboards.show.spend", year: q.year) end %>
+<% year = q.all_years? ? nil : q.year %>
+<% label = { "bills" => year ? t("dashboards.show.spend", year:) : t("dashboards.show.spend_all"),
+             "mine" => year ? t(".mine", year:) : t(".mine_all"),
+             "both" => year ? t(".spent", year:) : t(".spent_all") }[shown] %>
 <% bill_share = all.positive? ? (bills / all * 100).round : 100 %>
-<% switch_url = household_dashboard_path(Current.household, **analysis_params, spending: (@spending_on ? "0" : "1")) %>
-<section id="analysis_year" class="card-raised flex flex-col gap-3 rounded-2xl bg-white p-4 lg:flex-1" data-analysis-year>
-  <%= link_to drill, class: "block rounded-lg hover:bg-gray-50", title: t("dashboards.show.show_paid"), data: { turbo_frame: "drilldown", tip: "analysis" } do %>
+<% kinds_url = household_dashboard_path(Current.household, **analysis_params, kinds: "1", anchor: "my_spending") %>
+<section id="analysis_year" class="card-raised flex flex-col gap-3 rounded-2xl bg-white p-4 lg:flex-1" data-analysis-year="<%= shown %>">
+  <%= link_to (shown == "mine" ? kinds_url : drill), class: "block rounded-lg hover:bg-gray-50", title: (t("dashboards.show.show_paid") unless shown == "mine"),
+        data: (shown == "mine" ? {} : { turbo_frame: "drilldown", tip: "analysis" }) do %>
     <p class="text-sm font-bold text-gray-600"><%= label %></p>
     <p class="text-4xl font-extrabold tracking-tight" data-year-total><%= money(all, q.currency) %></p>
   <% end %>
-  <div class="flex h-5 overflow-hidden rounded-full border-2 border-(--card-line)" data-year-split>
-    <%= link_to "", drill, class: "block h-full bg-blue-500 hover:brightness-110", style: "width: #{bill_share}%", data: { turbo_frame: "drilldown" },
-          "aria-label": t(".bills_share", amount: money(bills, q.currency), percent: bill_share) %>
-    <% if q.spending? && mine.positive? %>
-      <%= link_to "", household_dashboard_path(Current.household, **analysis_params, kinds: "1", anchor: "my_spending"),
-            class: "block h-full bg-green-600 hover:brightness-110", style: "width: #{100 - bill_share}%", data: { year_spending: true },
-            "aria-label": t(".spending_share", amount: money(mine, q.currency), percent: 100 - bill_share) %>
-    <% end %>
-  </div>
-  <div class="flex flex-wrap gap-x-4 gap-y-0.5 text-sm font-extrabold">
-    <span class="inline-flex items-center gap-1.5 text-blue-800"><span class="h-2.5 w-2.5 rounded-sm bg-blue-500" aria-hidden="true"></span>
-      <%= q.spending? ? t(".bills_share", amount: money(bills, q.currency), percent: bill_share) : t(".bills", amount: money(bills, q.currency)) %></span>
-    <% if q.spending? && mine.positive? %>
-      <span class="inline-flex items-center gap-1.5 text-green-800"><span class="h-2.5 w-2.5 rounded-sm bg-green-600" aria-hidden="true"></span>
-        <%= t(".spending_share", amount: money(mine, q.currency), percent: 100 - bill_share) %></span>
-    <% elsif q.spending? %>
-      <span class="font-semibold text-gray-600"><%= q.all_years? ? t(".no_spending_all") : t(".no_spending", year: q.year) %></span>
-    <% end %>
-  </div>
-  <div data-controller="remember-mode" data-remember-mode-key-value="dashboard-spending" data-remember-mode-current-value="<%= @spending_on ? "1" : "0" %>" data-remember-mode-param-value="spending">
-    <% if q.record_type %>
-      <div class="flex min-h-12 items-center gap-3 rounded-xl border-2 border-gray-300 bg-gray-50 px-3 py-1.5 text-gray-500" role="switch" aria-checked="false" aria-disabled="true" data-add-spending>
-        <span class="flex-1"><span class="block font-extrabold"><%= t(".add_spending") %></span><span class="block text-xs font-semibold"><%= t(".only_all_types") %></span></span>
-        <span class="relative h-7 w-12 shrink-0 rounded-full border-2 border-gray-400 bg-gray-200" aria-hidden="true"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full border-2 border-gray-400 bg-white"></span></span>
-      </div>
-    <% else %>
-      <%= link_to switch_url, role: "switch", "aria-checked": @spending_on.to_s, data: { add_spending: true, action: "remember-mode#save", remember_mode_mode_param: (@spending_on ? "0" : "1") },
-            class: "flex min-h-12 items-center gap-3 rounded-xl border-2 px-3 py-1.5 text-gray-900 #{@spending_on ? 'border-green-800 bg-green-50' : 'border-(--card-line) bg-white'}" do %>
-        <span class="flex-1"><span class="block font-extrabold"><%= t(".add_spending") %></span>
-          <span class="block text-xs font-semibold text-gray-600"><%= @spending_on ? t(".counted") : t(".not_counted") %></span></span>
-        <span class="relative h-7 w-12 shrink-0 rounded-full border-2 border-(--card-line) <%= @spending_on ? 'bg-green-600' : 'bg-gray-300' %>" aria-hidden="true">
-          <span class="absolute top-0.5 h-5 w-5 rounded-full border-2 border-(--card-line) bg-white <%= @spending_on ? 'right-0.5' : 'left-0.5' %>"></span></span>
+
+  <% if shown == "mine" %>
+    <% kinds = q.spending_by_kind %>
+    <div class="flex h-5 overflow-hidden rounded-full border-2 border-(--card-line) bg-gray-100" data-year-split>
+      <% kinds.each do |kind, sum| %>
+        <%= link_to "", kinds_url, class: "block h-full hover:brightness-110 #{spending_kind_solid(kind)}", style: "width: #{(sum / mine * 100).round(1)}%", data: { year_spending: true }, "aria-label": "#{kind.name} #{money(sum, q.currency)}" %>
       <% end %>
-    <% end %>
+    </div>
+    <div class="flex flex-wrap gap-x-4 gap-y-0.5 text-sm font-extrabold text-gray-800">
+      <% if kinds.any? %>
+        <% kinds.first(3).each do |kind, sum| %><span class="inline-flex items-center gap-1.5"><%= spending_kind_dot(kind) %><%= kind.name %> <%= money(sum, q.currency) %></span><% end %>
+      <% else %>
+        <span class="font-semibold text-gray-600"><%= year ? t(".no_spending", year:) : t(".no_spending_all") %></span>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="flex h-5 overflow-hidden rounded-full border-2 border-(--card-line)" data-year-split>
+      <%= link_to "", drill, class: "block h-full bg-blue-500 hover:brightness-110", style: "width: #{bill_share}%", data: { turbo_frame: "drilldown" },
+            "aria-label": t(".bills_share", amount: money(bills, q.currency), percent: bill_share) %>
+      <% if shown == "both" && mine.positive? %>
+        <%= link_to "", kinds_url, class: "block h-full bg-violet-600 hover:brightness-110", style: "width: #{100 - bill_share}%", data: { year_spending: true },
+              "aria-label": t(".spending_share", amount: money(mine, q.currency), percent: 100 - bill_share) %>
+      <% end %>
+    </div>
+    <div class="flex flex-wrap gap-x-4 gap-y-0.5 text-sm font-extrabold">
+      <span class="inline-flex items-center gap-1.5 text-blue-800"><span class="h-2.5 w-2.5 rounded-sm bg-blue-500" aria-hidden="true"></span>
+        <%= shown == "both" ? t(".bills_share", amount: money(bills, q.currency), percent: bill_share) : t(".bills", amount: money(bills, q.currency)) %></span>
+      <% if shown == "both" && mine.positive? %>
+        <span class="inline-flex items-center gap-1.5 text-violet-800"><span class="h-2.5 w-2.5 rounded-sm bg-violet-600" aria-hidden="true"></span>
+          <%= t(".spending_share", amount: money(mine, q.currency), percent: 100 - bill_share) %></span>
+      <% elsif shown == "both" %>
+        <span class="font-semibold text-gray-600"><%= year ? t(".no_spending", year:) : t(".no_spending_all") %></span>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%# Bills · My spending · Bills + my spending: one picked (dark); links keep the other filters %>
+  <div data-controller="remember-mode" data-remember-mode-key-value="dashboard-spending" data-remember-mode-current-value="<%= @view %>" data-remember-mode-param-value="spending">
+    <div role="radiogroup" aria-label="<%= t(".choose") %>" class="grid grid-cols-[1fr_1fr_1.25fr] overflow-hidden rounded-xl border-2 border-(--card-line)" data-spending-view>
+      <% DashboardQuery::VIEWS.each_with_index do |view, i| %>
+        <% picked = view == shown %>
+        <% look = "flex min-h-11 items-center justify-center px-1.5 py-1 text-center text-sm font-extrabold leading-tight #{'border-l-2 border-(--card-line)' if i.positive?}" %>
+        <% if q.record_type && view != "bills" %>
+          <span role="radio" aria-checked="false" aria-disabled="true" class="<%= look %> bg-gray-100 text-gray-400" data-view="<%= view %>"><%= t(".view_#{view}") %></span>
+        <% else %>
+          <%= link_to t(".view_#{view}"), household_dashboard_path(Current.household, **analysis_params, spending: view),
+                role: "radio", "aria-checked": picked.to_s, data: { view:, action: "remember-mode#save", remember_mode_mode_param: view },
+                class: "#{look} #{picked ? 'bg-gray-800 text-white' : 'bg-white text-gray-800 hover:bg-gray-50'}" %>
+        <% end %>
+      <% end %>
+    </div>
+    <% if q.record_type %><p class="mt-1 text-xs font-semibold text-gray-600"><%= t(".only_all_types") %></p><% end %>
   </div>
 </section>

@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.57.0"
+  date: 2026-12-18
+  en:
+    - "Add spending has a Note field for anything you want to remember (who with, where, why). It shows under the row on the day's list."
+    - "Expense Analysis: choose Bills, My spending or Bills + my spending above the year. My spending shows only your own spending, by kind and by month. Your spending is now purple, easy to tell from Expense, Maintenance and Tax."
+  zh-TW:
+    - "新增花費多了「備註」，想記下的都可以寫（和誰、在哪裡、為什麼），會顯示在那天明細的那一筆下方。"
+    - "支出分析：可在年度數字下方選「帳單」、「我的花費」或「帳單 + 我的花費」。「我的花費」只顯示你自己的花費，依類別和依月份。你的花費改用紫色，和一般支出、維修保養、稅金更好分辨。"
 - version: "1.56.1"
   date: 2026-12-18
   en:

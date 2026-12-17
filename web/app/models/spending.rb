@@ -1,8 +1,10 @@
 # Something one person paid for on a day (lunch, a haircut): no bill, no due date, no reminders. Only
 # the person who added it sees it (Spending tab, SpendingPolicy). amount > 0, in the household's
-# currency when it was added. note: what it was ("午餐 便當"), optional; the kind names it otherwise
+# currency when it was added. note: what it was ("午餐 便當"), optional; the kind names it otherwise.
+# memo: the Note, anything else worth remembering (who with, where), optional, up to MEMO_MAX characters
 class Spending < ApplicationRecord
   MAX_AMOUNT = 1_000_000
+  MEMO_MAX = 500
 
   belongs_to :household
   belongs_to :user
@@ -10,9 +12,11 @@ class Spending < ApplicationRecord
   belongs_to :payment_method, optional: true
 
   normalizes :note, with: ->(text) { text.to_s.squish.presence }
+  normalizes :memo, with: ->(text) { text.to_s.gsub("\r\n", "\n").strip.presence } # a form sends line ends as \r\n
 
   validates :spent_on, presence: true
   validates :note, length: { maximum: 60 }
+  validates :memo, length: { maximum: MEMO_MAX, message: :memo_too_long }
   validate :amount_more_than_zero, :own_kind_and_method
 
   before_validation { self.currency = household.default_currency if new_record? && household }

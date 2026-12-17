@@ -12,6 +12,8 @@ class Households::PurgeTest < ActiveSupport::TestCase
     shampoo = SupplyCategory.named(household, "洗髮精")
     household.supplies.create!(name: "Lux", unit: "bottle", level: 1, category: shampoo)
     users(:google_only).supply_category_colors.create!(supply_category: shampoo, color: "moss")
+    SpendingKind.seed_for(users(:alex), household)
+    household.spendings.create!(user: users(:alex), kind: household.spending_kinds.first, spent_on: Date.current, amount: 120, payment_method: card)
     household.records.create!(record_type: "expense", category: water, title: "水費", payment_method: card,
       period: Period.parse(2026, "1月-2月"))
 

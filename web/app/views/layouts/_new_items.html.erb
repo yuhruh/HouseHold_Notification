@@ -1,13 +1,16 @@
 <%# The "+ New" choices in the header menu on a computer, in the words and order of the tab bar's New
-    (layouts/new_sheet), each with its one-line hint: Bill and Supply always on top, the current page's
-    tinted (Supply on Supplies, Bill elsewhere), then a light green "Other ways to add supplies" with Scan
+    (layouts/new_sheet), each with its one-line hint: Bill, Supply and Spending always on top, the current
+    page's tinted (Supply on Supplies, Spending on Spending, Bill elsewhere), then a light green "Other ways to add supplies" with Scan
     barcode, Receipt / invoice and Restock. With `only` (the empty Supplies page's Add your first supply
     menu), just those, Supply tinted %>
-<% keys = local_assigns[:only] || %i[record supply scan receipt purchase] %>
-<% here = keys.include?(:record) && current != :supplies ? :record : :supply %>
+<% keys = local_assigns[:only] || %i[record supply spending scan receipt purchase] %>
+<% here = if current == :spending && keys.include?(:spending) then :spending
+          elsif keys.include?(:record) && current != :supplies then :record
+          else :supply end %>
 <% items = {
      record: [ "new_entry.png", new_household_record_path(household), :card_record, nil ],
      supply: [ "add.png", new_household_supply_path(household), :card_supply, nil ],
+     spending: [ "expense.png", new_household_spending_path(household), :card_spending, nil ],
      scan: [ "import.png", scan_household_supplies_path(household), :short_scan, nil ],
      receipt: [ "payment.png", scan_household_supplies_path(household, mode: "receipt"), :short_receipt, nil ],
      purchase: [ "expense.png", restock_household_supplies_path(household), :short_purchase, modal_link_data ]
@@ -23,7 +26,7 @@
     </span>
   <% end %>
 <% end %>
-<% (%i[record supply] & keys).each { item.(it) } %>
+<% (%i[record supply spending] & keys).each { item.(it) } %>
 <% if (others = %i[scan receipt purchase] & keys).any? %>
   <div data-new-shortcuts class="mt-1 rounded-xl border-2 border-lime-300 bg-lime-50 p-1.5">
     <p class="mx-1.5 mb-1 mt-0.5 flex items-center gap-1.5 text-xs font-bold text-lime-900">

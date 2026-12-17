@@ -117,6 +117,29 @@ module Demo
       Supplies::StockChanged.call(milk)
 
       vehicles(home, user, card)
+      spending(home, user, card)
+    end
+
+    # Spending: about six weeks of the demo person's own lunches, coffee, transport, some shopping and a
+    # haircut, so this month's calendar, its kinds and "more than last month" have something to show
+    def spending(home, user, card)
+      today = home.today
+      SpendingKind.seed_for(user, home)
+      kinds = home.spending_kinds.where(user:).index_by(&:name_zh)
+      add = ->(days_ago, amount, kind, note = nil, method = nil) do
+        home.spendings.create!(user:, kind: kinds.fetch(kind), spent_on: today - days_ago, amount:, note:, payment_method: method)
+      end
+      (0..41).each do |days_ago|
+        add.(days_ago, [ 95, 110, 120, 135 ][days_ago % 4], "餐飲", "Lunch") unless (today - days_ago).saturday?
+        add.(days_ago, 65, "餐飲", "Coffee") if days_ago.even?
+        add.(days_ago, 35, "交通", "MRT") if (today - days_ago).on_weekday? && days_ago % 3 != 2
+      end
+      add.(1, 500, "剪髮", "Haircut")
+      add.(1, 280, "餐飲", "Dinner out")
+      add.(4, 1_600, "購物", "Winter jacket", card)
+      add.(5, 890, "餐飲", "Birthday dinner", card)
+      add.(19, 450, "購物", "Socks and towels")
+      add.(33, 500, "剪髮", "Haircut")
     end
 
     # Vehicles: a car and a scooter with about three months of fill-ups, a card discount on most and one

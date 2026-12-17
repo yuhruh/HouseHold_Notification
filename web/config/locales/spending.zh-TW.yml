@@ -1,0 +1,74 @@
+zh-TW:
+  date:
+    formats:
+      spending_month: "%Y年%-m月"
+      spending_month_name: "%-m月"
+      spending_day: "%-m月%-d日（%a）"
+      spending_short: "%-m/%-d"
+  layouts:
+    header:
+      spending: "花費"
+    new_menu:
+      card_spending: "花費"
+      card_spending_hint: "午餐、剪頭髮……已經付了、沒有帳單"
+  activerecord:
+    models:
+      spending: "花費"
+      spending_kind: "類別"
+    attributes:
+      spending:
+        amount: "多少錢"
+        note: "買了什麼"
+        kind: "類別"
+        spent_on: "日期"
+        payment_method: "付款方式"
+      spending_kind:
+        name_zh: "名稱"
+    errors:
+      models:
+        spending:
+          attributes:
+            amount:
+              negative: "金額不能是負數"
+              empty_amount: "請輸入大於 0 的金額"
+              too_large: "金額太大了"
+  spendings:
+    index:
+      title: "花費"
+      purpose: "你每天花的錢：午餐、剪頭髮。只有你看得到。"
+      add: "新增"
+      month_total: "%{month} %{amount}"
+      today: "今天 %{amount}"
+      more_than: "比%{month}多 %{amount}"
+      less_than: "比%{month}少 %{amount}"
+      same_as: "和%{month}一樣"
+      calendar: "%{month}每天的花費"
+      by_kind: "%{month}依類別"
+      tap_kind: "點一下只看它"
+      showing: "只看"
+      of_total: "共 %{amount}"
+      clear_kind: "看全部類別"
+      day_total: "%{day} · %{amount}"
+      add_to: "加到 %{day}"
+      nothing_on_day: "這天沒有花費。"
+      empty_month: "%{month}還沒有花費。午餐、剪頭髮，或任何付過的錢都可以加。"
+      no_kinds: "這個月還沒有花費。"
+      close: "關閉"
+      edit: "編輯%{what}"
+    form:
+      new_title: "新增花費"
+      edit_title: "編輯花費"
+      note_placeholder: "午餐、咖啡、剪頭髮……"
+      new_kind: "新類別"
+      new_kind_label: "新類別的名稱"
+      new_kind_placeholder: "例如 寵物 或 健身"
+      none: "不填"
+      save: "儲存"
+      delete: "刪除"
+      delete_confirm: "要刪除這筆花費嗎？"
+    create:
+      saved: "已儲存 %{what} · %{amount}"
+    update:
+      saved: "已儲存。"
+    destroy:
+      deleted: "已刪除。"

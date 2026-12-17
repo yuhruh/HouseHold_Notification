@@ -1,0 +1,49 @@
+<% content_for :title, t(".title") %>
+<%# Spending: the person's own month. Phone: summary, the month as a calendar, then the month by kind; a
+    tapped day opens as a sheet from the bottom. Computer: the calendar on the left; the summary, the
+    chosen day (today unless one is tapped) and the kinds on the right. Day, kind and month links move
+    inside the "spending_month" frame, so the page keeps its place (spendings_controller) %>
+<% household = Current.household %>
+<% month_name = l(@month_start, format: :spending_month) %>
+<% link_for = ->(**changes) { household_spendings_path(household, { month: @month_start.strftime("%Y-%m"), day: (params[:day] if @day), kind: @kind&.id }.merge(changes).compact) } %>
+<div class="mx-auto w-full max-w-6xl space-y-4 py-4">
+  <%= page_title("expense.png", t(".title")) %>
+  <p class="text-center text-gray-700"><%= t(".purpose") %></p>
+  <%= render "shared/flash" %>
+  <%= turbo_frame_tag "spending_month", data: { turbo_action: "advance" } do %>
+    <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-6">
+      <section class="min-w-0 space-y-3" aria-label="<%= t(".calendar", month: month_name) %>">
+        <div class="flex items-center justify-between gap-3">
+          <nav class="flex items-center gap-1 text-sm font-bold" aria-label="<%= month_name %>">
+            <%= link_to "‹", link_for.(month: @month_start.prev_month.strftime("%Y-%m"), day: nil), class: "inline-flex h-11 w-11 items-center justify-center rounded-xl text-xl text-gray-700 hover:bg-gray-100", "aria-label": l(@month_start.prev_month, format: :spending_month), data: { spending_prev: true } %>
+            <h2 class="min-w-32 text-center text-lg font-extrabold" data-spending-month><%= month_name %></h2>
+            <%= link_to "›", link_for.(month: @month_start.next_month.strftime("%Y-%m"), day: nil), class: "inline-flex h-11 w-11 items-center justify-center rounded-xl text-xl text-gray-700 hover:bg-gray-100", "aria-label": l(@month_start.next_month, format: :spending_month), data: { spending_next: true } %>
+          </nav>
+          <%= link_to new_household_spending_path(household, day: (@day.iso8601 if @day && @day <= @today)), data: modal_link_data.merge(spending_add: true),
+                class: "btn-press inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-green-200 px-4 font-bold text-gray-900" do %>
+            <%= image_tag "icons/add.png", alt: "", class: "h-5 w-5 object-contain" %><%= t(".add") %>
+          <% end %>
+        </div>
+        <div class="lg:hidden"><%= render "summary", month_name: %></div>
+        <% if @kind %>
+          <p class="flex flex-wrap items-center gap-2 text-sm font-bold text-gray-700" data-spending-filter>
+            <%= t(".showing") %>
+            <%= link_to link_for.(kind: nil), class: "inline-flex min-h-9 items-center gap-1.5 rounded-full border-2 border-amber-700 bg-amber-100 px-3 text-amber-950", "aria-label": t(".clear_kind") do %>
+              <%= spending_kind_dot(@kind) %><%= @kind.name %><span aria-hidden="true">✕</span>
+            <% end %>
+            <span class="font-semibold text-gray-600"><%= t(".of_total", amount: spending_money(@month.total)) %></span>
+          </p>
+        <% end %>
+        <% if @month.empty? %>
+          <p class="rounded-xl border-2 border-dashed border-gray-300 bg-white px-4 py-3 text-gray-700" data-spending-empty><%= t(".empty_month", month: month_name) %></p>
+        <% end %>
+        <%= render "calendar", link_for: %>
+      </section>
+      <aside class="min-w-0 space-y-4">
+        <div class="hidden lg:block"><%= render "summary", month_name: %></div>
+        <% if @day %><%= render "day", link_for:, sheet: params[:day].present? %><% end %>
+        <%= render "kinds", link_for:, month_name: %>
+      </aside>
+    </div>
+  <% end %>
+</div>

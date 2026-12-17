@@ -11,19 +11,21 @@ class NavigationTest < ActionDispatch::IntegrationTest
                           due_on:, amount_required: 580, **(paid ? { amount_paid: 580, paid_on: Date.current } : {}))
   end
 
-  test "computer: Bills, Expense Analysis, Supplies and Vehicles in the bar, Bills tinted on both its views, + New ▾ only in the bar" do
+  test "computer: Bills, Expense Analysis, Spending, Supplies and Vehicles in the bar, Bills tinted on both its views, + New ▾ only in the bar" do
     sign_in_as users(:alex)
     get household_records_path(@home)
 
     assert_select "header nav details summary", text: /帳單/, count: 0
     assert_select "header nav > a.bg-blue-100[aria-current=page][href=?]", household_pending_path(@home), text: /帳單/
     assert_select "header nav > a[href=?]", household_dashboard_path(@home), text: /支出分析/
+    assert_select "header nav > a[href=?]", household_spendings_path(@home), text: /花費/
     assert_select "header nav > a[href=?]", household_supplies_path(@home), text: /日用品/
     assert_select "header nav > a:last-child[href=?]", household_vehicles_path(@home), text: "車輛"
     assert_select "header details summary.btn-new", /新增/
     assert_select "header details a[href=?]", new_household_record_path(@home), 1
-    assert_select "header details a[data-new-item]", 5
-    assert_select "header details > div > a[data-new-item]", 2, "Bill and Supply on top"
+    assert_select "header details a[data-new-item]", 6
+    assert_select "header details > div > a[data-new-item]", 3, "Bill, Supply and Spending on top"
+    assert_select "header details a[data-new-item=spending][href=?]", new_household_spending_path(@home), text: /花費.*午餐/m
     assert_select "header details a[data-new-item=record].bg-blue-100[href=?]", new_household_record_path(@home), 1, "on Bills, Bill is tinted"
     assert_select "header details a[data-new-item=record]", text: /帳單.*水費、電費、稅金/m
     assert_select "header details [data-new-shortcuts]", text: /其他新增日用品的方式/ do
@@ -94,7 +96,7 @@ class NavigationTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "phone: the tab bar has Bills, Analysis, Supplies, Vehicles and New (Bill and Supply cards, then shortcuts); the header menus leave them out" do
+  test "phone: the tab bar has Bills, Analysis, Spending, Supplies, Vehicles and New (Bill, Supply and Spending cards, then shortcuts); the header menus leave them out" do
     sign_in_as users(:alex)
     get household_records_path(@home)
 
@@ -103,13 +105,15 @@ class NavigationTest < ActionDispatch::IntegrationTest
       assert_select "a[href=?]", household_dashboard_path(@home)
       assert_select "a[href=?]", household_supplies_path(@home), text: /日用品/
       assert_select "a[href=?]", household_vehicles_path(@home), text: "車輛"
-      assert_select "ul.grid-cols-5"
+      assert_select "a[href=?]", household_spendings_path(@home), text: "花費"
+      assert_select "ul.grid-cols-6"
       assert_select "button[aria-haspopup=dialog] .btn-new"
       assert_select "dialog[aria-label=你要新增什麼？]" do
         assert_select "h2", "你要新增什麼？"
         # Bill first and tinted on Bills, Supply beside it, always in those places
         assert_select "a[data-new-card=record].bg-blue-100[href=?]", new_household_record_path(@home), text: /帳單/
         assert_select "a[data-new-card=supply].bg-white[href=?]", new_household_supply_path(@home), text: /日用品/
+        assert_select "a[data-new-card=spending].bg-white[href=?]", new_household_spending_path(@home), text: /花費/
         # The three shortcuts only add supplies, so they sit in a green box that says so
         assert_select "[data-new-shortcuts]", text: /其他新增日用品的方式/ do
           assert_select "a[href=?]", scan_household_supplies_path(@home), text: "掃描條碼"
@@ -126,7 +130,7 @@ class NavigationTest < ActionDispatch::IntegrationTest
     get household_supplies_path(@home)
 
     assert_select "dialog [data-new-card]" do |cards|
-      assert_equal %w[record supply], cards.map { it["data-new-card"] }
+      assert_equal %w[record supply spending], cards.map { it["data-new-card"] }
     end
     assert_select "a[data-new-card=supply].bg-lime-100"
     assert_select "a[data-new-card=record].bg-white"
@@ -150,8 +154,8 @@ class NavigationTest < ActionDispatch::IntegrationTest
     get household_records_path(@home)
 
     assert_select "a[href=?]", new_household_record_path(@home), 0
-    assert_select "nav[aria-label='主要頁面'] a", 4
-    assert_select "nav[aria-label='主要頁面'] ul.grid-cols-4"
+    assert_select "nav[aria-label='主要頁面'] a", 5
+    assert_select "nav[aria-label='主要頁面'] ul.grid-cols-5"
     assert_select "nav[aria-label='主要頁面'] dialog", 0
     assert_select "main a[href=?]", household_records_path(@home, format: :csv), 1
     assert_select "a[href=?]", new_household_import_path(@home), 0

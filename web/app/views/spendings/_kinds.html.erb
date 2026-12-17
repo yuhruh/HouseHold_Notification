@@ -1,0 +1,24 @@
+<%# The month by kind: a bar each, biggest first, the widest the biggest. Tapping one shows only that kind
+    on the calendar (tapping it again, or its ✕, shows all again) %>
+<section class="space-y-2" aria-labelledby="spending-kinds-title" data-spending-kinds>
+  <div class="flex items-baseline justify-between gap-3 px-1">
+    <h3 id="spending-kinds-title" class="font-extrabold text-gray-800"><%= t("spendings.index.by_kind", month: l(@month_start, format: :spending_month_name)) %></h3>
+    <% if @month.by_kind.any? %><span class="text-sm text-gray-600"><%= t("spendings.index.tap_kind") %></span><% end %>
+  </div>
+  <% if @month.by_kind.any? %>
+    <% top = @month.by_kind.first.last %>
+    <ul class="space-y-1 rounded-xl border-2 border-gray-200 bg-white p-2">
+      <% @month.by_kind.each do |kind, sum| %>
+        <% chosen = kind == @kind %>
+        <li><%= link_to link_for.(kind: (chosen ? nil : kind.id)), "aria-pressed": chosen, data: { spending_kind: kind.id },
+                  class: "grid min-h-11 grid-cols-[5.5rem_1fr_auto] items-center gap-2 rounded-lg px-2 text-sm font-bold hover:bg-gray-50 #{'bg-amber-50 outline-2 outline-amber-700' if chosen}" do %>
+          <span class="flex min-w-0 items-center gap-1.5"><%= spending_kind_dot(kind) %><span class="truncate"><%= kind.name %></span></span>
+          <span class="h-4 overflow-hidden rounded-full bg-gray-100" aria-hidden="true"><span class="block h-full rounded-full <%= spending_kind_solid(kind) %>" style="width: <%= [ (sum / top * 100).round, 2 ].max %>%"></span></span>
+          <span class="whitespace-nowrap text-right"><%= spending_money(sum) %></span>
+        <% end %></li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="px-1 text-gray-600"><%= t("spendings.index.no_kinds") %></p>
+  <% end %>
+</section>

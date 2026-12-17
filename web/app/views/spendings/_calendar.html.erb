@@ -1,0 +1,36 @@
+<%# The month, Sunday first. Each day: its number and what was spent (the chosen kind only, in amber, when
+    one is chosen). A phone shows "1.2k"; wider screens the full amount and a dot per kind. Days that
+    stand out (Spendings::Month#big?) are tinted, today is outlined, the chosen day ringed in blue. A day
+    after today can't be picked %>
+<% weekdays = t("date.abbr_day_names") %>
+<% filtered = @kind.present? %>
+<div class="grid grid-cols-7 gap-1 sm:gap-1.5" data-spending-calendar>
+  <% weekdays.each do |name| %>
+    <span class="pb-0.5 text-center text-xs font-bold text-gray-600" aria-hidden="true"><%= name %></span>
+  <% end %>
+  <% @month_start.wday.times do %><span aria-hidden="true"></span><% end %>
+  <% @month.days.each do |day| %>
+    <% total = @month.day_totals[day] %>
+    <% big = total && @month.big?(day) %>
+    <% tone = if filtered then big ? "border-amber-400 bg-amber-100" : "border-gray-200 bg-white"
+              else big ? "border-green-300 bg-green-100" : "border-gray-200 bg-white" end %>
+    <% css = "flex h-12 sm:h-20 flex-col justify-between rounded-lg sm:rounded-xl border-[1.5px] px-1 py-0.5 sm:px-2 sm:py-1.5 #{tone}" %>
+    <% css += " outline-[2.5px] outline-gray-900 -outline-offset-1" if day == @today %>
+    <% css += " ring-3 ring-blue-600" if day == @day && params[:day].present? %>
+    <% label = [ l(day, format: :spending_day), (spending_money(total) if total) ].compact.join(" · ") %>
+    <% inside = capture do %>
+      <span class="text-[11px] sm:text-sm font-bold <%= day > @today ? 'text-gray-400' : 'text-gray-700' %>"><%= day.day %></span>
+      <% if total %>
+        <span class="hidden justify-end gap-0.5 sm:flex" aria-hidden="true"><% (filtered ? [ @kind ] : @month.day_kinds[day]).each do |kind| %><%= spending_kind_dot(kind, size: "h-2 w-2") %><% end %></span>
+        <b class="text-right text-[11px] leading-tight sm:text-base <%= filtered ? 'text-amber-900' : 'text-green-800' %>">
+          <span class="sm:hidden"><%= spending_short(total) %></span><span class="hidden sm:inline"><%= spending_money(total) %></span>
+        </b>
+      <% end %>
+    <% end %>
+    <% if day > @today %>
+      <span class="<%= css %> opacity-70" aria-hidden="true"><%= inside %></span>
+    <% else %>
+      <%= link_to link_for.(day: day.iso8601), class: "#{css} hover:border-gray-500", "aria-label": label, "aria-current": (day == @day && params[:day].present? ? "date" : nil), data: { spending_day: day.iso8601 } do %><%= inside %><% end %>
+    <% end %>
+  <% end %>
+</div>

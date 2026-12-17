@@ -1,0 +1,76 @@
+<%# Add / Edit spending: How much first (big), What for, Kind (one tap, or "+ New kind" to type one),
+    Day (today unless a day was chosen) and Paid with. The amount is checked as it's typed
+    (spending_form_controller): below 0, 0, or a million and up puts a red line under it and turns Save
+    off; an empty one turns Save off with no line until something is typed. The server checks the same
+    and puts its line in the same place %>
+<% household = Current.household %>
+<% entry = Supplies::Currency[spending.currency.presence || household.default_currency] || Supplies::Currency["TWD"] %>
+<% field = "block w-full rounded-md border border-gray-400 px-3 py-2 shadow-sm focus:outline-blue-600" %>
+<% label = "block text-sm font-bold" %>
+<% amount_error = spending.errors[:amount].first %>
+<% chip = "flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border-[1.5px] border-gray-400 bg-white px-3.5 font-bold text-gray-800 has-checked:border-2 has-checked:border-green-800 has-checked:bg-green-100 has-checked:text-green-950 has-focus-visible:outline-2 has-focus-visible:outline-blue-600" %>
+<% messages = %i[negative empty_amount too_large].to_h { [ it, t("activerecord.errors.models.spending.attributes.amount.#{it}") ] } %>
+<%= form_with model: [ household, spending ], class: "space-y-4",
+      data: { turbo_frame: "_top", controller: "spending-form", spending_form_messages_value: messages.to_json, spending_form_max_value: Spending::MAX_AMOUNT } do |form| %>
+  <div>
+    <%= form.label :amount, class: label %>
+    <div class="relative mt-1">
+      <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-lg font-bold text-gray-600"><%= entry.symbol %></span>
+      <%= form.number_field :amount, step: "any", inputmode: "decimal", autofocus: spending.new_record?, autocomplete: "off",
+            value: (number_with_precision(spending.amount, precision: 2, strip_insignificant_zeros: true) if spending.amount),
+            "aria-invalid": (amount_error ? "true" : "false"), "aria-describedby": "spending_amount_error",
+            class: "block h-16 w-full rounded-xl border-2 pl-14 pr-3 text-3xl font-extrabold shadow-sm focus:outline-blue-600 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none #{amount_error ? 'border-red-600 bg-red-50' : 'border-gray-400 bg-white'}",
+            data: { spending_form_target: "amount", action: "input->spending-form#typed" } %>
+    </div>
+    <p id="spending_amount_error" class="mt-1 text-sm font-bold text-red-700" data-spending-form-target="error" <%= "hidden" unless amount_error %>><%= amount_error %></p>
+  </div>
+
+  <div>
+    <%= form.label :note, class: label %>
+    <%= form.text_field :note, maxlength: 60, placeholder: t("spendings.form.note_placeholder"), class: "#{field} mt-1" %>
+  </div>
+
+  <fieldset>
+    <legend class="<%= label %>"><%= Spending.human_attribute_name(:kind) %></legend>
+    <% if (kind_error = spending.errors[:kind].first) %><p class="mt-1 text-sm font-bold text-red-700"><%= kind_error %></p><% end %>
+    <div class="mt-1 flex flex-wrap gap-2">
+      <% @kinds.each do |kind| %>
+        <label class="<%= chip %>"><%= form.radio_button :spending_kind_id, kind.id, class: "sr-only" %><%= spending_kind_dot(kind) %><%= kind.name %></label>
+      <% end %>
+      <details class="flex-none" <%= "open" if @new_kind %>>
+        <summary class="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-full border-[1.5px] border-dashed border-gray-500 px-3.5 font-bold text-gray-700 [&::-webkit-details-marker]:hidden">+ <%= t("spendings.form.new_kind") %></summary>
+        <div class="mt-2 w-56">
+          <%= label_tag "spending_new_kind", t("spendings.form.new_kind_label"), class: "sr-only" %>
+          <%= text_field_tag "spending[new_kind]", @new_kind, id: "spending_new_kind", maxlength: 20, placeholder: t("spendings.form.new_kind_placeholder"), class: field %>
+        </div>
+      </details>
+    </div>
+  </fieldset>
+
+  <div class="grid grid-cols-2 gap-3">
+    <div>
+      <%= form.label :spent_on, class: label %>
+      <%= form.date_field :spent_on, required: true, max: household.today, class: "#{field} mt-1" %>
+    </div>
+    <div>
+      <%= form.label :payment_method_id, Spending.human_attribute_name(:payment_method), class: label %>
+      <%= form.select :payment_method_id, @payment_methods.map { [ it.label, it.id ] }, { include_blank: t("spendings.form.none") }, class: "#{field} mt-1" %>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center justify-end gap-3 pt-1">
+    <%= cancel_link(household_spendings_path(household, month: spending.spent_on&.strftime("%Y-%m"))) %>
+    <button type="submit" data-spending-form-target="submit" <%= "disabled" if amount_error || spending.amount.nil? %>
+            class="btn-press inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-green-200 px-6 py-2 font-bold text-gray-900 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500 disabled:opacity-70">
+      <%= image_tag "icons/save.png", alt: "", class: "h-5 w-5 object-contain" %><%= t("spendings.form.save") %>
+    </button>
+  </div>
+<% end %>
+<% if spending.persisted? %>
+  <div class="mt-6 border-t border-gray-300 pt-4">
+    <%= button_to household_spending_path(household, spending), method: :delete, form: { data: { turbo_confirm: t("spendings.form.delete_confirm"), turbo_frame: "_top" } },
+          class: "btn-press inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-red-100 px-4 py-2 font-bold text-red-900" do %>
+      <%= image_tag "icons/delete.png", alt: "", class: "h-5 w-5 object-contain" %><%= t("spendings.form.delete") %>
+    <% end %>
+  </div>
+<% end %>

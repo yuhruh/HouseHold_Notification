@@ -23,6 +23,9 @@ class User < ApplicationRecord
   has_many :push_subscriptions, dependent: :delete_all
   has_many :supply_favorites, dependent: :delete_all
   has_many :supply_category_colors, dependent: :delete_all
+  # Spending is private: it goes with the person (spendings before their kinds)
+  has_many :spendings, dependent: :delete_all
+  has_many :spending_kinds, dependent: :delete_all
   has_many :sent_invitations, class_name: "Invitation", foreign_key: :invited_by_id, inverse_of: :invited_by, dependent: :nullify
   belongs_to :last_household, class_name: "Household", optional: true
 

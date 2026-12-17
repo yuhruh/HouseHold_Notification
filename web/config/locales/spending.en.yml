@@ -1,0 +1,74 @@
+en:
+  date:
+    formats:
+      spending_month: "%B %Y"
+      spending_month_name: "%B"
+      spending_day: "%a %b %-d"
+      spending_short: "%b %-d"
+  layouts:
+    header:
+      spending: "Spending"
+    new_menu:
+      card_spending: "Spending"
+      card_spending_hint: "Lunch, a haircut… already paid, no bill"
+  activerecord:
+    models:
+      spending: "Spending"
+      spending_kind: "Kind"
+    attributes:
+      spending:
+        amount: "How much"
+        note: "What for"
+        kind: "Kind"
+        spent_on: "Day"
+        payment_method: "Paid with"
+      spending_kind:
+        name_zh: "Name"
+    errors:
+      models:
+        spending:
+          attributes:
+            amount:
+              negative: "Amount can't be less than 0"
+              empty_amount: "Type an amount more than 0"
+              too_large: "Amount is too large"
+  spendings:
+    index:
+      title: "Spending"
+      purpose: "What you spend day to day: lunch, a haircut. Only you see it."
+      add: "Add"
+      month_total: "%{month} %{amount}"
+      today: "Today %{amount}"
+      more_than: "%{amount} more than %{month}"
+      less_than: "%{amount} less than %{month}"
+      same_as: "Same as %{month}"
+      calendar: "Spending in %{month}, day by day"
+      by_kind: "%{month} by kind"
+      tap_kind: "Tap one to see it"
+      showing: "Showing"
+      of_total: "of %{amount}"
+      clear_kind: "Show every kind"
+      day_total: "%{day} · %{amount}"
+      add_to: "Add to %{day}"
+      nothing_on_day: "Nothing on this day."
+      empty_month: "Nothing in %{month} yet. Add lunch, a haircut or anything else you paid for."
+      no_kinds: "Nothing this month yet."
+      close: "Close"
+      edit: "Edit %{what}"
+    form:
+      new_title: "Add spending"
+      edit_title: "Edit spending"
+      note_placeholder: "Lunch, coffee, a haircut…"
+      new_kind: "New kind"
+      new_kind_label: "Name of the new kind"
+      new_kind_placeholder: "Like 寵物 or Gym"
+      none: "None"
+      save: "Save"
+      delete: "Delete"
+      delete_confirm: "Delete this spending?"
+    create:
+      saved: "Saved %{what} · %{amount}"
+    update:
+      saved: "Saved."
+    destroy:
+      deleted: "Deleted."

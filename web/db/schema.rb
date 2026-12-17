@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -838,6 +838,40 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_140000) do
     t.index ["key"], name: "index_solid_queue_semaphores_on_key", unique: true
   end
 
+  create_table "spending_kinds", force: :cascade do |t|
+    t.bigint "household_id", null: false
+    t.bigint "user_id", null: false
+    t.string "name_zh", null: false
+    t.string "name_en"
+    t.string "color"
+    t.integer "position", default: 0, null: false
+    t.datetime "archived_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["household_id"], name: "index_spending_kinds_on_household_id"
+    t.index ["user_id", "household_id", "name_zh"], name: "index_spending_kinds_on_user_id_and_household_id_and_name_zh", unique: true
+    t.index ["user_id"], name: "index_spending_kinds_on_user_id"
+    t.check_constraint "color IS NULL OR (color::text = ANY (ARRAY['blue'::character varying, 'navy'::character varying, 'purple'::character varying, 'berry'::character varying, 'pink'::character varying, 'orange'::character varying, 'brown'::character varying, 'green'::character varying, 'moss'::character varying, 'teal'::character varying]::text[]))", name: "spending_kinds_color"
+  end
+
+  create_table "spendings", force: :cascade do |t|
+    t.bigint "household_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "spending_kind_id", null: false
+    t.bigint "payment_method_id"
+    t.date "spent_on", null: false
+    t.decimal "amount", precision: 12, scale: 2, null: false
+    t.string "currency", default: "TWD", null: false
+    t.string "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["household_id"], name: "index_spendings_on_household_id"
+    t.index ["payment_method_id"], name: "index_spendings_on_payment_method_id"
+    t.index ["spending_kind_id"], name: "index_spendings_on_spending_kind_id"
+    t.index ["user_id", "household_id", "spent_on"], name: "index_spendings_on_user_id_and_household_id_and_spent_on"
+    t.check_constraint "amount > 0::numeric AND amount < 1000000::numeric", name: "spendings_amount_positive"
+  end
+
   create_table "spike_push_sends", force: :cascade do |t|
     t.bigint "spike_push_subscription_id", null: false
     t.string "receipt_token", null: false
@@ -1181,6 +1215,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_140000) do
   add_foreign_key "solid_queue_ready_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "spending_kinds", "households"
+  add_foreign_key "spending_kinds", "users"
+  add_foreign_key "spendings", "households"
+  add_foreign_key "spendings", "payment_methods", on_delete: :nullify
+  add_foreign_key "spendings", "spending_kinds"
+  add_foreign_key "spendings", "users"
   add_foreign_key "spike_push_sends", "spike_push_subscriptions", on_delete: :cascade
   add_foreign_key "supplies", "households"
   add_foreign_key "supplies", "supply_categories"

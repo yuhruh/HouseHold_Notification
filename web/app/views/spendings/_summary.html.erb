@@ -1,0 +1,13 @@
+<%# The month in one card: "December NT$8,240", then today and the change against last month. With a kind
+    chosen: that kind's month and the whole month beside it %>
+<div class="card-raised flex flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded-2xl bg-white px-4 py-3" data-spending-summary>
+  <% if @kind %>
+    <b class="text-2xl text-amber-900"><%= t("spendings.index.month_total", month: @kind.name, amount: spending_money(@month.kind_total)) %></b>
+    <span class="font-semibold text-gray-700"><%= t("spendings.index.of_total", amount: spending_money(@month.total)) %></span>
+  <% else %>
+    <b class="text-2xl text-green-800"><%= t("spendings.index.month_total", month: l(@month_start, format: :spending_month_name), amount: spending_money(@month.total)) %></b>
+    <span class="font-semibold text-gray-700">
+      <%= t("spendings.index.today", amount: spending_money(@month.today_total)) %><% if (change = spending_change(@month)) %> · <%= change %><% end %>
+    </span>
+  <% end %>
+</div>

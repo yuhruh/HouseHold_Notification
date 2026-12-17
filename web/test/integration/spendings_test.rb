@@ -1,0 +1,123 @@
+require "test_helper"
+
+# The Spending tab: each person's own spending, the month as a calendar and by kind, the short form
+class SpendingsTest < ActionDispatch::IntegrationTest
+  setup do
+    @home = households(:home)
+    @alex = users(:alex)
+    travel_to Time.zone.local(2026, 12, 17, 12)
+    SpendingKind.seed_for(@alex, @home)
+    @food = kind(@alex, "餐飲")
+  end
+
+  def kind(user, name) = @home.spending_kinds.find_by!(user:, name_zh: name)
+
+  def spend(day, amount, kind = @food, user: @alex, note: nil)
+    @home.spendings.create!(user:, kind:, spent_on: Date.new(2026, 12, day), amount:, note:)
+  end
+
+  test "the month: total, today, each day on the calendar and the kinds" do
+    spend(16, 500, kind(@alex, "剪髮"), note: "剪頭髮"); spend(16, 280, note: "晚餐"); spend(17, 120, note: "午餐 便當"); spend(17, 65)
+    sign_in_as @alex
+    get household_spendings_path(@home)
+
+    assert_response :success
+    assert_select "[data-spending-month]", "2026年12月"
+    assert_select "[data-spending-summary]", text: /12月 NT\$965.*今天 NT\$185/m
+    assert_select "[data-spending-calendar] a[data-spending-day='2026-12-16']", text: /NT\$780/
+    assert_select "[data-spending-calendar] a[data-spending-day='2026-12-18']", 0, "no day after today to pick"
+    # Today is shown on a computer; a tapped day opens on a phone too
+    assert_select "[data-spending-day='2026-12-17']", text: /午餐 便當/
+    assert_select "[data-spending-kinds] a[data-spending-kind=?]", kind(@alex, "剪髮").id.to_s, text: /剪髮.*NT\$500/m
+    assert_select "nav[aria-label='主要頁面'] a[aria-current=page][href=?]", household_spendings_path(@home), text: /花費/
+  end
+
+  test "a tapped day lists its rows with Add to that day; a kind shows only it" do
+    spend(16, 500, kind(@alex, "剪髮")); spend(16, 280)
+    sign_in_as @alex
+    get household_spendings_path(@home, month: "2026-12", day: "2026-12-16")
+    assert_select "section[data-spending-day='2026-12-16'].fixed", text: /12月16日.*NT\$780/m
+    assert_select "a[data-spending-add-to='2026-12-16'][href=?]", new_household_spending_path(@home, day: "2026-12-16")
+
+    get household_spendings_path(@home, month: "2026-12", kind: @food.id)
+    assert_select "[data-spending-filter]", text: /餐飲/
+    assert_select "[data-spending-summary]", text: /餐飲 NT\$280.*共 NT\$780/m
+    assert_select "a[data-spending-day='2026-12-16']", text: /NT\$280/
+    assert_select "a[data-spending-kind=?][aria-pressed=true]", @food.id.to_s
+  end
+
+  test "add: today, the first kind; saved to that day" do
+    sign_in_as @alex
+    get new_household_spending_path(@home)
+    assert_select "input[name='spending[spent_on]'][value='2026-12-17']"
+    assert_select "input[name='spending[spending_kind_id]'][value=?][checked]", @food.id.to_s
+    assert_select "button[type=submit][disabled]", 1, "Save waits for an amount"
+    assert_select "#spending_amount_error[hidden]"
+
+    post household_spendings_path(@home), params: { spending: { amount: "120", note: "午餐", spending_kind_id: @food.id, spent_on: "2026-12-16", payment_method_id: "" } }
+    assert_redirected_to household_spendings_path(@home, month: "2026-12", day: "2026-12-16")
+    assert_equal [ 120, "午餐", Date.new(2026, 12, 16), @alex ], @home.spendings.last.then { [ it.amount, it.note, it.spent_on, it.user ] }
+    follow_redirect!
+    assert_select "#notice", /已儲存 午餐 · NT\$120/
+  end
+
+  test "a negative amount comes back with the red line under How much and nothing saved" do
+    sign_in_as @alex
+    assert_no_difference("Spending.count") do
+      post household_spendings_path(@home), params: { spending: { amount: "-50", spending_kind_id: @food.id, spent_on: "2026-12-17" } }
+    end
+    assert_response :unprocessable_content
+    assert_select "input#spending_amount.border-red-600[aria-invalid=true][aria-describedby=spending_amount_error]"
+    assert_select "#spending_amount_error:not([hidden])", "金額不能是負數"
+    assert_select "button[type=submit][disabled]"
+  end
+
+  test "a new kind typed in is made and used" do
+    sign_in_as @alex
+    post household_spendings_path(@home), params: { spending: { amount: "300", spending_kind_id: @food.id, spent_on: "2026-12-17", new_kind: "寵物" } }
+    assert_equal "寵物", @home.spendings.last.kind.name_zh
+    assert_equal @alex, kind(@alex, "寵物").user
+  end
+
+  test "edit and delete your own" do
+    lunch = spend(17, 120)
+    sign_in_as @alex
+    get edit_household_spending_path(@home, lunch)
+    assert_select "input#spending_amount[value='120']"
+    patch household_spending_path(@home, lunch), params: { spending: { amount: "130" } }
+    assert_equal 130, lunch.reload.amount
+    delete household_spending_path(@home, lunch)
+    assert_not Spending.exists?(lunch.id)
+  end
+
+  test "private: another member never sees or changes your spending; a viewer adds their own" do
+    lunch = spend(17, 120, note: "Alex's lunch")
+    sam = users(:google_only) # a viewer in this household
+    sign_in_as sam
+    get household_spendings_path(@home)
+    assert_response :success
+    assert_no_match "Alex's lunch", response.body
+    assert_select "[data-spending-summary]", text: /NT\$0/
+
+    get edit_household_spending_path(@home, lunch)
+    assert_response :not_found
+    patch household_spending_path(@home, lunch), params: { spending: { amount: "1" } }
+    assert_response :not_found
+    delete household_spending_path(@home, lunch)
+    assert_response :not_found
+    assert_equal 120, lunch.reload.amount
+
+    post household_spendings_path(@home), params: { spending: { amount: "35", spending_kind_id: kind(sam, "交通").id, spent_on: "2026-12-17" } }
+    assert_equal [ sam, 35 ], @home.spendings.last.then { [ it.user, it.amount ] }
+
+    # And a kind of someone else's can't be used
+    post household_spendings_path(@home), params: { spending: { amount: "35", spending_kind_id: @food.id, spent_on: "2026-12-17" } }
+    assert_response :unprocessable_content
+  end
+
+  test "not a member: 404" do
+    sign_in_as users(:newbie)
+    get household_spendings_path(@home)
+    assert_response :not_found
+  end
+end

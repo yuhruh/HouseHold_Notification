@@ -80,6 +80,8 @@ Rails.application.routes.draw do
         post :undo
       end
     end
+    # Spending: each person's own everyday spending (lunch, a haircut), a month calendar and its kinds
+    resources :spendings, path: "spending", only: %i[index new create edit update destroy]
     resources :fill_ups, only: %i[new create edit update destroy] do
       collection do
         get :scan

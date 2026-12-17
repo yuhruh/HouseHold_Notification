@@ -1,0 +1,116 @@
+require "test_helper"
+
+# Spending on a phone: New › Spending, the amount checked as it's typed (a red line under How much and
+# Save off for a negative or 0 amount), then the month: a tapped day opens its rows, a tapped kind
+# shows only that kind on the calendar
+class SpendingTest < ActionDispatch::SystemTestCase
+  driven_by :selenium, using: :headless_chrome, screen_size: [ 390, 844 ]
+
+  SHOTS = ENV["SPENDING_SHOTS"]
+
+  def shot(name) = (page.save_screenshot(File.join(SHOTS, "#{name}.png")) if SHOTS)
+
+  def sign_in
+    visit new_session_path
+    find("input[type=email]").set("alex@example.com")
+    find("input[type=password]").set("password123")
+    find("form[action='#{session_path}'] [type=submit]", match: :first).click
+    assert_no_selector "input[type=password]", wait: 10
+  end
+
+  setup do
+    # Phone tests share one window, and some resize it to a computer's: start from a phone's
+    page.current_window.resize_to(390, 844)
+    @home = households(:home)
+    @alex = users(:alex)
+    SpendingKind.seed_for(@alex, @home)
+    kinds = @home.spending_kinds.where(user: @alex).index_by(&:name_zh)
+    @today = @home.today
+    # Shaped like a real month: lunches and coffee most days, a haircut, transport, some shopping
+    [ [ 0, 65, "餐飲", "咖啡" ], [ 1, 500, "剪髮", "剪頭髮" ], [ 1, 280, "餐飲", "晚餐" ], [ 1, 35, "交通", "捷運" ],
+      [ 2, 110, "餐飲", "午餐" ], [ 2, 199, "購物", "襪子" ], [ 3, 95, "餐飲", "午餐" ] ].each do |ago, amount, kind, note|
+      day = @today - ago
+      next unless day.month == @today.month
+      @home.spendings.create!(user: @alex, kind: kinds[kind], spent_on: day, amount:, note:)
+    end
+    @food = kinds["餐飲"]
+  end
+
+  test "phone: a negative or 0 amount shows a red line under How much and turns Save off" do
+    sign_in
+    visit new_household_spending_path(@home, locale: "en")
+    amount = find("#spending_amount")
+    save = find("button[data-spending-form-target=submit]")
+
+    # A new form: no red line yet, Save waits for an amount
+    assert save.disabled?
+    assert_selector "#spending_amount_error", visible: :hidden
+
+    amount.fill_in(with: "-50")
+    assert_selector "#spending_amount_error", visible: true, text: "Amount can't be less than 0"
+    assert_equal "true", amount["aria-invalid"]
+    assert_includes amount[:class], "border-red-600"
+    assert save.disabled?
+    shot "1-negative"
+
+    amount.fill_in(with: "120")
+    assert_selector "#spending_amount_error", visible: :hidden
+    assert_equal "false", amount["aria-invalid"]
+    assert_not save.disabled?
+
+    amount.fill_in(with: "0")
+    assert_selector "#spending_amount_error", visible: true, text: "Type an amount more than 0"
+    assert save.disabled?
+
+    amount.fill_in(with: "")
+    assert_selector "#spending_amount_error", visible: true, text: "Type an amount more than 0"
+    assert save.disabled?
+
+    amount.fill_in(with: "1000000")
+    assert_selector "#spending_amount_error", visible: true, text: "Amount is too large"
+    assert save.disabled?
+  end
+
+  test "phone: New › Spending, 120 for Food; then a day and a kind" do
+    sign_in
+    visit household_spendings_path(@home, locale: "en")
+    before = @home.spendings.where(spent_on: @today).sum(:amount)
+    shot "2-month"
+
+    find("nav#tab-bar button[aria-haspopup=dialog]").click
+    find("dialog[open] a[data-new-card=spending]").click
+    find("#spending_amount").fill_in(with: "120")
+    find("#spending_note").fill_in(with: "午餐 便當")
+    find("label", text: "Food").click
+    find("button[data-spending-form-target=submit]").click
+
+    assert_selector "#notice", text: "Saved 午餐 便當 · NT$120"
+    today_cell = find("a[data-spending-day='#{@today.iso8601}']")
+    assert_includes today_cell.text, (before + 120).round.to_s
+    assert_equal before + 120, @home.spendings.where(spent_on: @today).sum(:amount)
+    # Back on the month, the day just added to opens with the new row in it
+    assert_selector "section[data-spending-day='#{@today.iso8601}'].fixed", text: "午餐 便當"
+    shot "2b-saved"
+    find("section[data-spending-day] a[aria-label='Close']").click
+    assert_no_selector "section[data-spending-day].fixed"
+
+    # A tapped day opens as a sheet with its rows and Add to that day
+    yesterday = @today - 1
+    if yesterday.month == @today.month
+      find("a[data-spending-day='#{yesterday.iso8601}']").click
+      assert_selector "section[data-spending-day='#{yesterday.iso8601}']", text: "剪頭髮"
+      assert_selector "a[data-spending-add-to='#{yesterday.iso8601}']"
+      shot "3-day"
+      find("section[data-spending-day] a[aria-label='Close']").click
+      assert_no_selector "section[data-spending-day].fixed"
+    end
+
+    # A tapped kind: the calendar shows only it, with a ✕ chip to see all again
+    find("a[data-spending-kind='#{@food.id}']").click
+    assert_selector "[data-spending-filter]", text: "Food"
+    assert_selector "a[data-spending-kind='#{@food.id}'][aria-pressed=true]"
+    shot "4-kind"
+    find("[data-spending-filter] a").click
+    assert_no_selector "[data-spending-filter]"
+  end
+end

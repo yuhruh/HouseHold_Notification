@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.55.0"
+  date: 2026-12-17
+  en:
+    - "New Spending tab: log everyday spending (lunch, a haircut) in a few taps, with New › Spending or the tab's Add. The month shows as a calendar with each day's total, and this month by kind under it; tap a day to see its rows and add to that day, or a kind to see only it on the calendar. Only you see your own spending."
+    - "Add spending checks the amount as you type: a negative amount or 0 shows a red line under How much, and Save stays off until it's fixed."
+  zh-TW:
+    - "新增「花費」分頁：用「新增 › 花費」或分頁上的新增，幾下就能記下每天的花費（午餐、剪頭髮）。這個月以月曆呈現，每天寫著花了多少，下方是這個月依類別的花費；點一天可看那天的明細並加到那天，點一個類別則月曆只顯示它。你的花費只有你看得到。"
+    - "新增花費時會邊打邊檢查金額：負數或 0 會在「多少錢」下方出現紅字，修正前不能儲存。"
 - version: "1.54.1"
   date: 2026-12-15
   en:

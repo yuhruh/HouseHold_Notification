@@ -123,4 +123,38 @@ class DashboardQueryTest < ActiveSupport::TestCase
     assert_equal BigDecimal("225"), period.total(month: 9, category_id: @water.id), "450 paid split over Sep–Oct"
     assert_equal BigDecimal("275"), period.utility_trend[@water][8], "the 550 bill split over Sep–Oct"
   end
+  # Add my spending: the person's own spending, by its day, this currency, All Types only
+  def spend(user, day, amount, kind_name = "餐飲")
+    SpendingKind.seed_for(user, @home)
+    @home.spendings.create!(user:, kind: @home.spending_kinds.find_by!(user:, name_zh: kind_name), spent_on: day, amount:)
+  end
+
+  test "add my spending: only the person's own, this year and currency, by month and kind; off counts bills only" do
+    alex, sam = users(:alex), users(:google_only)
+    spend(alex, Date.new(2026, 3, 5), 120); spend(alex, Date.new(2026, 3, 9), 500, "剪髮"); spend(alex, Date.new(2026, 12, 1), 80)
+    spend(alex, Date.new(2025, 12, 31), 999) # last year
+    spend(sam, Date.new(2026, 3, 5), 7_000) # another member's: never counted for alex
+
+    off = query("paid")
+    refute off.spending?
+    assert_equal [], off.spending_rows
+    assert_equal BigDecimal("0"), off.spending_total
+
+    on = DashboardQuery.new(@home, mode: "paid", year: 2026, currency: "TWD", spending_user: alex)
+    assert on.spending?
+    assert_equal BigDecimal("700"), on.spending_total
+    assert_equal off.total, on.total, "bills stay bills"
+    assert_equal [ 0, 0, 620, 0, 0, 0, 0, 0, 0, 0, 0, 80 ], on.spending_by_bucket.map(&:to_i)
+    assert_equal [ [ "剪髮", 500 ], [ "餐飲", 200 ] ], on.spending_by_kind.map { |k, v| [ k.name_zh, v.to_i ] }
+    assert_equal "2026-12", on.spending_last_month
+    assert_equal BigDecimal("700"), on.with(mode: "period").spending_total, "a day counts the same in both modes"
+
+    assert_equal BigDecimal("0"), on.with(currency: "USD").spending_total, "spending is in the household's currency"
+    refute on.with(record_type: "tax").spending?, "a bill type leaves spending out"
+    assert_equal BigDecimal("0"), on.with(record_type: "tax").spending_total
+
+    all = on.with(year: DashboardQuery::ALL)
+    assert_equal BigDecimal("1699"), all.spending_total
+    assert_equal all.buckets.map { |y| y == 2025 ? 999 : (y == 2026 ? 700 : 0) }, all.spending_by_bucket.map(&:to_i)
+  end
 end

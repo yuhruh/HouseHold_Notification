@@ -50,6 +50,24 @@ en:
       count: "Bills"
       as_table: "View As Table"
       drill_hint: "Tap a bar, slice, point or box to see the records behind it."
+      my_spending: "My Spending"
+      my_spending_kind: "%{kind} · My spending"
+    year:
+      spent: "Spent In %{year}"
+      spent_all: "Spent, All Years"
+      bills: "Bills %{amount}"
+      bills_share: "Bills %{amount} · %{percent}%"
+      spending_share: "My spending %{amount} · %{percent}%"
+      no_spending: "No spending yet in %{year}"
+      no_spending_all: "No spending yet"
+      add_spending: "Add my spending"
+      counted: "Lunch, haircut… counted"
+      not_counted: "Lunch, haircut… not counted"
+      only_all_types: "Only with All Types"
+    my_kinds:
+      title: "My spending in %{year} · %{amount}"
+      only_yours: "Only your own spending. Others in %{household} don't see it."
+      open: "Open the Spending tab"
     drilldowns:
       show:
         title:

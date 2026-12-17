@@ -50,6 +50,24 @@ zh-TW:
       count: "筆數"
       as_table: "以表格檢視"
       drill_hint: "點選長條、扇形、點或箱子，查看背後的記錄。"
+      my_spending: "我的花費"
+      my_spending_kind: "%{kind} · 我的花費"
+    year:
+      spent: "%{year} 總花費"
+      spent_all: "全部年度總花費"
+      bills: "帳單 %{amount}"
+      bills_share: "帳單 %{amount} · %{percent}%"
+      spending_share: "我的花費 %{amount} · %{percent}%"
+      no_spending: "%{year} 還沒有花費"
+      no_spending_all: "還沒有花費"
+      add_spending: "加入我的花費"
+      counted: "午餐、剪髮…已計入"
+      not_counted: "午餐、剪髮…未計入"
+      only_all_types: "只在「全部類型」時可用"
+    my_kinds:
+      title: "%{year} 我的花費 · %{amount}"
+      only_yours: "只算你自己的花費，%{household} 的其他人看不到。"
+      open: "打開花費分頁"
     drilldowns:
       show:
         title:

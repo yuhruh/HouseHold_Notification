@@ -1,7 +1,7 @@
 <% content_for :title, t(".title") %>
 <% q = @query %>
 <div class="w-full space-y-6 py-4 lg:pt-0">
-  <%# On a computer the title, filters, count-by and totals stay pinned under the header in two rows
+  <%# On a computer the title, filters and count-by stay pinned under the header in two rows
       while the charts scroll under them; a phone scrolls it all %>
   <div class="space-y-6 lg:sticky lg:top-(--header-h) lg:z-20 lg:-mx-2 lg:space-y-3.5 lg:bg-mauve-100 lg:px-2 lg:py-4">
   <div class="space-y-6 lg:flex lg:items-center lg:justify-between lg:gap-3 lg:space-y-0">
@@ -17,6 +17,7 @@
     <%= hidden_field_tag :utility_mode, @utility_query.mode %>
     <%= hidden_field_tag :cycle_category, @cycle_category&.id %>
     <%= hidden_field_tag :cycle_view, @cycle_view %>
+    <% if @spending_on %><%= hidden_field_tag :spending, "1" %><% end %>
     <noscript><%= f.button type: "submit", name: nil, class: "btn-press inline-flex items-center gap-1.5 rounded-xl bg-gray-200 text-gray-900 cursor-pointer px-3 py-1.5 font-medium" do %><%= image_tag "icons/filter.png", alt: "", class: "h-5 w-5 object-contain" %><span><%= t("records.index.filter") %></span><% end %></noscript>
   <% end %>
   </div>
@@ -25,19 +26,24 @@
   <div class="flex flex-wrap items-center gap-2 text-sm lg:mr-auto" data-controller="remember-mode" data-remember-mode-key-value="dashboard-mode" data-remember-mode-current-value="<%= q.mode %>" data-remember-mode-param-value="mode">
     <span class="text-gray-600"><%= t(".count_by") %></span>
     <% DashboardQuery::MODES.each do |mode| %>
-      <%= link_to t(".modes.#{mode}"), household_dashboard_path(Current.household, year: q.year_param, currency: q.currency, type: q.record_type, mode:, utility_mode: @utility_query.mode, cycle_category: @cycle_category&.id, cycle_view: @cycle_view),
+      <%= link_to t(".modes.#{mode}"), household_dashboard_path(Current.household, year: q.year_param, currency: q.currency, type: q.record_type, mode:, utility_mode: @utility_query.mode, cycle_category: @cycle_category&.id, cycle_view: @cycle_view, spending: (@spending_on ? "1" : nil)),
             class: "btn-press press-sm rounded-full px-3 py-1 text-gray-900 #{q.mode == mode ? 'bg-blue-200' : 'bg-white'}", aria: { current: (q.mode == mode) },
             data: { action: "remember-mode#save", remember_mode_mode_param: mode } %>
     <% end %>
   </div>
 
-  <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:flex">
-    <%= link_to drilldown_household_dashboard_path(Current.household, mode: q.mode, year: q.year_param, currency: q.currency, record_type: q.record_type),
-          class: "btn-press rounded-xl bg-white p-3 lg:flex lg:items-baseline lg:gap-2 lg:px-3.5 lg:py-2 hover:bg-green-100", title: t(".show_paid"), data: { turbo_frame: "drilldown", tip: "analysis" } do %><p class="text-sm text-gray-600"><%= q.all_years? ? t(".spend_all") : t(".spend", year: q.year) %></p><p class="text-xl font-semibold lg:text-lg"><%= money(q.total, q.currency) %></p><% end %>
-    <%= link_to household_records_path(Current.household, status: "unpaid"), class: "btn-press rounded-xl bg-white p-3 lg:flex lg:items-baseline lg:gap-2 lg:px-3.5 lg:py-2 hover:bg-red-100" do %><p class="text-sm text-gray-600"><%= t("records.status.unpaid") %></p><p class="text-xl font-semibold lg:text-lg text-red-700"><%= @counts[:unpaid] %></p><% end %>
-    <%= link_to household_records_path(Current.household, status: "overdue"), class: "btn-press rounded-xl bg-white p-3 lg:flex lg:items-baseline lg:gap-2 lg:px-3.5 lg:py-2 hover:bg-amber-100" do %><p class="text-sm text-gray-600"><%= t("records.status.overdue") %></p><p class="text-xl font-semibold lg:text-lg text-red-700"><%= @counts[:overdue] %></p><% end %>
   </div>
   </div>
+
+  <%# The year (bills, or bills + my spending) with Unpaid and Overdue beside it, and with Add my spending on
+      the spending by kind (a panel on a computer, a sheet on a phone) %>
+  <div class="space-y-3 lg:flex lg:items-stretch lg:gap-4 lg:space-y-0">
+    <%= render "year" %>
+    <div class="grid grid-cols-2 gap-3 lg:w-56 lg:shrink-0 lg:grid-cols-1">
+      <%= link_to household_records_path(Current.household, status: "unpaid"), class: "btn-press flex items-baseline gap-2 rounded-xl bg-white px-3 py-2 hover:bg-red-100 lg:flex-col lg:justify-center" do %><span class="text-sm text-gray-600"><%= t("records.status.unpaid") %></span><span class="ml-auto text-xl font-semibold text-red-700 lg:ml-0"><%= @counts[:unpaid] %></span><% end %>
+      <%= link_to household_records_path(Current.household, status: "overdue"), class: "btn-press flex items-baseline gap-2 rounded-xl bg-white px-3 py-2 hover:bg-amber-100 lg:flex-col lg:justify-center" do %><span class="text-sm text-gray-600"><%= t("records.status.overdue") %></span><span class="ml-auto text-xl font-semibold text-red-700 lg:ml-0"><%= @counts[:overdue] %></span><% end %>
+    </div>
+    <% if q.spending? && q.spending_total.positive? %><%= render "my_kinds" %><% end %>
   </div>
 
   <%# Card discounts in the year: one folded line with the total and how many bills; open it (tap the line)
@@ -76,14 +82,15 @@
 
   <div class="grid gap-4 lg:grid-cols-2">
     <%= render "chart", title: q.all_years? ? t(".yearly") : t(".monthly"), option: @charts.monthly,
-          table: { columns: @charts.labels, rows: q.monthly_by_type.map { |type, values| [ t("records.types.#{type}"), values ] } } %>
+          table: { columns: @charts.labels, rows: q.monthly_by_type.map { |type, values| [ t("records.types.#{type}"), values ] } +
+                   (q.spending? ? [ [ t(".my_spending"), q.spending_by_bucket ] ] : []) } %>
     <%= render "chart", title: t(".utilities"), option: @charts.utilities,
-          extra: link_to(t(".switch_to", mode: t(".modes.#{(DashboardQuery::MODES - [ @utility_query.mode ]).first}")), household_dashboard_path(Current.household, year: q.year_param, currency: q.currency, type: q.record_type, mode: q.mode, utility_mode: (DashboardQuery::MODES - [ @utility_query.mode ]).first, cycle_category: @cycle_category&.id, cycle_view: @cycle_view), class: "text-xs text-blue-700 underline"),
+          extra: link_to(t(".switch_to", mode: t(".modes.#{(DashboardQuery::MODES - [ @utility_query.mode ]).first}")), household_dashboard_path(Current.household, year: q.year_param, currency: q.currency, type: q.record_type, mode: q.mode, utility_mode: (DashboardQuery::MODES - [ @utility_query.mode ]).first, cycle_category: @cycle_category&.id, cycle_view: @cycle_view, spending: (@spending_on ? "1" : nil)), class: "text-xs text-blue-700 underline"),
           table: { columns: @charts.labels(@utility_query), rows: @utility_query.utility_trend.map { |c, values| [ c.name, values ] } } %>
     <% if @cycle_category %>
       <div class="lg:col-span-2">
         <% cycles = q.cycles(@cycle_category, gaps: @cycle_view == "timeline") %>
-        <% keep = { year: q.year_param, currency: q.currency, type: q.record_type, mode: q.mode, utility_mode: @utility_query.mode } %>
+        <% keep = { year: q.year_param, currency: q.currency, type: q.record_type, mode: q.mode, utility_mode: @utility_query.mode, spending: (@spending_on ? "1" : nil) } %>
         <% pill = ->(on) { "btn-press press-sm rounded-full px-2.5 py-0.5 text-xs text-gray-900 #{on ? 'bg-blue-200' : 'bg-white'}" } %>
         <% switches = capture do %>
           <div class="flex flex-wrap items-center gap-1.5">
@@ -102,7 +109,7 @@
       </div>
     <% end %>
     <%= render "chart", title: t(".categories"), option: @charts.categories,
-          table: { columns: [ t(".amount") ], rows: q.by_category.map { |c, v| [ c.name, [ v ] ] } } %>
+          table: { columns: [ t(".amount") ], rows: q.by_category.map { |c, v| [ c.name, [ v ] ] } + q.spending_by_kind.map { |k, v| [ @charts.spending_kind_label(k), [ v ] ] } } %>
     <%= render "chart", title: t(".payment_methods"), option: @charts.payment_methods,
           table: { columns: [ t(".amount") ], rows: q.by_payment_method.map { |pm, v| [ pm&.name || t(".no_payment_method"), [ v ] ] } } %>
     <div class="lg:col-span-2">

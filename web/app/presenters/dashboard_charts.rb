@@ -1,7 +1,9 @@
 # ECharts options for the dashboard (PRD §8). Every data point carries the filters its drill-down
 # uses (`filters`), and box plot outliers carry their record_id, so clicks map back to records.
+# With Add my spending on, the person's spending is green (bars link to the Spending tab).
 class DashboardCharts
-  COLORS = { "expense" => "#2563eb", "maintenance" => "#16a34a", "tax" => "#d97706" }.freeze
+  COLORS = { "expense" => "#2563eb", "maintenance" => "#0d9488", "tax" => "#d97706" }.freeze
+  SPENDING_COLOR = "#16a34a"
   YEAR_COLORS = [ "#f59e0b", "#2563eb", "#9ca3af", "#16a34a", "#7c3aed" ].freeze
 
   def initialize(query, utility_query:)
@@ -15,6 +17,10 @@ class DashboardCharts
     series = @q.monthly_by_type.map do |type, values|
       { name: I18n.t("records.types.#{type}"), type: "bar", stack: "spend", itemStyle: { color: COLORS[type] },
         data: values.zip(@q.buckets).map { |v, b| point(v, @q, **@q.bucket_filter(b), record_type: type) } }
+    end
+    if @q.spending?
+      series << { name: I18n.t("dashboards.show.my_spending"), type: "bar", stack: "spend", itemStyle: { color: SPENDING_COLOR },
+        data: @q.spending_by_bucket.zip(@q.buckets).map { |v, b| spending_point(v, (format("%d-%02d", @q.year, b) unless @q.all_years?)) } }
     end
     base(legend: true).merge(xAxis: { type: "category", data: labels }, yAxis: { type: "value" }, series:)
   end
@@ -35,12 +41,17 @@ class DashboardCharts
     base(legend: true).merge(xAxis: { type: "category", data: labels(@utility) }, yAxis: { type: "value" }, series:)
   end
 
+  # Bill categories, then (Add my spending) the person's kinds in green, each linking to the Spending tab
   def categories
-    rows = @q.by_category
-    base.merge(xAxis: { type: "value" }, yAxis: { type: "category", data: rows.map { |c, _| c.name }.reverse, axisLabel: { width: 90, overflow: "truncate" } },
+    rows = @q.by_category.map { |c, v| [ c.name, point(v, @q, category_id: c.id) ] } +
+      @q.spending_by_kind.map { |kind, v| [ spending_kind_label(kind), spending_point(v, @q.spending_last_month, kind:) ] }
+    base.merge(xAxis: { type: "value" }, yAxis: { type: "category", data: rows.map(&:first).reverse, axisLabel: { width: 90, overflow: "truncate" } },
       grid: { left: 100, right: 24, top: 16, bottom: 24 },
-      series: [ { type: "bar", data: rows.reverse.map { |c, v| point(v, @q, category_id: c.id) } } ])
+      series: [ { type: "bar", data: rows.reverse.map(&:last) } ])
   end
+
+  # The kind's name with "· My spending", as the category chart and its table show it
+  def spending_kind_label(kind) = I18n.t("dashboards.show.my_spending_kind", kind: kind.name)
 
   def payment_methods
     rows = @q.by_payment_method
@@ -138,6 +149,12 @@ class DashboardCharts
   def money(amount) = ApplicationController.helpers.money(amount, @utility.currency)
 
   def point(value, query, **filters) = { value: value.to_f.round(2), filters: drill(query, **filters) }
+
+  # A green spending bar; with a month it opens that month (and kind) on the Spending tab
+  def spending_point(value, month, kind: nil)
+    url = Rails.application.routes.url_helpers.household_spendings_path(@q.household, month:, kind: kind&.id) if month
+    { value: value.to_f.round(2), itemStyle: { color: SPENDING_COLOR }, url: }.compact
+  end
 
   def drill(query, **filters)
     { mode: query.mode, year: query.year, currency: query.currency, record_type: query.record_type }.merge(filters).compact

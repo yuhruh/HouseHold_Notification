@@ -5,6 +5,9 @@
 # nil) covers every year, and the monthly charts then have one bucket per year instead of per month.
 # A card discount lowers spend (it's what you paid), but charts that compare bills (the utility trend,
 # billing cycles, the box plot) use the bill: Amount Paid + Discount, so a discount isn't a cheap month.
+# With spending_user (Add my spending), that person's own spending is added to the year card, the
+# monthly bars and By Category: by its day (spent_on) in both modes, and only with All Types, since
+# spending is no bill type. Other members' spending is never counted.
 class DashboardQuery
   MODES = %w[paid period].freeze
   ALL = "all"
@@ -15,10 +18,11 @@ class DashboardQuery
   # discount added back
   Piece = Data.define(:record, :year, :month, :amount, :bill)
 
-  attr_reader :household, :mode, :year, :currency, :record_type
+  attr_reader :household, :mode, :year, :currency, :record_type, :spending_user
 
-  def initialize(household, mode: "paid", year:, currency:, record_type: nil)
+  def initialize(household, mode: "paid", year:, currency:, record_type: nil, spending_user: nil)
     @household = household
+    @spending_user = spending_user
     @mode = MODES.include?(mode.to_s) ? mode.to_s : "paid"
     @year = year.nil? || year.to_s == ALL ? nil : year.to_i
     @currency = Household::CURRENCIES.include?(currency) ? currency : household.default_currency
@@ -26,8 +30,37 @@ class DashboardQuery
   end
 
   def with(**changes)
-    self.class.new(household, mode:, year:, currency:, record_type:, **changes)
+    self.class.new(household, mode:, year:, currency:, record_type:, spending_user:, **changes)
   end
+
+  # Add my spending is on and counts (a bill type filter leaves it out)
+  def spending? = spending_user.present? && record_type.nil?
+
+  # The person's own spending in the year (every year when all years), this currency
+  def spending_rows
+    return [] unless spending?
+    @spending_rows ||= begin
+      scope = household.spendings.of(spending_user).where(currency:).includes(:kind)
+      scope = scope.where(spent_on: Date.new(year, 1, 1)..Date.new(year, 12, 31)) unless all_years?
+      scope.to_a
+    end
+  end
+
+  def spending_total = spending_rows.sum(&:amount)
+
+  # One sum per chart bucket (month, or year when all years)
+  def spending_by_bucket
+    sums = spending_rows.group_by { |s| all_years? ? s.spent_on.year : s.spent_on.month }.transform_values { |list| list.sum(&:amount) }
+    buckets.map { |b| sums[b] || 0 }
+  end
+
+  # [[kind, sum]], largest first
+  def spending_by_kind
+    spending_rows.group_by(&:kind).transform_values { |list| list.sum(&:amount) }.sort_by { |_, v| -v }
+  end
+
+  # The newest month with spending ("2026-12"), for links to the Spending tab
+  def spending_last_month = spending_rows.map(&:spent_on).max&.strftime("%Y-%m")
 
   def all_years? = year.nil?
 
@@ -35,7 +68,7 @@ class DashboardQuery
   def year_param = year || ALL
 
   # Chart buckets: months 1–12 of the year, or every year with spend when all years are shown
-  def buckets = all_years? ? all_pieces.map(&:year).uniq.sort : (1..12).to_a
+  def buckets = all_years? ? (all_pieces.map(&:year) + spending_rows.map { it.spent_on.year }).uniq.sort : (1..12).to_a
 
   # The pieces filter that selects one bucket
   def bucket_filter(bucket) = all_years? ? { year: bucket } : { month: bucket }
@@ -127,8 +160,9 @@ class DashboardQuery
 
   def years
     paid = household.records.where(currency:).where.not(paid_on: nil)
+    spent = spending_user ? household.spendings.of(spending_user).where(currency:).distinct.pluck(Arel.sql("EXTRACT(YEAR FROM spent_on)::int")) : []
     ([ Date.current.year, year ].compact + paid.distinct.pluck(Arel.sql("EXTRACT(YEAR FROM paid_on)::int")) +
-      paid.distinct.pluck(:period_year, :period_end_year).flatten).uniq.sort.reverse
+      paid.distinct.pluck(:period_year, :period_end_year).flatten + spent).uniq.sort.reverse
   end
 
   # Unpaid now, in the viewer's today

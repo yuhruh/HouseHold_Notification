@@ -92,4 +92,50 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "details#card_discounts dl dd", text: "NT$150 · 2 筆"
     assert_select "details#card_discounts li span.rounded-md", text: "Pi 幣"
   end
+  test "add my spending: the year card adds only your own spending, by kind; the switch keeps the filters" do
+    travel_to Time.zone.local(2026, 12, 17, 12)
+    alex, sam = users(:alex), users(:google_only)
+    Record.where(household: @home).delete_all # the setup's bill is in the real current year
+    water = @home.categories.find_by!(name_zh: "水費")
+    @home.records.create!(record_type: "expense", category: water, period: Period.parse(2026, "1月-2月"), amount_required: 580, amount_paid: 580, paid_on: Date.new(2026, 1, 20))
+    [ alex, sam ].each { SpendingKind.seed_for(it, @home) }
+    kind = ->(user, name) { @home.spending_kinds.find_by!(user:, name_zh: name) }
+    @home.spendings.create!(user: alex, kind: kind.(alex, "餐飲"), spent_on: Date.new(2026, 12, 16), amount: 150)
+    @home.spendings.create!(user: alex, kind: kind.(alex, "剪髮"), spent_on: Date.new(2026, 3, 1), amount: 50)
+    @home.spendings.create!(user: sam, kind: kind.(sam, "餐飲"), spent_on: Date.new(2026, 12, 16), amount: 9_999)
+    sign_in_as alex
+
+    get household_dashboard_path(@home, year: 2026)
+    assert_select "[data-analysis-year]", text: /2026 已繳.*NT\$580/m
+    assert_select "a[data-add-spending][role=switch][aria-checked=false][href=?]", household_dashboard_path(@home, year: 2026, spending: "1")
+    assert_select "[data-my-spending]", 0
+    assert_select "[data-year-spending]", 0
+
+    get household_dashboard_path(@home, year: 2026, mode: "period", spending: "1")
+    assert_select "[data-analysis-year]", text: /2026 總花費.*NT\$780.*帳單 NT\$580 · 74%.*我的花費 NT\$200 · 26%/m
+    assert_select "[data-year-total]", "NT$780"
+    assert_select "a[data-add-spending][aria-checked=true][href=?]", household_dashboard_path(@home, year: 2026, mode: "period", spending: "0")
+    assert_select "a[data-year-spending][href=?]", household_dashboard_path(@home, year: 2026, mode: "period", spending: "1", kinds: "1", anchor: "my_spending")
+    assert_select "[data-my-spending].hidden", text: /2026 我的花費 · NT\$200.*餐飲.*NT\$150.*剪髮.*NT\$50/m
+    assert_select "[data-my-spending] a[href=?]", household_spendings_path(@home, month: "2026-12")
+    assert_select "a[aria-current=true][href*='spending=1']", text: "依帳單期間"
+    assert_select "input[type=hidden][name=spending][value='1']"
+    assert_no_match(/9,999/, response.body, "another member's spending never shows")
+    monthly = JSON.parse(css_select("[data-controller=chart]").first["data-chart-option-value"])
+    mine = monthly["series"].find { it["name"] == "我的花費" }
+    assert_equal 150.0, mine["data"][11]["value"]
+    assert_equal household_spendings_path(@home, month: "2026-12"), mine["data"][11]["url"]
+
+    get household_dashboard_path(@home, year: 2026, spending: "1", kinds: "1")
+    assert_select "section[data-my-spending].fixed"
+    assert_select "a[aria-label='關閉'][href=?]", household_dashboard_path(@home, year: 2026, spending: "1")
+
+    get household_dashboard_path(@home, year: 2026, spending: "1", host: "evil.example", only_path: "false", protocol: "https")
+    assert_select "a[data-add-spending][href=?]", household_dashboard_path(@home, year: 2026, spending: "0")
+    assert_no_match(/evil\.example/, response.body, "only the page's own filters are carried over")
+
+    get household_dashboard_path(@home, year: 2026, spending: "1", type: "tax")
+    assert_select "[data-add-spending][aria-disabled=true]", text: /只在「全部類型」時可用/
+    assert_select "[data-analysis-year]", text: /2026 已繳/
+  end
 end

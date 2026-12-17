@@ -165,12 +165,6 @@ class DashboardQuery
       paid.distinct.pluck(:period_year, :period_end_year).flatten + spent).uniq.sort.reverse
   end
 
-  # Unpaid now, in the viewer's today
-  def unpaid_counts(today: Date.current)
-    unsettled = household.records.where(settled: false, currency:)
-    { unpaid: unsettled.count, overdue: unsettled.where(due_on: ...today).count }
-  end
-
   # Drill-down rows: each record with the amount it contributes under the same filters (basis: :bill
   # for a utility trend point)
   def drilldown(basis: :amount, **filters)

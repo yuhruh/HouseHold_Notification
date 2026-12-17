@@ -138,4 +138,37 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "[data-add-spending][aria-disabled=true]", text: /只在「全部類型」時可用/
     assert_select "[data-analysis-year]", text: /2026 已繳/
   end
+  test "To Pay, Overdue and Coming Up on Analysis are the Bills tabs' own numbers, not every unpaid bill" do
+    travel_to Time.zone.local(2026, 12, 18, 12)
+    Record.where(household: @home).delete_all
+    gas, power = %w[瓦斯費 電費].map { @home.categories.find_by!(name_zh: it) }
+    ac = @home.categories.find_by!(name_zh: "冷氣清洗")
+    bill = ->(category, months, due_on, amount, type: "expense") do
+      @home.records.create!(record_type: type, category:, period: Period.parse(2026, months), due_on:, amount_required: amount)
+    end
+    # Like the screenshot: gas and power due soon, an upkeep bill due soon, one due in 45 days, one waiting
+    bill.(gas, "9月-10月", Date.new(2026, 12, 21), 416)
+    bill.(power, "9月-10月", Date.new(2026, 12, 28), 3_257)
+    bill.(ac, "12月", Date.new(2026, 12, 30), 1_500, type: "maintenance")
+    bill.(power, "11月-12月", Date.new(2027, 2, 1), 2_900)
+    bill.(@home.categories.find_by!(name_zh: "水費"), "11月-12月", nil, nil)
+    assert_equal 5, @home.records.where(settled: false).count, "five bills not paid yet"
+    sign_in_as users(:alex)
+
+    get household_pending_path(@home)
+    badge = ->(label) { css_select("nav a").find { it.text.include?(label) }&.css("span")&.last&.text.to_i }
+    to_pay, coming_up = badge.("待繳"), badge.("即將到來")
+    assert_equal [ 3, 2 ], [ to_pay, coming_up ]
+
+    get household_dashboard_path(@home, year: 2026)
+    assert_select "a[data-analysis-tile=to_pay][href=?]", household_pending_path(@home), text: /#{to_pay}/
+    assert_select "a[data-analysis-tile=overdue]", text: /0/
+    assert_select "a[data-analysis-tile=coming_up][href=?]", household_coming_up_path(@home), text: /#{coming_up}/
+    assert_select "a[data-analysis-tile]", text: /5/, count: 0
+
+    travel_to Time.zone.local(2026, 12, 22, 12) # gas is now a day late
+    get household_dashboard_path(@home, year: 2026)
+    assert_select "a[data-analysis-tile=overdue]", text: /1/
+    assert_select "a[data-analysis-tile=to_pay]", text: /3/
+  end
 end

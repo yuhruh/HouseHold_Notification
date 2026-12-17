@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.56.1"
+  date: 2026-12-18
+  en:
+    - "Expense Analysis: To Pay and Overdue now show the same numbers as the Bills tab (Unpaid used to count bills not due yet too). A new Coming Up tile shows the bills that aren't due yet."
+  zh-TW:
+    - "支出分析：「待繳」和「逾期」現在和帳單分頁的數字一樣（原本的「未繳」連還沒到期的帳單也算進去）。新增「即將到來」，顯示還沒到期的帳單。"
 - version: "1.56.0"
   date: 2026-12-18
   en:

@@ -12,7 +12,8 @@ class DashboardsController < ApplicationController
       currency: params[:currency], record_type: params[:type].presence, spending_user: (Current.user if params[:spending] == "1"))
     @utility_query = @query.with(mode: params[:utility_mode].presence_in(DashboardQuery::MODES) || "period", record_type: nil, spending_user: nil)
     @charts = DashboardCharts.new(@query, utility_query: @utility_query)
-    @counts = @query.unpaid_counts
+    # To Pay, Overdue and Coming Up by the Bills tabs' own rule, so the numbers match their red/sky badges
+    @to_pay = Records::ToPay.new(Current.household)
     # Bills by billing cycle: one utility category (水費 first), as a timeline or year against year
     @cycle_category = @query.utility_categories.find { |c| c.id == params[:cycle_category].to_i } || @query.utility_categories.first
     @cycle_view = params[:cycle_view].presence_in(CYCLE_VIEWS) || CYCLE_VIEWS.first

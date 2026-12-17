@@ -7,7 +7,7 @@
 <% month_name = l(@month_start, format: :spending_month) %>
 <% link_for = ->(**changes) { household_spendings_path(household, { month: @month_start.strftime("%Y-%m"), day: (params[:day] if @day), kind: @kind&.id }.merge(changes).compact) } %>
 <div class="mx-auto w-full max-w-6xl space-y-4 py-4">
-  <%= page_title("expense.png", t(".title")) %>
+  <%= page_title("spending.png", t(".title")) %>
   <p class="text-center text-gray-700"><%= t(".purpose") %></p>
   <%= render "shared/flash" %>
   <%= turbo_frame_tag "spending_month", data: { turbo_action: "advance" } do %>

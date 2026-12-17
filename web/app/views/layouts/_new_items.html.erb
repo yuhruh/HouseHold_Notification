@@ -10,7 +10,7 @@
 <% items = {
      record: [ "new_entry.png", new_household_record_path(household), :card_record, nil ],
      supply: [ "add.png", new_household_supply_path(household), :card_supply, nil ],
-     spending: [ "expense.png", new_household_spending_path(household), :card_spending, nil ],
+     spending: [ "spending.png", new_household_spending_path(household), :card_spending, nil ],
      scan: [ "import.png", scan_household_supplies_path(household), :short_scan, nil ],
      receipt: [ "payment.png", scan_household_supplies_path(household, mode: "receipt"), :short_receipt, nil ],
      purchase: [ "expense.png", restock_household_supplies_path(household), :short_purchase, modal_link_data ]

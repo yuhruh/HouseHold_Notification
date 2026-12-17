@@ -23,7 +23,7 @@
     <% end %>
   <% end %>
   <%= link_to new_household_spending_path(household), class: "btn-press col-span-2 flex items-center gap-3 rounded-2xl p-3 text-left text-gray-900 #{spending ? 'bg-green-100' : 'bg-white'}", data: { new_card: :spending } do %>
-    <%= image_tag "icons/expense.png", alt: "", class: "h-8 w-8 shrink-0 object-contain" %>
+    <%= image_tag "icons/spending.png", alt: "", class: "h-8 w-8 shrink-0 object-contain" %>
     <span class="flex min-w-0 flex-col"><span class="text-lg font-bold"><%= t("layouts.new_menu.card_spending") %></span><span class="text-xs text-gray-700"><%= t("layouts.new_menu.card_spending_hint") %></span></span>
   <% end %>
 </div>

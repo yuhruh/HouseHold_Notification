@@ -217,7 +217,7 @@ en:
             - "Owner, co-owner (edits records) and viewer (read-only). Invite people by email."
             - "Sign in with email and password or Google; one account can belong to several ledgers."
             - "The ledger menu at the top switches ledgers and opens Ledger Settings and Members; your menu has My Account, the theme (light, dark or your device's), the language (English or Traditional Chinese) and Sign Out."
-            - "On a phone, the tab bar at the bottom has Bills, Analysis and New Record. Put it on your home screen like an app (Android: one tap; iPhone and iPad: Safari → Add to Home Screen)."
+            - "On a phone, the tab bar at the bottom has Bills, Analysis, Spending, Supplies, Vehicles and New. Put it on your home screen like an app (Android: one tap; iPhone and iPad: Safari → Add to Home Screen)."
             - "The activity log shows who did what."
             - "The ledger home has one Bills card: what's to pay (overdue, due in 30 days and the most urgent bills) and the last 3 bills paid. Recurring Bills, Categories and Payment Methods sit below it under Ledger Setup."
             - "My Account: your photo, language, time zone, reminder time and theme; change your email or password, connect Google, choose notifications for each ledger, and see the devices you're signed in on (sign out the others in one tap)."
@@ -234,7 +234,17 @@ en:
             - "Spending by type per month (or per year), the water, electricity and gas trend, spending by category and payment method, and a spread of bill amounts."
             - "Water, electricity and gas by billing cycle, as a timeline or against the same period last year."
             - "Click a chart to see the records behind it; choose one year or all years."
-            - "Count spending by paid date or by billing period, with totals for what's paid, unpaid and overdue; on a computer these and the filters stay at the top while the charts scroll."
+            - "Count spending by paid date or by billing period, and choose what to count: Bills, My spending or Bills + my spending. The year card shows the total with a bar under it: bills in blue, your own spending in purple (or by kind)."
+            - "Bills to handle sits beside the year card: To Pay, Overdue and Coming Up, the same numbers as the Bills tabs, each opening its list. With My spending alone, your spending by kind takes its place and the charts that only hold bills are hidden."
+            - "Your spending is counted only for you: others in the ledger never see it. On a computer the title, filters and choices stay at the top while the charts scroll."
+        spending:
+          title: "Spending"
+          items:
+            - "Everyday spending that has no bill (lunch, coffee, the MRT, a haircut) goes in its own Spending tab. Only the person who adds it sees it, and every member can add their own, viewers too."
+            - "Add is a short form: How much, What for, a kind (Food, Transport, Shopping, Haircut, Other, or one you name), the day, what you paid with, and an optional Note of up to 500 characters for who with, where or why."
+            - "Checked as you type: a negative, 0 or too large amount, or a Note over 500 characters, shows a red line under the field and turns Save off."
+            - "The month as a calendar with each day's total and how it compares with last month, and the month by kind under it. Tap a day for its rows (each with its note's first line); tap a kind to see only it on the calendar."
+            - "New › Spending, the tab bar and the top menu lead to it; Expense Analysis can add it to the year."
         import:
           title: "Sheet import"
           items:

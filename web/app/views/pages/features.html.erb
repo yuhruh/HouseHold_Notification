@@ -9,7 +9,7 @@
   </header>
 
   <% { records: "records.png", scan: "new_entry.png", recurring: "recurring.png", reminders: "reminder.png", household: "apartment.png",
-       photos: "records.png", analysis: "dashboard.png", import: "import.png" }.each do |section, icon| %>
+       photos: "records.png", analysis: "dashboard.png", spending: "spending.png", import: "import.png" }.each do |section, icon| %>
     <%= render "pages/feature", icon:, title: t(".sections.#{section}.title"), items: t(".sections.#{section}.items") %>
   <% end %>
 

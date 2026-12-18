@@ -37,6 +37,8 @@ totals per type) and adds:
 - **Supplies**: what the household keeps in stock, what it paid and where, a predicted run-out date
   for each item and a restock alert in time to buy more, with product barcodes and Taiwan e-invoice
   (發票) QR codes to fill things in;
+- **Spending**: everyday spending with no bill (lunch, a haircut), private to whoever adds it, as a
+  month calendar and by kind, which Expense Analysis can add to the year beside the bills;
 - **Vehicles**: cars and scooters with a fuel log scanned from the gas station's e-invoice, km/L per
   full tank, cost per km, monthly fuel spend and the real price per litre after discounts, with old
   fill-ups imported from a Scooter Helper (機車小幫手) backup and a CSV export.
@@ -160,14 +162,14 @@ Home Screen.
 - **Your menu** at the right: My Account, Theme (Light / Dark / Auto) and Language switches, Getting
   Started, About This App, Install App and Sign Out. On a phone both menus open as sheets from the
   bottom.
-- Under 1550px a **tab bar** holds Bills, Analysis, Supplies, Vehicles and **New**. New asks **What do you want
-  to add?** with two big cards, **Bill** and **Supply**, always in the same places (the one for the
+- Under 1550px a **tab bar** holds Bills, Analysis, Spending, Supplies, Vehicles and **New**. New asks **What do you want
+  to add?** with three big cards, **Bill**, **Supply** and **Spending**, always in the same places (the one for the
   page you're on is tinted). Under them a light green box, **Other ways to add supplies**, holds
   **Scan barcode**, **Receipt / invoice** and **Restock**. On a phone it is a sheet from the bottom;
   from 640px it is a 520px card (near the bottom on an upright tablet, in the middle of the screen
   from 1024px). It closes on Cancel or a tap outside it. On a wider screen the header's **+ New ▾**
-  menu has the same choices in the same words and order, each with its one-line hint: Bill and
-  Supply on top (the current page's in blue), then **Other ways to add supplies**.
+  menu has the same choices in the same words and order, each with its one-line hint: Bill,
+  Supply and Spending on top (the current page's in blue), then **Other ways to add supplies**.
 - **Tips:** the first time someone reaches a spot, one tip points at it, once (where to add a bill,
   Used 1 on Supplies, Record Payment on an unpaid bill, the total on Expense Analysis, the New
   sheet). **Got it** or a tap anywhere saves it on the account, so it doesn't come back on any device.
@@ -219,14 +221,35 @@ Home Screen.
   cycles (timeline or against the same period last year), spend by category and by payment method,
   and a box plot of bill amounts.
 - Filter by year (or all years), currency and type, and count spending **By Paid Date** or **By
-  Billing Period**. Totals show what's paid, unpaid and overdue; each opens the records behind it.
+  Billing Period**. **Count** chooses what's counted: **Bills**, **My spending** or **Bills + my
+  spending** (remembered per browser; a type filter means bills). My spending is the signed-in
+  person's own (Spending tab), never anyone else's, and is purple in every chart.
+- The **year card** shows the total (Paid In / My spending in / Spent In 2026) with a bar under it:
+  blue for bills, split by kind for my spending, blue and purple for both; the number opens the
+  records behind it. Beside it, the same height, **Bills to handle** lists To Pay, Overdue and Coming
+  Up with the Bills tabs' own numbers, each opening its list. With my spending counted, **My spending
+  by kind** is a third card (a sheet on a phone, from the purple part of the bar). With My spending
+  alone there are no bills to handle, and the bill-only charts (utilities, billing cycles, payment
+  methods, bill amounts, card discounts) are hidden.
 - Clicking a chart element shows the records behind it: period, item with details, paid, paid date
   and payment method (cards on a phone). A bill split across periods shows its share.
 - A **Card Discounts In 2026** line under the totals adds up the year's discounts, by kind; tap it to
   see the bills. The water / electricity / gas chart counts the whole bill, so a discount doesn't
   look like a cheap month: those points are hollow rings that say how much came off.
-- On a computer the title, filters, count-by switch and totals stay pinned under the header while
+- On a computer the title, filters, count-by switch and Count stay pinned under the header while
   the charts scroll.
+
+**Spending** (`/h/:id/spendings`)
+- Everyday spending that has no bill: lunch, coffee, the MRT, a haircut. Each row belongs to the
+  person who added it and only they see it (any member, viewers too). Kept in the ledger's currency.
+- **Add** (also **New › Spending**) is a short form: **How much** (big, first), **What for**, a
+  **kind** (Food, Transport, Shopping, Haircut, Other, each with its colour, or **+ New kind**), the
+  **Day**, **Paid with** and an optional **Note** (up to 500 characters: who with, where, why, with a
+  live count). The amount is checked as it's typed: a negative, 0 or too large amount, like a Note
+  over 500 characters, puts a red line under the field and turns Save off; the server checks the same.
+- The month is a **calendar** with each day's total, this month against last, and the month **by
+  kind** under it. A tapped day opens its rows (a sheet on a phone, the right column on a computer),
+  each with its note's first line; a tapped kind shows only it on the calendar.
 
 **Supplies** (`/h/:id/supplies`)
 - Each item has a name, a category, a unit (piece, roll, bottle…) and a whole-number count.

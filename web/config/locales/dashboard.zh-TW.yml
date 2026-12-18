@@ -54,6 +54,8 @@ zh-TW:
       my_spending_kind: "%{kind} · 我的花費"
       my_spending_monthly: "我的每月花費"
       my_spending_yearly: "我的每年花費"
+    bills_to_handle:
+      title: "待處理帳單"
     year:
       spent: "%{year} 總花費"
       spent_all: "全部年度總花費"

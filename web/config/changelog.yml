@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.57.2"
+  date: 2026-12-18
+  en:
+    - "Expense Analysis: To Pay, Overdue and Coming Up are now one card, Bills to handle, beside the year and the same height. Tap a row to open its list."
+  zh-TW:
+    - "支出分析：待繳、逾期、即將到來合成一張「待處理帳單」卡片，放在年度卡片旁邊、一樣高。點任一列就會打開那個清單。"
 - version: "1.57.1"
   date: 2026-12-18
   en:

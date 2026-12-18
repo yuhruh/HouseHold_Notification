@@ -1,0 +1,23 @@
+<%# Bills to handle: the Bills tabs' own numbers (Records::ToPay) as one card of three rows, as tall as the year
+    card beside it. To Pay is the red badge (overdue, due within 30 days, upkeep coming up, no due date),
+    Overdue its first section, Coming Up the sky badge (not due yet). Each row opens its list %>
+<% rows = [
+  [ "to_pay", t("records.bills_switch.to_pay"), @to_pay.count, household_pending_path(Current.household), "bg-red-600", "text-red-700", "hover:bg-red-50" ],
+  [ "overdue", t("records.status.overdue"), @to_pay.overdue.size, household_pending_path(Current.household), "bg-red-800", "text-red-700", "hover:bg-amber-50" ],
+  [ "coming_up", t("records.bills_switch.coming_up"), @to_pay.coming_up_count, household_coming_up_path(Current.household), "bg-sky-600", "text-sky-800", "hover:bg-sky-50" ]
+] %>
+<section id="bills_to_handle" aria-labelledby="bills-to-handle-title" class="card-raised flex flex-col rounded-2xl bg-white px-4 pb-2 pt-3" data-bills-to-handle>
+  <h2 id="bills-to-handle-title" class="text-sm font-bold text-gray-600"><%= t(".title") %></h2>
+  <ul class="flex flex-1 flex-col divide-y divide-gray-200">
+    <% rows.each do |key, label, count, path, dot, number, hover| %>
+      <li class="flex flex-1">
+        <%= link_to path, class: "-mx-2 flex min-h-11 flex-1 items-center gap-3 rounded-lg px-2 text-gray-900 #{hover}", data: { analysis_tile: key } do %>
+          <span class="h-2.5 w-2.5 shrink-0 rounded-full <%= dot %>" aria-hidden="true"></span>
+          <span class="font-bold"><%= label %></span>
+          <span class="ml-auto text-2xl font-extrabold tabular-nums <%= number %>"><%= count %></span>
+          <span class="text-lg text-gray-400" aria-hidden="true">›</span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</section>

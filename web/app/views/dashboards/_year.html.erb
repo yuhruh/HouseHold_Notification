@@ -1,7 +1,7 @@
 <%# The year in one big number with a bar under it, for what Count (dashboards/_count_view) picked:
     Bills (Paid In 2026, a blue bar), My spending (the person's own, the bar split by kind; on a computer the
     kinds panel beside it names them) or Both (Spent In 2026, bills blue and my spending purple). On a
-    computer it takes two-fifths of the row, so the bar isn't page-wide. The number and the blue part open the bills behind it
+    computer it shares the row with Bills to handle (and the kinds), all one height. The number and the blue part open the bills behind it
     (drill-down); the purple part opens my spending by kind (a sheet on a phone, the panel beside it on a
     computer). A bill type filter (Tax…) counts bills only %>
 <% q = @query %>
@@ -16,7 +16,7 @@
              "both" => year ? t(".spent", year:) : t(".spent_all") }[shown] %>
 <% bill_share = all.positive? ? (bills / all * 100).round : 100 %>
 <% kinds_url = household_dashboard_path(Current.household, **analysis_params, kinds: "1", anchor: "my_spending") %>
-<section id="analysis_year" class="card-raised flex flex-col gap-3 rounded-2xl bg-white p-4 lg:w-2/5 lg:shrink-0" data-analysis-year="<%= shown %>">
+<section id="analysis_year" class="card-raised flex flex-col gap-3 rounded-2xl bg-white p-4 min-w-0" data-analysis-year="<%= shown %>">
   <%= link_to (shown == "mine" ? kinds_url : drill), class: "block rounded-lg hover:bg-gray-50", title: (t("dashboards.show.show_paid") unless shown == "mine"),
         data: (shown == "mine" ? {} : { turbo_frame: "drilldown", tip: "analysis" }) do %>
     <p class="text-sm font-bold text-gray-600"><%= label %></p>

@@ -111,7 +111,9 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "#analysis_year [data-spending-view]", 0, "Count sits by Count Spending, not in the year card"
     assert_select "[data-analysis-year=bills] a[data-turbo-frame=drilldown].bg-blue-500" # the blue bar under the number
     assert_select "[data-analysis-year=bills]", text: /帳單 NT\$580/
-    assert_select "[data-analysis-tile]", 3
+    assert_select "section[data-bills-to-handle]", text: /待處理帳單/ do
+      assert_select "li a[data-analysis-tile]", 3
+    end
     assert_select "a[data-view=bills][aria-checked=true]", "帳單"
     assert_select "a[data-view=both][aria-checked=false][href=?]", household_dashboard_path(@home, year: 2026, spending: "both"), "帳單 + 我的花費"
     assert_select "a[data-view=mine][href=?]", household_dashboard_path(@home, year: 2026, spending: "mine"), "我的花費"
@@ -141,8 +143,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "[data-analysis-year=mine]", text: /2026 我的花費.*NT\$200.*餐飲 NT\$150/m
     assert_select "[data-year-total]", "NT$200"
     assert_select "a[data-view=mine][aria-checked=true]"
-    assert_select "[data-analysis-tile]", 0, "To Pay, Overdue and Coming Up are bills: hidden with My spending"
-    assert_select "section[data-my-spending].lg\\:flex-1", text: /餐飲.*剪髮/m
+    assert_select "[data-bills-to-handle]", 0, "To Pay, Overdue and Coming Up are bills: hidden with My spending"
+    assert_select "[data-year-row] section[data-my-spending]", text: /餐飲.*剪髮/m
     assert_select "h2", text: "我的每月花費"
     %w[水費、電費、瓦斯費 帳單期間比較 依付款方式 各類別帳單金額分布].each { assert_select "h2", text: it, count: 0 }
     monthly = JSON.parse(css_select("[data-controller=chart]").first["data-chart-option-value"])

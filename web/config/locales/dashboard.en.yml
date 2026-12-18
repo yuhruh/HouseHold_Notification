@@ -54,6 +54,8 @@ en:
       my_spending_kind: "%{kind} · My spending"
       my_spending_monthly: "My Spending Each Month"
       my_spending_yearly: "My Spending Each Year"
+    bills_to_handle:
+      title: "Bills to handle"
     year:
       spent: "Spent In %{year}"
       spent_all: "Spent, All Years"

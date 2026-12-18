@@ -1,5 +1,5 @@
 <%# My spending or Both: the person's spending this year by kind, the widest bar the biggest kind, with a way to
-    the Spending tab. Computer: a panel beside the year card (the rest of the row with My spending, where the bill tiles hide). Phone: a sheet over the bottom of the page when
+    the Spending tab. Computer: a card beside the year card and Bills to handle, the same height. Phone: a sheet over the bottom of the page when
     the green part of the year bar is tapped (?kinds=1); tapping outside it or × closes it.
     m-0: the page's space-y margin would lift it off the edge %>
 <% q = @query %>
@@ -9,7 +9,7 @@
   <%= link_to "", close, class: "fixed inset-0 z-40 m-0 bg-slate-900/25 lg:hidden", "aria-hidden": "true", tabindex: "-1" %>
 <% end %>
 <section id="my_spending" aria-labelledby="my-spending-title" data-my-spending
-         class="<%= @kinds_open ? 'fixed inset-x-0 bottom-0 z-50 m-0 max-h-[75dvh] overflow-y-auto rounded-t-2xl border-t-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:static lg:max-h-none lg:rounded-2xl lg:border-2 lg:pb-4' : 'hidden rounded-2xl border-2 lg:block' %> space-y-3 border-(--card-line) bg-white p-4 <%= q.bills? ? 'lg:w-80 lg:shrink-0' : 'lg:flex-1' %>">
+         class="<%= @kinds_open ? 'fixed inset-x-0 bottom-0 z-50 m-0 max-h-[75dvh] overflow-y-auto rounded-t-2xl border-t-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:static lg:max-h-none lg:rounded-2xl lg:border-2 lg:pb-4' : 'hidden rounded-2xl border-2 lg:block' %> space-y-3 border-(--card-line) bg-white p-4 min-w-0">
   <div class="flex items-center justify-between gap-3">
     <h2 id="my-spending-title" class="text-lg font-extrabold"><%= t(".title", year: (q.all_years? ? t("dashboards.show.all_years") : q.year), amount: money(q.spending_total, q.currency)) %></h2>
     <% if @kinds_open %><%= link_to "×", close, class: "-mr-2 inline-flex h-11 w-11 items-center justify-center text-2xl text-gray-600 lg:hidden", "aria-label": t("spendings.index.close") %><% end %>

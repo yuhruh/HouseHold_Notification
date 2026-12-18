@@ -111,7 +111,7 @@ class DashboardSpendingTest < ActionDispatch::SystemTestCase
     shot("5-computer")
   end
 
-  test "computer: Count sits by Count Spending; the year card is two-fifths of the row; My spending hides the bill tiles" do
+  test "computer: Count sits by Count Spending; the year and Bills to handle, one height, half each; My spending hides it" do
     page.current_window.resize_to(1440, 1000)
     sign_in
     visit household_dashboard_path(@home, locale: "en", spending: "bills")
@@ -121,14 +121,20 @@ class DashboardSpendingTest < ActionDispatch::SystemTestCase
     assert_operator card.evaluate_script("this.getBoundingClientRect().width"), :<, row.evaluate_script("this.getBoundingClientRect().width") / 2,
       "the year bar is no longer as wide as the page"
     assert_selector "[data-analysis-tile]", count: 3
-    tile_top = find("[data-analysis-tile=to_pay]").evaluate_script("this.getBoundingClientRect().top")
-    assert_in_delta card.evaluate_script("this.getBoundingClientRect().top"), tile_top, 2, "the tiles sit beside the card"
+    box = ->(el) { el.evaluate_script("(r => [r.top, r.height, r.width])(this.getBoundingClientRect())") }
+    handle = find("section[data-bills-to-handle]", text: "Bills to handle")
+    (card_top, card_h, card_w), (h_top, h_h, h_w) = box.(card), box.(handle)
+    assert_in_delta card_top, h_top, 1, "Bills to handle sits beside the year card"
+    assert_in_delta card_h, h_h, 1, "the same height"
+    assert_in_delta card_w, h_w, 2, "each half the row"
     shot("6-computer-bills")
 
     find("a[data-view=mine]").click
     assert_selector "[data-analysis-year=mine]"
+    assert_no_selector "[data-bills-to-handle]"
     assert_no_selector "[data-analysis-tile]"
     assert_selector "section[data-my-spending]", visible: true, text: "Food"
+    assert_in_delta box.(find("#analysis_year"))[1], box.(find("section[data-my-spending]"))[1], 1, "the kinds card is as tall as the year card"
     shot("7-computer-mine")
   end
 end

@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.61.0"
+  date: 2026-12-18
+  en:
+    - "The Vehicles tab shows your own vehicle: your car in its body style and color, or your scooter if you only have scooters. With several cars, the first one on Vehicles."
+  zh-TW:
+    - "「車輛」分頁的圖示會換成你自己的車：汽車照它的車身和顏色；只有機車就顯示機車。有好幾台汽車時，顯示「車輛」頁上的第一台。"
 - version: "1.60.0"
   date: 2026-12-18
   en:

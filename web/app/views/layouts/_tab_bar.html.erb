@@ -1,11 +1,11 @@
 <%# Phone and tablet tab bar (under 1550px): Bills (To Pay and All), Expense Analysis, Spending, Supplies and Vehicles one
-    tap away at the bottom of every page, and New (the Add new sheet) for owners and co-owners. The layout leaves room for it %>
+    tap away at the bottom of every page (Vehicles with the household's own car or scooter, vehicles_tab_picture), and New (the Add new sheet) for owners and co-owners. The layout leaves room for it %>
 <% tabs = [
   [ "records.png", t("layouts.header.bills"), household_pending_path(household), current == :bills ],
   [ "dashboard.png", t("layouts.header.analysis"), household_dashboard_path(household), current == :dashboard ],
   [ "spending.png", t("layouts.header.spending"), household_spendings_path(household), current == :spending ],
   [ "ledger.png", t("layouts.header.supplies"), household_supplies_path(household), current == :supplies ],
-  [ "hatchback.png", t("layouts.header.vehicles"), household_vehicles_path(household), current == :vehicles ]
+  [ vehicles_tab_picture(household), t("layouts.header.vehicles"), household_vehicles_path(household), current == :vehicles ]
 ] %>
 <nav id="tab-bar" aria-label="<%= t("layouts.header.main_tabs") %>" class="fixed inset-x-0 bottom-0 z-40 border-t-2 border-(--card-line) bg-white pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 min-[1550px]:hidden">
   <ul class="mx-auto grid max-w-md items-end px-2 <%= writer ? 'grid-cols-6' : 'grid-cols-5' %>">

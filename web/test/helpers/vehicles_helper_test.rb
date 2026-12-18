@@ -54,4 +54,27 @@ class VehiclesHelperTest < ActionView::TestCase
     end
     assert_equal %w[hatchback sedan suv pickup_truck rv scooter], vehicle_pictures.keys
   end
+
+  test "the Vehicles tab: the first car in its style and color, else the first scooter, else the plain hatchback" do
+    home = households(:home)
+    assert_equal "hatchback.png", vehicles_tab_picture(home), "no vehicles"
+    assert_equal "hatchback.png", vehicles_tab_picture(nil), "no household"
+    scooter = make_vehicle(home, kind: "scooter", color: "yellow", nickname: "Cuxi")
+    assert_equal "vehicles/scooter_yellow.png", fresh_tab_picture(home), "only a scooter"
+    suv = make_vehicle(home, body_style: "suv", color: "silver", nickname: "RAV4")
+    assert_equal "vehicles/suv_silver.png", fresh_tab_picture(home), "a car wins over a scooter added before it"
+    make_vehicle(home, body_style: "sedan", color: "white", nickname: "Altis")
+    assert_equal "vehicles/suv_silver.png", fresh_tab_picture(home), "two cars: the first in Vehicles order"
+    suv.update!(color: nil)
+    assert_equal "suv.png", fresh_tab_picture(home), "no color: the plain picture"
+    suv.update!(archived_at: Time.current)
+    assert_equal "vehicles/sedan_white.png", fresh_tab_picture(home), "an archived car doesn't count"
+    scooter.update!(color: "red")
+    assert_equal "hatchback.png", fresh_tab_picture(households(:parents)), "each household its own"
+  end
+
+  def fresh_tab_picture(household)
+    @vehicles_tab_pictures = nil
+    vehicles_tab_picture(household)
+  end
 end

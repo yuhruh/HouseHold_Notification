@@ -104,4 +104,18 @@ class VehicleColorTest < ActionDispatch::SystemTestCase
     assert inside, "the saved RV's tile is scrolled into view"
     shot "4-edit-rv"
   end
+
+  test "phone: the Vehicles tab shows the scooter, then the car once there is one" do
+    home = households(:home)
+    make_vehicle(home, kind: "scooter", color: "yellow", nickname: "Cuxi")
+    sign_in
+    visit household_vehicles_path(home)
+    assert_selector "#tab-bar img[src*='vehicles/scooter_yellow']"
+    shot "5-tab-scooter"
+    make_vehicle(home, body_style: "suv", color: "silver", nickname: "RAV4")
+    visit household_vehicles_path(home)
+    assert_selector "#tab-bar img[src*='vehicles/suv_silver']"
+    assert_selector "h1 img[src*='vehicles/suv_silver']"
+    shot "6-tab-car"
+  end
 end

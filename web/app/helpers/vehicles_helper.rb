@@ -32,6 +32,18 @@ module VehiclesHelper
     Vehicle::BODY_STYLES.include?(style.to_s) ? style.to_s : "hatchback"
   end
 
+  # The Vehicles tab, the header's Vehicles link and the Vehicles title: the household's own vehicle, in Vehicles
+  # order (archived ones don't count). The first car in its style and color; with no car, the first scooter;
+  # with none, the plain hatchback. A path under icons/, e.g. "vehicles/suv_silver.png"; once per request
+  def vehicles_tab_picture(household)
+    @vehicles_tab_pictures ||= {}
+    @vehicles_tab_pictures[household&.id] ||= begin
+      kinds = household ? household.vehicles.active.ordered.pluck(:kind, :color, :body_style) : []
+      kind, color, style = kinds.find { it.first == "car" } || kinds.first
+      (kind ? vehicle_picture(kind, color, style) : "icons/hatchback.png").delete_prefix("icons/")
+    end
+  end
+
   # Every picture's URL, by shape (hatchback, sedan, scooter) and color ("" for none), for the form's live
   # preview (vehicle_color_controller)
   def vehicle_pictures

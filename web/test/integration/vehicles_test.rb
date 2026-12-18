@@ -72,6 +72,21 @@ class VehiclesTest < ActionDispatch::IntegrationTest
     assert_select "[data-vehicle-card='#{car.id}'] img[src*='icons/hatchback']"
   end
 
+  test "the Vehicles tab, header link and title show the household's own vehicle" do
+    sign_in_as users(:alex)
+    get household_pending_path(@home)
+    assert_select "#tab-bar img[src*='icons/hatchback']"
+    make_vehicle(@home, kind: "scooter", color: "yellow", nickname: "Cuxi")
+    get household_pending_path(@home)
+    assert_select "#tab-bar img[src*='vehicles/scooter_yellow']"
+    make_vehicle(@home, body_style: "suv", color: "silver", nickname: "RAV4")
+    get household_pending_path(@home)
+    assert_select "#tab-bar img[src*='vehicles/suv_silver']"
+    assert_select "header nav a[href='#{household_vehicles_path(@home)}'] img[src*='vehicles/suv_silver']"
+    get household_vehicles_path(@home)
+    assert_select "h1 img[src*='vehicles/suv_silver']"
+  end
+
   test "the old Car address opens Vehicles" do
     sign_in_as users(:alex)
     get "/h/#{@home.id}/car"

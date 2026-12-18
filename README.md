@@ -407,7 +407,7 @@ Home Screen.
 
 **Vehicles** (`/h/:id/vehicles`)
 - The ledger's cars and scooters (Brand · Model · Year, and a nickname to tell two apart), each with
-  the drawn car or scooter icon. A car's **Body style** (Hatchback or Sedan) and a **Color** (None + 10)
+  the drawn car or scooter icon. A car's **Body style** (Hatchback, Sedan, SUV, Pickup or RV, in one row you swipe) and a **Color** (None + 10)
   are two separate choices: the picture (`icons/vehicles/<style>_<color>.png`) follows both, and the
   form's tiles and preview change as you tap; a car saved before there was a choice is a hatchback.
   Fuel stays here: it doesn't go into Bills or Expense Analysis.

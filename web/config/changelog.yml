@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.60.0"
+  date: 2026-12-18
+  en:
+    - "Vehicles: three more body styles for a car: SUV, Pickup and RV. The styles are in one row you swipe sideways, and a color still keeps the style you picked."
+  zh-TW:
+    - "車輛：汽車多了三種車身：休旅車、皮卡車和露營車。車身排成一列，可以左右滑動；換顏色一樣不會動到選好的車身。"
 - version: "1.59.0"
   date: 2026-12-18
   en:

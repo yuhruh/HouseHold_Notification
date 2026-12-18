@@ -49,7 +49,8 @@ class VehiclesTest < ActionDispatch::IntegrationTest
     sign_in_as users(:alex)
     get new_household_vehicle_path(@home)
     assert_select "fieldset legend", "車身"
-    assert_select "input[type=radio][name='vehicle[body_style]']", 2
+    assert_select "input[type=radio][name='vehicle[body_style]']", 5
+    assert_select "[data-body-style=rv]", text: /露營車/
     assert_select "input[name='vehicle[body_style]'][value=hatchback][checked]", 1, "Hatchback to begin with"
 
     post household_vehicles_path(@home), params: { vehicle: { kind: "car", body_style: "sedan", model: "Altis", color: "red", fuel: "95", start_odometer: 41_000 } }
@@ -63,6 +64,9 @@ class VehiclesTest < ActionDispatch::IntegrationTest
 
     patch household_vehicle_path(@home, car), params: { vehicle: { color: "blue" } }
     assert_equal %w[sedan blue], [ car.reload.body_style, car.color ], "a new color keeps the style"
+    patch household_vehicle_path(@home, car), params: { vehicle: { body_style: "rv", color: "white" } }
+    get household_vehicles_path(@home)
+    assert_select "[data-vehicle-card='#{car.id}'] img[src*='vehicles/rv_white']"
     car.update_columns(body_style: nil, color: nil)
     get household_vehicles_path(@home)
     assert_select "[data-vehicle-card='#{car.id}'] img[src*='icons/hatchback']"

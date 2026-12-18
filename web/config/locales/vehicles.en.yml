@@ -52,6 +52,9 @@ en:
     body_styles:
       hatchback: "Hatchback"
       sedan: "Sedan"
+      suv: "SUV"
+      pickup_truck: "Pickup"
+      rv: "RV"
     colors:
       none: "None"
       white: "White"

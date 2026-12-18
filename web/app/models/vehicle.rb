@@ -4,9 +4,9 @@
 class Vehicle < ApplicationRecord
   KINDS = { car: "car", scooter: "scooter" }.freeze
   FUELS = %w[92 95 98 diesel].freeze
-  # A car's shape, only for its picture (icons/hatchback.png, icons/sedan.png); nil is a hatchback, as every
+  # A car's shape, only for its picture (icons/hatchback.png, sedan, suv, pickup_truck, rv); nil is a hatchback, as every
   # car was before there was a choice. Scooters have none
-  BODY_STYLES = %w[hatchback sedan].freeze
+  BODY_STYLES = %w[hatchback sedan suv pickup_truck rv].freeze
   # The paint, as on the Add/Edit swatches: [name, swatch hex]. Each has its picture under icons/vehicles/
   # (hatchback_red.png, sedan_red.png, scooter_red.png); no color is the black car or yellow scooter
   COLORS = { "white" => "#ffffff", "black" => "#1f2937", "silver" => "#c7cbd1", "gray" => "#6b7280", "red" => "#dc2626",

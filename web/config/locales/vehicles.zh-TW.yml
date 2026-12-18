@@ -52,6 +52,9 @@ zh-TW:
     body_styles:
       hatchback: "掀背車"
       sedan: "轎車"
+      suv: "休旅車"
+      pickup_truck: "皮卡車"
+      rv: "露營車"
     colors:
       none: "不選"
       white: "白色"

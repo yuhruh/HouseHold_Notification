@@ -164,3 +164,8 @@
 @keyframes used-line-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 .used-line-timer { animation: used-line-timer 8s linear forwards; }
 @media (prefers-reduced-motion: reduce) { .used-line-timer { animation: none; } }
+
+/* Vehicles › Add / Edit: the body style tiles in one row you swipe; no scrollbar, the cut-off tile and the
+   pips under it show there's more */
+.style-row { scrollbar-width: none; }
+.style-row::-webkit-scrollbar { display: none; }

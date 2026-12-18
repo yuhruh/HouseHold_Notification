@@ -43,7 +43,7 @@ class VehiclesHelperTest < ActionView::TestCase
     end
   end
 
-  test "a sedan has its own picture in every color; a car with no style is a hatchback" do
+  test "every body style has its own picture in every color; a car with no style is a hatchback" do
     assert_equal "icons/sedan.png", vehicle_picture("car", nil, "sedan")
     assert_equal "icons/vehicles/sedan_red.png", vehicle_picture("car", "red", "sedan")
     assert_equal "icons/vehicles/hatchback_red.png", vehicle_picture("car", "red", nil)
@@ -52,6 +52,6 @@ class VehiclesHelperTest < ActionView::TestCase
     [ nil, *Vehicle::COLORS.keys ].each do |color|
       Vehicle::BODY_STYLES.each { assert Rails.root.join("app/assets/images", vehicle_picture("car", color, it)).file?, "#{it} in #{color}" }
     end
-    assert_equal %w[hatchback sedan scooter], vehicle_pictures.keys
+    assert_equal %w[hatchback sedan suv pickup_truck rv scooter], vehicle_pictures.keys
   end
 end

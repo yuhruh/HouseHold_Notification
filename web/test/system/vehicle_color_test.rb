@@ -66,4 +66,42 @@ class VehicleColorTest < ActionDispatch::SystemTestCase
     assert_selector "[data-vehicle-card] img[src*='vehicles/sedan_blue']"
     shot "2-vehicles"
   end
+
+  test "phone: five body styles in one row you swipe; SUV then Red, RV keeps the red; Edit opens at the RV" do
+    home = households(:home)
+    sign_in
+    visit new_household_vehicle_path(home)
+    assert_selector "[data-body-style]", count: 5
+    row = find("[data-vehicle-color-target=styleRow]")
+    assert row.evaluate_script("this.scrollWidth > this.clientWidth"), "the row is wider than the screen: it scrolls"
+    assert_equal page.evaluate_script("(document.querySelector('.style-row').style.display = 'none', document.documentElement.scrollWidth)"),
+                 page.evaluate_script("(document.querySelector('.style-row').style.display = '', document.documentElement.scrollWidth)"),
+                 "the row (its hidden radios too) doesn't make the page wider"
+    assert_selector "[data-vehicle-color-target=pip][data-style=hatchback][data-on]"
+
+    fill_in "Model", with: "Hymer"
+    find("[data-body-style=suv]").click
+    find("label", exact_text: "Red").click
+    assert_selector "[data-vehicle-color-target=preview][src*='vehicles/suv_red']"
+    assert_selector "[data-vehicle-color-target=stylePicture][data-style=rv][src*='vehicles/rv_red']"
+    assert_selector "[data-vehicle-color-target=pip][data-style=suv][data-on]"
+    shot "3-suv-red"
+
+    find("[data-body-style=rv]").click
+    assert_selector "[data-vehicle-color-target=preview][src*='vehicles/rv_red']"
+    assert_selector "input[name='vehicle[color]'][value=red]:checked", visible: :all
+    assert_selector "[data-vehicle-color-target=pip][data-on]", count: 1
+    fill_in "Odometer now", with: "52000"
+    find("button[type=submit]").click
+    assert_selector "[data-vehicle-card] img[src*='vehicles/rv_red']"
+
+    visit edit_household_vehicle_path(home, home.vehicles.find_by!(model: "Hymer"))
+    assert_selector "input[name='vehicle[body_style]'][value=rv]:checked", visible: :all
+    inside = find("[data-body-style=rv]").evaluate_script(<<~JS)
+      (() => { const t = this.getBoundingClientRect(), r = this.parentElement.getBoundingClientRect()
+               return t.left >= r.left - 1 && t.right <= r.right + 1 })()
+    JS
+    assert inside, "the saved RV's tile is scrolled into view"
+    shot "4-edit-rv"
+  end
 end

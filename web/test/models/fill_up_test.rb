@@ -61,4 +61,24 @@ class FillUpTest < ActiveSupport::TestCase
     assert_not fill_up.valid?
     assert fill_up.errors.added?(:vehicle, :invalid)
   end
+
+  test "a typed Total works out the litres from the price, or the price from the litres; with both, it's only a check" do
+    base = { household: @home, filled_on: Date.current, odometer: 42_900, fuel: "95", typed_total: 1098 }
+    by_price = @car.fill_ups.new(**base, unit_price: 31.2)
+    assert by_price.valid?
+    assert_equal [ 35.19, 1098 ], [ by_price.litres.to_f, by_price.pump_total ]
+
+    by_litres = @car.fill_ups.new(**base, litres: 35.19)
+    assert by_litres.valid?
+    assert_equal 31.2, by_litres.unit_price.to_f
+
+    both = @car.fill_ups.new(**base, litres: 30, unit_price: 30)
+    assert both.valid?
+    assert_equal 900, both.pump_total
+  end
+
+  test "a station's discount is remembered by name (case and spaces aside) and self-service" do
+    assert_equal "中油 民生站|1", FillUp.station_key(" 中油  民生站 ", true)
+    assert_equal "cpc|0", FillUp.station_key("CPC", false)
+  end
 end

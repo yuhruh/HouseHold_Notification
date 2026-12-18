@@ -18,13 +18,18 @@ class FillUpsTest < ActionDispatch::IntegrationTest
     assert_select "form[data-controller=fuel-form]"
     assert_select "input[name='fill_up[filled_on]'][value='2026-12-12']"
     assert_select "input[name='fill_up[fuel]'][value='95'][checked]"
-    assert_select "select[name='fill_up[filled_by_id]'] option[selected]", text: /（你）/
+    # Litres, price and Total as three cards first, Paid right under them; no Filled to full, no Filled up by
+    assert_equal %w[fill_up[litres] fill_up[unit_price] fill_up[typed_total]], css_select("[data-amounts] input").map { it["name"] }
+    assert_select "[data-amounts] + p + p + section[data-paid-card]"
+    assert_select "input[type=checkbox][name='fill_up[full_tank]']", count: 0
+    assert_select "input[type=hidden][name='fill_up[full_tank]'][value=true]"
+    assert_select "select[name='fill_up[filled_by_id]']", count: 0
     vehicles = JSON.parse(css_select("form[data-controller=fuel-form]").first["data-fuel-form-vehicles-value"])
     assert_equal({ "last" => 42_566, "full" => 42_566, "since" => 0.0, "since_paid" => 0.0, "tank" => nil, "fuel" => "95" }, vehicles[@car.id.to_s])
 
     post household_fill_ups_path(@home), params: { fill_up: { vehicle_id: @car.id, filled_on: "2026-12-12", odometer: 42_900, fuel: "95", litres: "24.0",
                                                               unit_price: "30.0", discount_mode: "per_litre", discount_value: "1", discount_kind: "credit card",
-                                                              full_tank: "1", filled_by_id: users(:alex).id, paid_edited: "0", paid: "" } }
+                                                              full_tank: "true", paid_edited: "0", paid: "" } }
     assert_redirected_to household_vehicles_path(@home, view: "fill_ups")
     fill_up = @car.fill_ups.order(:odometer).last
     assert_equal [ 720, 696, "Credit card", users(:alex), users(:alex) ], [ fill_up.pump_total, fill_up.paid, fill_up.discount_kind, fill_up.filled_by, fill_up.created_by ]
@@ -90,5 +95,55 @@ class FillUpsTest < ActionDispatch::IntegrationTest
     assert_no_difference -> { FillUp.count } do
       post household_fill_ups_path(@home), params: { fill_up: { vehicle_id: @car.id, filled_on: "2026-12-12", odometer: 42_900, fuel: "95", litres: "24", unit_price: "30" } }
     end
+  end
+
+  test "Total + price: the litres are worked out on save, without JavaScript too; Total + litres: the price" do
+    post household_fill_ups_path(@home), params: { fill_up: { vehicle_id: @car.id, filled_on: "2026-12-12", odometer: 42_900, fuel: "95", litres: "",
+                                                              unit_price: "31.2", typed_total: "1098", full_tank: "true" } }
+    fill_up = @car.fill_ups.order(:odometer).last
+    assert_equal [ 35.19, 1098, users(:alex) ], [ fill_up.litres.to_f, fill_up.pump_total, fill_up.filled_by ]
+
+    post household_fill_ups_path(@home), params: { fill_up: { vehicle_id: @car.id, filled_on: "2026-12-12", odometer: 43_200, fuel: "95", litres: "35.19",
+                                                              unit_price: "", typed_total: "1098", full_tank: "true" } }
+    assert_equal 31.2, @car.fill_ups.order(:odometer).last.unit_price.to_f
+  end
+
+  test "the station's discount: last time's at the same station and self-service, filled in for you to check" do
+    @car.fill_ups.order(:odometer).last.update!(station: "中油 民生站", self_service: true, discount_mode: "per_litre", discount_value: 0.8, discount_kind: "自助")
+    get new_household_fill_up_path(@home, vehicle_id: @car.id)
+    assert_select "input[name='fill_up[station]'][value='中油 民生站']"
+    assert_select "input[type=checkbox][name='fill_up[self_service]'][checked]"
+    assert_select "input[name='fill_up[discount_value]'][value='0.8']"
+    assert_select "fieldset[data-auto] [data-fuel-form-target=stationNote]:not([hidden])", text: /中油 民生站 · 自助/
+    stations = JSON.parse(css_select("form[data-controller=fuel-form]").first["data-fuel-form-stations-value"])
+    assert_equal({ "mode" => "per_litre", "value" => 0.8, "kind" => "自助" }, stations["中油 民生站|1"])
+    assert_nil stations["中油 民生站|0"]
+
+    # Another station's last fill-up had no discount: nothing is filled in
+    @car.fill_ups.order(:odometer).last.update!(station: "台塑", self_service: false, discount_value: nil)
+    get new_household_fill_up_path(@home, vehicle_id: @car.id)
+    assert_select "input[name='fill_up[discount_value]']:not([value])"
+    assert_select "[data-fuel-form-target=stationNote][hidden]"
+  end
+
+  test "Paid with: + New payment method is added and used" do
+    get new_household_fill_up_path(@home, vehicle_id: @car.id)
+    assert_select "select[name='fill_up[payment_method_id]'] option[value=new]"
+    assert_difference -> { @home.payment_methods.count } do
+      post household_fill_ups_path(@home), params: { fill_up: { vehicle_id: @car.id, filled_on: "2026-12-12", odometer: 42_900, fuel: "95", litres: "24",
+                                                                unit_price: "30", payment_method_id: "new", full_tank: "true" },
+                                                     new_payment_method: { name: "LINE Pay", kind: "e_wallet" } }
+    end
+    assert_equal "LINE Pay", @car.fill_ups.order(:odometer).last.payment_method.name
+  end
+
+  test "editing a top-up keeps it a top-up, and keeps who filled up" do
+    top_up = @car.fill_ups.find_by!(full_tank: false)
+    top_up.update!(filled_by: nil)
+    get edit_household_fill_up_path(@home, top_up)
+    assert_select "input[type=hidden][name='fill_up[full_tank]'][value=false]"
+    patch household_fill_up_path(@home, top_up), params: { fill_up: { station: "台塑", full_tank: "false" } }
+    top_up.reload
+    assert_equal [ false, nil, "台塑" ], [ top_up.full_tank, top_up.filled_by, top_up.station ]
   end
 end

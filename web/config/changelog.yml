@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.62.0"
+  date: 2026-12-19
+  en:
+    - "Log a fill-up is simpler: Litres, Price per litre and Total come first as three cards. Fill in any two and the third is worked out, with Paid right under them."
+    - "Pick the station and Self-service, and the discount from your last fill-up there fills in for you to check. Paid with can add a new payment method. Filled to full and Filled up by are gone."
+  zh-TW:
+    - "記一筆加油更簡單了：公升數、每公升價格和金額變成最上面的三張卡片，填任兩個，第三個自動算出，實付就在下面。"
+    - "選好加油站和「自助」，折扣會照你上次在那裡加油時填好，讓你確認。付款方式可以直接新增。「加滿」和「誰加的」拿掉了。"
 - version: "1.61.0"
   date: 2026-12-18
   en:

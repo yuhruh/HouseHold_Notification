@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -208,6 +208,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_140000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.uuid "fill_up_import_id"
+    t.boolean "self_service", default: false, null: false
     t.index ["created_by_id"], name: "index_fill_ups_on_created_by_id"
     t.index ["fill_up_import_id"], name: "index_fill_ups_on_fill_up_import_id"
     t.index ["filled_by_id"], name: "index_fill_ups_on_filled_by_id"

@@ -415,9 +415,14 @@ Home Screen.
   Fuel stays here: it doesn't go into Bills or Expense Analysis.
 - **Log a fill-up** by scanning the gas station's Taiwan e-invoice (litres, price, date and the
   discount line are filled in; the parser skips negative lines, so the discount is the item amounts
-  minus the invoice total) or by typing it in: odometer, litres, price per litre and any discount,
-  per litre or on the total. The choice is remembered on the device, and who filled up is you unless
-  it's changed.
+  minus the invoice total) or by typing it in. The form opens with three cards, Litres · Price per
+  litre · Total: any two typed and the third is worked out (tagged auto; `typed_total` does the same
+  on the server without JavaScript), with Paid right under them. Then vehicle, date, odometer, fuel,
+  the station with Self-service, the discount (per litre or on the total) and Paid with, which can add
+  a new payment method. The station's discount is remembered: the last fill-up at the same station
+  (name, case aside) and self-service or not fills it in, tinted, to check. Scan or type is
+  remembered on the device; who filled up is you, and every new fill-up counts as a full tank (an
+  imported top-up keeps its own).
 - **km/L per full tank** (`Vehicles::Tanks`): the km since the previous full fill-up over every litre
   put in since, so a top-up's litres count in the next full tank. A fill-up marked "I missed one
   before this" starts a new run instead of inventing a number, and a tank 5% under the recent average

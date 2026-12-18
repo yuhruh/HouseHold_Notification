@@ -2,7 +2,9 @@
 # litre (NT$1 off each litre with a card) or on the total (a NT$10 coupon). Worked out on save: the
 # pump total and what was paid (pump total − discount), unless the receipt's own total was typed over
 # it (paid_edited). A top-up (not filled to full) gets no km/L of its own: its litres count in the next
-# full tank (Vehicles::Tanks).
+# full tank (Vehicles::Tanks). The form takes any two of Litres, Price per litre and Total (typed_total,
+# the pump's amount before the discount): with Total typed and Litres or the price left out, the missing one
+# is worked out from it here too, so the form works without JavaScript. Litres and the price are what's kept.
 class FillUp < ApplicationRecord
   DISCOUNT_MODES = %w[per_litre total].freeze
   MAX_AMOUNT = 1_000_000
@@ -13,6 +15,8 @@ class FillUp < ApplicationRecord
   belongs_to :filled_by, class_name: "User", optional: true
   belongs_to :created_by, class_name: "User", optional: true
   belongs_to :fill_up_import, optional: true # brought in from another app's backup
+
+  attribute :typed_total, :decimal
 
   normalizes :discount_kind, with: ->(text) { text.to_s.squish.presence }
   normalizes :station, with: ->(text) { text.to_s.squish.presence }
@@ -33,7 +37,7 @@ class FillUp < ApplicationRecord
   validates :invoice_no, uniqueness: { scope: :household_id }, allow_nil: true
   validate :discount_within_total, :same_household
 
-  before_validation :set_currency, :work_out_paid, :match_discount_kind
+  before_validation :set_currency, :work_out_from_total, :work_out_paid, :match_discount_kind
 
   # Oldest first, the way prices and tanks are compared
   scope :chronological, -> { order(:filled_on, :odometer, :id) }
@@ -56,12 +60,25 @@ class FillUp < ApplicationRecord
 
   def top_up? = !full_tank
 
+  # How a station's discount is remembered: the name (case and spaces ignored) and self-service or not
+  def self.station_key(station, self_service) = "#{station.to_s.squish.downcase}|#{self_service ? 1 : 0}"
+
   private
 
   def round(amount) = Supplies::Currency.round(amount, currency.presence || "TWD")
 
   def set_currency
     self.currency = household&.default_currency || "TWD" if new_record? || currency.blank?
+  end
+
+  # Total + price → litres; total + litres → price (2 decimals). Both typed: the total is only a check
+  def work_out_from_total
+    return unless typed_total&.positive?
+    if litres.blank? && unit_price&.positive?
+      self.litres = (typed_total / unit_price).round(2)
+    elsif unit_price.blank? && litres&.positive?
+      self.unit_price = (typed_total / litres).round(2)
+    end
   end
 
   def work_out_paid

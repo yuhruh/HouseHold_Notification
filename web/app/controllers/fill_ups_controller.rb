@@ -4,6 +4,7 @@
 # the price against the last one live (fuel_form_controller), from the numbers form_context passes it.
 class FillUpsController < ApplicationController
   include HouseholdScoped
+  include InlinePaymentMethod
   before_action :set_fill_up, only: %i[edit update destroy]
 
   def new
@@ -11,6 +12,7 @@ class FillUpsController < ApplicationController
     vehicle = vehicles.find { it.id.to_s == params[:vehicle_id] } || vehicles.first
     return redirect_to(new_household_vehicle_path(Current.household)) unless vehicle
     @fill_up = new_fill_up(vehicle)
+    apply_station_discount
     form_context
   end
 
@@ -19,9 +21,10 @@ class FillUpsController < ApplicationController
     @fill_up = Current.household.fill_ups.new(fill_up_params)
     @fill_up.vehicle = vehicles.find { it.id == @fill_up.vehicle_id }
     @fill_up.created_by = Current.user
-    if @fill_up.save
+    @fill_up.filled_by = Current.user
+    if save_with_payment_method
       remember_station
-      redirect_to after_save_path, notice: t(".saved")
+      redirect_to after_save_path, notice: inline_payment_method_notice(t(".saved"), @new_payment_method)
     else
       @scanned = Array(params[:scanned]).map(&:to_sym)
       form_context
@@ -36,8 +39,9 @@ class FillUpsController < ApplicationController
 
   def update
     authorize @fill_up
-    if @fill_up.update(fill_up_params)
-      redirect_to after_save_path, notice: t(".saved")
+    @fill_up.assign_attributes(fill_up_params)
+    if save_with_payment_method
+      redirect_to after_save_path, notice: inline_payment_method_notice(t(".saved"), @new_payment_method)
     else
       form_context
       render :edit, status: :unprocessable_content
@@ -71,6 +75,7 @@ class FillUpsController < ApplicationController
     vehicle = vehicles.find { it.fuel == fuel } || vehicle if fuel && vehicle.fuel != fuel && !params[:vehicle_id].present?
     @fill_up = new_fill_up(vehicle)
     @fill_up.assign_attributes(result.attributes)
+    apply_station_discount unless result.scanned.include?(:discount_value)
     @scanned = result.scanned
     @seller_tax_id = result.seller_tax_id
     flash.now[:alert] = t("fill_ups.scan.no_fuel") if result.error == :no_fuel
@@ -84,17 +89,51 @@ class FillUpsController < ApplicationController
 
   def vehicles = @vehicles ||= Vehicle.name_all(Current.household.vehicles.active.ordered.to_a)
 
-  # Today, the vehicle's usual fuel, you as who filled up, and last time's discount and payment method
+  # Today, the vehicle's usual fuel, you as who filled up, and last time's station (self-service or not),
+  # discount way and payment method
   def new_fill_up(vehicle)
     last = Current.household.fill_ups.where(vehicle:).order(filled_on: :desc, odometer: :desc).first
     Current.household.fill_ups.new(vehicle:, filled_on: Current.household.today, fuel: vehicle.fuel, filled_by: Current.user, full_tank: true,
                                    discount_mode: last&.discount_mode || "per_litre", discount_kind: last&.discount_kind,
-                                   payment_method_id: last&.payment_method_id, station: last&.station)
+                                   payment_method_id: last&.payment_method_id, station: last&.station, self_service: last&.self_service || false)
+  end
+
+  # The discount of the household's last fill-up at this station (self-service or not), filled in for you
+  # to check; the form marks it as from the station
+  def apply_station_discount
+    found = station_discounts[FillUp.station_key(@fill_up.station, @fill_up.self_service)]
+    return unless found && found[:value]
+    @fill_up.assign_attributes(discount_mode: found[:mode], discount_value: found[:value], discount_kind: found[:kind])
+    @discount_from_station = true
+  end
+
+  # { "中油|1" => { mode:, value:, kind: } }: per station and self-service, the last fill-up's discount
+  # there (value nil: it had none)
+  def station_discounts
+    @station_discounts ||= Current.household.fill_ups.where.not(station: nil).where.not(id: @fill_up&.id)
+      .order(:filled_on, :odometer, :id).pluck(:station, :self_service, :discount_mode, :discount_value, :discount_kind)
+      .to_h { |station, self_service, mode, value, kind| [ FillUp.station_key(station, self_service), { mode:, value: value&.to_f, kind: } ] }
+  end
+
+  # Saves the fill-up with a payment method typed in under "+ New payment method…", both or neither
+  def save_with_payment_method
+    @new_payment_method = inline_payment_method(:fill_up)
+    return false if inline_payment_method_invalid?(@new_payment_method, @fill_up)
+    FillUp.transaction do
+      if @new_payment_method
+        @new_payment_method.save! if @new_payment_method.new_record?
+        @fill_up.payment_method = @new_payment_method
+      end
+      @fill_up.save!
+    end
+    true
+  rescue ActiveRecord::RecordInvalid
+    false
   end
 
   def fill_up_params
     permitted = params.expect(fill_up: %i[vehicle_id filled_on odometer fuel litres unit_price discount_mode discount_value discount_kind
-                                          paid paid_edited full_tank missed_before station payment_method_id filled_by_id invoice_no])
+                                          paid paid_edited full_tank missed_before station self_service payment_method_id invoice_no typed_total])
     if permitted.key?(:paid_edited)
       permitted[:paid_edited] = ActiveModel::Type::Boolean.new.cast(permitted[:paid_edited]) && permitted[:paid].present?
       permitted.delete(:paid) unless permitted[:paid_edited]
@@ -103,7 +142,6 @@ class FillUpsController < ApplicationController
     if permitted.key?(:vehicle_id) && vehicles.none? { it.id.to_s == permitted[:vehicle_id].to_s } && permitted[:vehicle_id].to_s != @fill_up&.vehicle_id.to_s
       permitted[:vehicle_id] = nil
     end
-    permitted[:filled_by_id] = nil if permitted.key?(:filled_by_id) && !Current.household.users.exists?(id: permitted[:filled_by_id])
     permitted[:payment_method_id] = nil if permitted.key?(:payment_method_id) && !Current.household.payment_methods.exists?(id: permitted[:payment_method_id])
     permitted
   end
@@ -140,7 +178,6 @@ class FillUpsController < ApplicationController
       last = list.max_by { [ it.filled_on, it.created_at || Time.current, it.id ] }
       [ fuel, { paid: last.paid_per_litre.to_f.round(2), pump: last.unit_price.to_f, discount: last.discount_per_litre.to_f.round(2) } ] if last
     end.to_h
-    @members = Current.household.users.order(:display_name).to_a
-    @payment_methods = Current.household.payment_methods.active.order(:name).to_a
+    @station_discounts = station_discounts
   end
 end

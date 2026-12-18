@@ -120,26 +120,43 @@ module Demo
       spending(home, user, card)
     end
 
-    # Spending: about six weeks of the demo person's own lunches, coffee, transport, some shopping and a
-    # haircut, so this month's calendar, its kinds and "more than last month" have something to show
+    # Spending: the demo person's own lunches, coffee and MRT on weekdays since January, with a haircut every
+    # six weeks, some shopping each month and a few evenings out, so the Spending calendar and Expense
+    # Analysis (My spending, Bills + my spending: by month and by kind) have a whole year to show. Some
+    # rows carry a Note. Names in the notes are made up
     def spending(home, user, card)
       today = home.today
       SpendingKind.seed_for(user, home)
       kinds = home.spending_kinds.where(user:).index_by(&:name_zh)
-      add = ->(days_ago, amount, kind, note = nil, method = nil) do
-        home.spendings.create!(user:, kind: kinds.fetch(kind), spent_on: today - days_ago, amount:, note:, payment_method: method)
+      rows = []
+      add = ->(days_ago, amount, kind, note, method = nil, memo: nil) do
+        rows << { household_id: home.id, user_id: user.id, spending_kind_id: kinds.fetch(kind).id, spent_on: today - days_ago,
+                  amount:, note:, memo:, payment_method_id: method&.id, currency: home.default_currency }
       end
-      (0..41).each do |days_ago|
-        add.(days_ago, [ 95, 110, 120, 135 ][days_ago % 4], "餐飲", "Lunch") unless (today - days_ago).saturday?
-        add.(days_ago, 65, "餐飲", "Coffee") if days_ago.even?
-        add.(days_ago, 35, "交通", "MRT") if (today - days_ago).on_weekday? && days_ago % 3 != 2
+      (0...today.yday).each do |days_ago|
+        day = today - days_ago
+        add.(days_ago, [ 95, 110, 120, 135 ][days_ago % 4], "餐飲", "Lunch") if day.on_weekday?
+        add.(days_ago, 65, "餐飲", "Coffee") if days_ago.even? && !day.sunday?
+        add.(days_ago, 35, "交通", "MRT") if day.on_weekday? && days_ago % 3 != 2
+        add.(days_ago, 500, "剪髮", "Haircut") if days_ago % 42 == 33
       end
-      add.(1, 500, "剪髮", "Haircut")
-      add.(1, 280, "餐飲", "Dinner out")
-      add.(4, 1_600, "購物", "Winter jacket", card)
-      add.(5, 890, "餐飲", "Birthday dinner", card)
-      add.(19, 450, "購物", "Socks and towels")
-      add.(33, 500, "剪髮", "Haircut")
+      # Each earlier month: something for the home and a dinner out, a little more in the summer and December
+      (1..11).each do |back|
+        month = today.beginning_of_month << back
+        next if month.year != today.year
+        days_ago = (today - (month + 11)).to_i
+        add.(days_ago, [ 380, 520, 690, 450 ][back % 4] + (month.month.in?([ 7, 8 ]) ? 600 : 0), "購物", [ "Kitchen towels", "Shoes", "Bed sheets", "Phone case" ][back % 4], card)
+        add.(days_ago - 6, [ 320, 460, 280 ][back % 3], "餐飲", "Dinner out")
+      end
+      add.(130, 1_200, "其他", "Concert tickets", card, memo: "Two tickets, row F. Ken pays me back NT$600.")
+      add.(1, 500, "剪髮", "Haircut", memo: "Short layers this time. Ask for Lily again.")
+      add.(1, 280, "餐飲", "Dinner out", memo: "Hot pot with the team after the year-end meeting.")
+      add.(4, 1_600, "購物", "Winter jacket", card, memo: "20% off. Keep the receipt until January in case it doesn't fit.")
+      add.(5, 890, "餐飲", "Birthday dinner", card, memo: "Amy's birthday, at the Italian place by the park.\nShe paid for drinks; my turn next time.")
+      add.(19, 450, "購物", "Socks and towels", memo: "Towels for the guest bathroom.")
+      add.(26, 150, "其他", "Movie", memo: "Matinee with Ken. Worth it.")
+      now = Time.current
+      Spending.insert_all!(rows.map { it.merge(created_at: now, updated_at: now) })
     end
 
     # Vehicles: a car and a scooter with about three months of fill-ups, a card discount on most and one

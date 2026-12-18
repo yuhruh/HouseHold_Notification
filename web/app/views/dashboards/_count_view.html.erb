@@ -1,0 +1,27 @@
+<%# Count: Bills · My spending · Bills + my spending, next to Count Spending (it says what the page counts).
+    Computer: pills on the header row. Phone: its own row, a full-width three-part control (the dark gaps
+    between the parts are the wrapper showing through). remember-mode keeps the choice per browser. A bill
+    type filter (Tax…) counts bills only: the other two grey out %>
+<% q = @query %>
+<% shown = q.spending? ? @view : "bills" %>
+<div class="space-y-1 text-sm lg:flex lg:items-center lg:gap-2 lg:space-y-0"
+     data-controller="remember-mode" data-remember-mode-key-value="dashboard-spending" data-remember-mode-current-value="<%= @view %>" data-remember-mode-param-value="spending">
+  <span class="hidden h-5 w-px bg-gray-400 lg:block" aria-hidden="true"></span>
+  <span id="count_view_label" class="block text-gray-600 lg:inline"><%= t("dashboards.year.count_view") %></span>
+  <div role="radiogroup" aria-labelledby="count_view_label" data-spending-view
+       class="grid grid-cols-[1fr_1fr_1.3fr] gap-0.5 overflow-hidden rounded-xl border-2 border-(--card-line) bg-(--card-line) lg:flex lg:items-center lg:gap-2 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent">
+    <% DashboardQuery::VIEWS.each do |view| %>
+      <% look = "flex min-h-11 items-center justify-center px-1.5 text-center leading-tight lg:min-h-0 lg:whitespace-nowrap lg:rounded-full lg:px-3 lg:py-1" %>
+      <% if q.record_type && view != "bills" %>
+        <span role="radio" aria-checked="false" aria-disabled="true" data-view="<%= view %>"
+              class="<%= look %> bg-gray-100 font-bold text-gray-400 lg:border-2 lg:border-dashed lg:border-gray-300"><%= t("dashboards.year.view_#{view}") %></span>
+      <% else %>
+        <% picked = view == shown %>
+        <%= link_to t("dashboards.year.view_#{view}"), household_dashboard_path(Current.household, **analysis_params, spending: view),
+              role: "radio", "aria-checked": picked.to_s, data: { view:, action: "remember-mode#save", remember_mode_mode_param: view },
+              class: "btn-press press-sm #{look} font-bold max-lg:rounded-none max-lg:border-0 max-lg:shadow-none #{picked ? 'bg-gray-800 text-white' : 'bg-white text-gray-900'}" %>
+      <% end %>
+    <% end %>
+  </div>
+  <% if q.record_type %><p class="text-xs font-semibold text-gray-600"><%= t("dashboards.year.only_all_types") %></p><% end %>
+</div>

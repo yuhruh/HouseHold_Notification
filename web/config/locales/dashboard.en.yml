@@ -64,7 +64,7 @@ en:
       no_spending_all: "No spending yet"
       mine: "My spending in %{year}"
       mine_all: "My spending, all years"
-      choose: "What to count"
+      count_view: "Count"
       view_bills: "Bills"
       view_mine: "My spending"
       view_both: "Bills + my spending"

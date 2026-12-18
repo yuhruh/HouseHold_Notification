@@ -91,6 +91,7 @@ class DashboardSpendingTest < ActionDispatch::SystemTestCase
     assert_selector "[data-year-total]", text: money(@mine)
     assert_selector "h2", text: "My Spending Each Month"
     assert_no_selector "h2", text: "Water, Electricity And Gas"
+    assert_no_selector "[data-analysis-tile]" # To Pay, Overdue, Coming Up are bills
     shot("4-mine")
     visit household_dashboard_path(@home, locale: "en")
     assert_selector "a[data-view=mine][aria-checked=true]", wait: 5
@@ -108,5 +109,26 @@ class DashboardSpendingTest < ActionDispatch::SystemTestCase
     assert_selector "section[data-my-spending]", visible: true, text: "My spending in #{@year}"
     assert_selector "[data-year-total]", text: money(@bills + @mine)
     shot("5-computer")
+  end
+
+  test "computer: Count sits by Count Spending; the year card is two-fifths of the row; My spending hides the bill tiles" do
+    page.current_window.resize_to(1440, 1000)
+    sign_in
+    visit household_dashboard_path(@home, locale: "en", spending: "bills")
+    assert_selector "a[data-view=bills][aria-checked=true]"
+    card = find("#analysis_year")
+    row = card.find(:xpath, "..")
+    assert_operator card.evaluate_script("this.getBoundingClientRect().width"), :<, row.evaluate_script("this.getBoundingClientRect().width") / 2,
+      "the year bar is no longer as wide as the page"
+    assert_selector "[data-analysis-tile]", count: 3
+    tile_top = find("[data-analysis-tile=to_pay]").evaluate_script("this.getBoundingClientRect().top")
+    assert_in_delta card.evaluate_script("this.getBoundingClientRect().top"), tile_top, 2, "the tiles sit beside the card"
+    shot("6-computer-bills")
+
+    find("a[data-view=mine]").click
+    assert_selector "[data-analysis-year=mine]"
+    assert_no_selector "[data-analysis-tile]"
+    assert_selector "section[data-my-spending]", visible: true, text: "Food"
+    shot("7-computer-mine")
   end
 end

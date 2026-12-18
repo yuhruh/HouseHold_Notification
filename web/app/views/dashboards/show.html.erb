@@ -23,7 +23,7 @@
   </div>
 
   <div class="space-y-6 lg:flex lg:items-center lg:gap-3 lg:space-y-0">
-  <div class="flex flex-wrap items-center gap-2 text-sm lg:mr-auto" data-controller="remember-mode" data-remember-mode-key-value="dashboard-mode" data-remember-mode-current-value="<%= q.mode %>" data-remember-mode-param-value="mode">
+  <div class="flex flex-wrap items-center gap-2 text-sm" data-controller="remember-mode" data-remember-mode-key-value="dashboard-mode" data-remember-mode-current-value="<%= q.mode %>" data-remember-mode-param-value="mode">
     <span class="text-gray-600"><%= t(".count_by") %></span>
     <% DashboardQuery::MODES.each do |mode| %>
       <%= link_to t(".modes.#{mode}"), household_dashboard_path(Current.household, year: q.year_param, currency: q.currency, type: q.record_type, mode:, utility_mode: @utility_query.mode, cycle_category: @cycle_category&.id, cycle_view: @cycle_view, spending: (@view unless @view == "bills")),
@@ -31,21 +31,25 @@
             data: { action: "remember-mode#save", remember_mode_mode_param: mode } %>
     <% end %>
   </div>
+  <%= render "count_view" %>
 
   </div>
   </div>
 
-  <%# The year (bills, or bills + my spending) with To Pay, Overdue and Coming Up beside it, and with Add my spending on
-      the spending by kind (a panel on a computer, a sheet on a phone) %>
-  <div class="space-y-3 lg:flex lg:items-stretch lg:gap-4 lg:space-y-0">
+  <%# The year card, then To Pay, Overdue and Coming Up (three equal cards beside it on a computer, a row of
+      three under it on a phone), and with my spending counted its kinds (a panel on a computer, a sheet on
+      a phone). My spending alone hides the three: they're bills %>
+  <div class="space-y-3 lg:flex lg:items-start lg:gap-4 lg:space-y-0">
     <%= render "year" %>
     <%# The Bills tabs' numbers (Records::ToPay): To Pay is the red badge (overdue, due within 30 days, upkeep
         coming up, no due date), Overdue its first section, Coming Up the sky badge (not due yet) %>
-    <div class="grid grid-cols-3 gap-2 lg:w-56 lg:shrink-0 lg:grid-cols-1 lg:gap-3">
+    <% if q.bills? %>
+    <div class="grid grid-cols-3 gap-2 lg:min-w-0 lg:flex-1 lg:gap-4">
       <%= link_to household_pending_path(Current.household), class: "btn-press flex flex-col justify-center rounded-xl bg-white px-3 py-2 hover:bg-red-100", data: { analysis_tile: "to_pay" } do %><span class="text-sm text-gray-600"><%= t("records.bills_switch.to_pay") %></span><span class="text-xl font-semibold text-red-700"><%= @to_pay.count %></span><% end %>
       <%= link_to household_pending_path(Current.household), class: "btn-press flex flex-col justify-center rounded-xl bg-white px-3 py-2 hover:bg-amber-100", data: { analysis_tile: "overdue" } do %><span class="text-sm text-gray-600"><%= t("records.status.overdue") %></span><span class="text-xl font-semibold text-red-700"><%= @to_pay.overdue.size %></span><% end %>
       <%= link_to household_coming_up_path(Current.household), class: "btn-press flex flex-col justify-center rounded-xl bg-white px-3 py-2 hover:bg-sky-100", data: { analysis_tile: "coming_up" } do %><span class="text-sm text-gray-600"><%= t("records.bills_switch.coming_up") %></span><span class="text-xl font-semibold text-sky-800"><%= @to_pay.coming_up_count %></span><% end %>
     </div>
+    <% end %>
     <% if q.spending? && q.spending_total.positive? %><%= render "my_kinds" %><% end %>
   </div>
 

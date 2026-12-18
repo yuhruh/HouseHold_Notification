@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.57.1"
+  date: 2026-12-18
+  en:
+    - "Expense Analysis: Bills, My spending and Bills + my spending now sit next to Count Spending. On a computer the year card is narrower, with To Pay, Overdue and Coming Up beside it. With My spending those three are hidden, since they're about bills, and your spending by kind takes their place."
+  zh-TW:
+    - "支出分析：「帳單」、「我的花費」、「帳單 + 我的花費」移到「支出計算方式」旁邊。電腦上年度卡片變窄，待繳、逾期、即將到來在旁邊；選「我的花費」時這三個（屬於帳單）會隱藏，改顯示你的花費類別。"
 - version: "1.57.0"
   date: 2026-12-18
   en:

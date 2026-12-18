@@ -108,6 +108,10 @@ class DashboardTest < ActionDispatch::IntegrationTest
     get household_dashboard_path(@home, year: 2026)
     assert_select "[data-analysis-year]", text: /2026 已繳.*NT\$580/m
     assert_select "[data-spending-view][role=radiogroup] a[role=radio]", 3
+    assert_select "#analysis_year [data-spending-view]", 0, "Count sits by Count Spending, not in the year card"
+    assert_select "[data-analysis-year=bills] a[data-turbo-frame=drilldown].bg-blue-500" # the blue bar under the number
+    assert_select "[data-analysis-year=bills]", text: /帳單 NT\$580/
+    assert_select "[data-analysis-tile]", 3
     assert_select "a[data-view=bills][aria-checked=true]", "帳單"
     assert_select "a[data-view=both][aria-checked=false][href=?]", household_dashboard_path(@home, year: 2026, spending: "both"), "帳單 + 我的花費"
     assert_select "a[data-view=mine][href=?]", household_dashboard_path(@home, year: 2026, spending: "mine"), "我的花費"
@@ -137,6 +141,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "[data-analysis-year=mine]", text: /2026 我的花費.*NT\$200.*餐飲 NT\$150/m
     assert_select "[data-year-total]", "NT$200"
     assert_select "a[data-view=mine][aria-checked=true]"
+    assert_select "[data-analysis-tile]", 0, "To Pay, Overdue and Coming Up are bills: hidden with My spending"
+    assert_select "section[data-my-spending].lg\\:flex-1", text: /餐飲.*剪髮/m
     assert_select "h2", text: "我的每月花費"
     %w[水費、電費、瓦斯費 帳單期間比較 依付款方式 各類別帳單金額分布].each { assert_select "h2", text: it, count: 0 }
     monthly = JSON.parse(css_select("[data-controller=chart]").first["data-chart-option-value"])
@@ -155,7 +161,9 @@ class DashboardTest < ActionDispatch::IntegrationTest
     get household_dashboard_path(@home, year: 2026, spending: "mine", type: "tax")
     assert_select "[data-view=mine][aria-disabled=true]"
     assert_select "[data-view=both][aria-disabled=true]"
-    assert_select "[data-analysis-year=bills]", text: /2026 已繳.*只在「全部類型」時計入/m
+    assert_select "[data-analysis-year=bills]", text: /2026 已繳/
+    assert_select "[data-spending-view] ~ p", text: "我的花費只在「全部類型」時計入"
+    assert_select "[data-analysis-tile]", 3, "a type filter counts bills: the tiles stay"
   end
   test "To Pay, Overdue and Coming Up on Analysis are the Bills tabs' own numbers, not every unpaid bill" do
     travel_to Time.zone.local(2026, 12, 18, 12)

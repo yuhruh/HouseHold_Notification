@@ -64,7 +64,7 @@ zh-TW:
       no_spending_all: "還沒有花費"
       mine: "%{year} 我的花費"
       mine_all: "全部年度我的花費"
-      choose: "要計算哪些"
+      count_view: "計算"
       view_bills: "帳單"
       view_mine: "我的花費"
       view_both: "帳單 + 我的花費"

@@ -49,4 +49,12 @@ class VehicleTest < ActiveSupport::TestCase
     assert_not other.valid?
     assert other.errors.added?(:color, :inclusion, value: "pink")
   end
+
+  test "a car's body style is hatchback, sedan or none; a scooter keeps none" do
+    assert_equal "sedan", make_vehicle(@home, body_style: "Sedan").reload.body_style
+    assert_nil make_vehicle(@home, kind: "scooter", body_style: "sedan").reload.body_style
+    van = @home.vehicles.new(kind: "car", fuel: "95", nickname: "Van", body_style: "van")
+    assert_not van.valid?
+    assert van.errors.added?(:body_style, :inclusion, value: "van")
+  end
 end

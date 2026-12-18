@@ -8,23 +8,37 @@ module VehiclesHelper
   def vehicle_color(vehicle, vehicles) = COLORS[(vehicles.index(vehicle) || 0) % COLORS.size]
 
   # The drawn car and scooter are wider than tall: a little wider than size, as tall as size. In the
-  # vehicle's color (Vehicle::COLORS) when it has one, else today's black car or yellow scooter
-  def vehicle_icon(vehicle_or_kind, size: 20, css: "shrink-0", color: nil, **html)
-    kind, color = vehicle_or_kind.is_a?(Vehicle) ? [ vehicle_or_kind.kind, vehicle_or_kind.color ] : [ vehicle_or_kind.to_s, color ]
-    image_tag(vehicle_picture(kind, color), alt: "", width: (size * 1.4).round, height: size, class: "#{css} object-contain", **html)
+  # vehicle's shape (a car: hatchback or sedan) and color (Vehicle::COLORS) when it has one, else the black
+  # car or yellow scooter
+  def vehicle_icon(vehicle_or_kind, size: 20, css: "shrink-0", color: nil, style: nil, **html)
+    kind, color, style = if vehicle_or_kind.is_a?(Vehicle)
+      [ vehicle_or_kind.kind, vehicle_or_kind.color, vehicle_or_kind.body_style ]
+    else
+      [ vehicle_or_kind.to_s, color, style ]
+    end
+    image_tag(vehicle_picture(kind, color, style), alt: "", width: (size * 1.4).round, height: size, class: "#{css} object-contain", **html)
   end
 
-  # icons/vehicles/car_red.png; no color: icons/focus.png (the car, without a badge) or icons/scooter.png
-  def vehicle_picture(kind, color = nil)
-    scooter = kind.to_s == "scooter"
-    return "icons/#{scooter ? "scooter" : "focus"}.png" if color.blank?
-
-    "icons/vehicles/#{scooter ? "scooter" : "car"}_#{color}.png"
+  # icons/vehicles/sedan_red.png, scooter_red.png; no color: icons/sedan.png, hatchback.png or scooter.png.
+  # A car with no style is a hatchback
+  def vehicle_picture(kind, color = nil, style = nil)
+    name = vehicle_picture_key(kind, style)
+    color.blank? ? "icons/#{name}.png" : "icons/vehicles/#{name}_#{color}.png"
   end
 
-  # Every picture's URL, by kind and color ("" for none), for the form's live preview (vehicle_color_controller)
+  def vehicle_picture_key(kind, style = nil)
+    return "scooter" if kind.to_s == "scooter"
+
+    Vehicle::BODY_STYLES.include?(style.to_s) ? style.to_s : "hatchback"
+  end
+
+  # Every picture's URL, by shape (hatchback, sedan, scooter) and color ("" for none), for the form's live
+  # preview (vehicle_color_controller)
   def vehicle_pictures
-    Vehicle::KINDS.values.index_with { |kind| [ "", *Vehicle::COLORS.keys ].index_with { image_path(vehicle_picture(kind, it)) } }
+    [ *Vehicle::BODY_STYLES, "scooter" ].index_with do |name|
+      kind = name == "scooter" ? "scooter" : "car"
+      [ "", *Vehicle::COLORS.keys ].index_with { image_path(vehicle_picture(kind, it, name)) }
+    end
   end
 
   # The drawn pump and e-invoice (icons/log_fuel.png): logging a fill-up

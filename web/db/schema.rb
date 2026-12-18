@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -1131,6 +1131,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_130000) do
     t.datetime "updated_at", null: false
     t.uuid "fill_up_import_id"
     t.string "color"
+    t.string "body_style"
     t.index ["fill_up_import_id"], name: "index_vehicles_on_fill_up_import_id"
     t.index ["household_id"], name: "index_vehicles_on_household_id"
     t.check_constraint "color IS NULL OR (color::text = ANY (ARRAY['white'::character varying, 'black'::character varying, 'silver'::character varying, 'gray'::character varying, 'red'::character varying, 'blue'::character varying, 'green'::character varying, 'yellow'::character varying, 'orange'::character varying, 'brown'::character varying]::text[]))", name: "vehicles_color"

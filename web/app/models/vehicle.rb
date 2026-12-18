@@ -4,8 +4,11 @@
 class Vehicle < ApplicationRecord
   KINDS = { car: "car", scooter: "scooter" }.freeze
   FUELS = %w[92 95 98 diesel].freeze
-  # The paint, as on the Add/Edit swatches: [name, swatch hex]. Each has its picture under
-  # icons/vehicles/ (car_red.png, scooter_red.png); no color is today's black car or yellow scooter
+  # A car's shape, only for its picture (icons/hatchback.png, icons/sedan.png); nil is a hatchback, as every
+  # car was before there was a choice. Scooters have none
+  BODY_STYLES = %w[hatchback sedan].freeze
+  # The paint, as on the Add/Edit swatches: [name, swatch hex]. Each has its picture under icons/vehicles/
+  # (hatchback_red.png, sedan_red.png, scooter_red.png); no color is the black car or yellow scooter
   COLORS = { "white" => "#ffffff", "black" => "#1f2937", "silver" => "#c7cbd1", "gray" => "#6b7280", "red" => "#dc2626",
              "blue" => "#2563eb", "green" => "#16a34a", "yellow" => "#facc15", "orange" => "#f97316", "brown" => "#8b5e3c" }.freeze
   # Common brands offered as you type (any name is accepted)
@@ -22,9 +25,12 @@ class Vehicle < ApplicationRecord
   normalizes :brand, :model, :nickname, with: ->(text) { text.to_s.squish.presence }
   normalizes :color, with: ->(text) { text.to_s.strip.downcase.presence }
   normalizes :plate, with: ->(text) { text.to_s.squish.upcase.presence }
+  normalizes :body_style, with: ->(text) { text.to_s.strip.downcase.presence }
+  before_validation { self.body_style = nil if scooter? }
 
   validates :fuel, inclusion: { in: FUELS }
   validates :color, inclusion: { in: COLORS.keys }, allow_nil: true
+  validates :body_style, inclusion: { in: BODY_STYLES }, allow_nil: true
   validates :brand, length: { maximum: 40 }
   validates :model, length: { maximum: 60 }
   validates :nickname, length: { maximum: 30 }

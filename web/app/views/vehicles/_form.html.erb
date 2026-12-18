@@ -1,4 +1,5 @@
-<%# Add a vehicle / Edit: Car or Scooter, then Brand · Model · Year (廠牌 · 車型 · 年份), an optional color
+<%# Add a vehicle / Edit: Car or Scooter, then Brand · Model · Year (廠牌 · 車型 · 年份), for a car its body style
+    (Hatchback or Sedan: only the picture; hidden for a scooter), an optional color
     (the picture on Vehicles takes it; the Kind button and a preview show it as you tap, vehicle_color_controller),
     an optional nickname (it tells two of the same kind apart), plate, usual fuel, odometer now and tank size %>
 <% field = "block w-full rounded-md border border-gray-400 px-3 py-2 shadow-sm focus:outline-blue-600" %>
@@ -16,7 +17,7 @@
     <div class="mt-1 grid grid-cols-2 gap-2">
       <% Vehicle::KINDS.each_value do |kind| %>
         <label class="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border-[1.5px] border-gray-400 bg-white font-bold text-gray-700 has-checked:border-2 has-checked:border-blue-900 has-checked:bg-blue-100 has-checked:text-blue-900 has-focus-visible:outline-2 has-focus-visible:outline-blue-600">
-          <%= form.radio_button :kind, kind, class: "sr-only" %><%= vehicle_icon(kind, size: 24, color: (vehicle.color if vehicle.kind == kind), data: { vehicle_color_target: "picture", kind: }) %><%= t("vehicles.kinds.#{kind}") %>
+          <%= form.radio_button :kind, kind, class: "sr-only" %><%= vehicle_icon(kind, size: 24, color: (vehicle.color if vehicle.kind == kind), style: vehicle.body_style, data: { vehicle_color_target: "picture", kind: }) %><%= t("vehicles.kinds.#{kind}") %>
         </label>
       <% end %>
     </div>
@@ -37,6 +38,19 @@
     </div>
   </div>
   <p class="-mt-2 <%= hint %>"><%= t("vehicles.form.brand_hint") %></p>
+  <fieldset data-vehicle-color-target="styles" <%= "hidden" if vehicle.scooter? %>>
+    <legend class="<%= label %>"><%= Vehicle.human_attribute_name(:body_style) %></legend>
+    <div class="mt-1 grid grid-cols-2 gap-2">
+      <% Vehicle::BODY_STYLES.each do |style| %>
+        <label class="flex cursor-pointer flex-col items-center rounded-xl border-[1.5px] border-gray-300 bg-white px-2 pt-1 pb-2 font-bold text-gray-800 has-checked:border-2 has-checked:border-blue-900 has-checked:bg-blue-100 has-checked:text-blue-900 has-checked:shadow-[2px_2px_0_var(--color-blue-900)] has-focus-visible:outline-2 has-focus-visible:outline-blue-600" data-body-style="<%= style %>">
+          <%= form.radio_button :body_style, style, checked: (vehicle.body_style || "hatchback") == style, class: "sr-only" %>
+          <%= vehicle_icon("car", size: 64, color: vehicle.color, style:, css: "h-20 w-32", data: { vehicle_color_target: "stylePicture", style: }) %>
+          <span><%= t("vehicles.body_styles.#{style}") %></span>
+        </label>
+      <% end %>
+    </div>
+    <p class="<%= hint %>"><%= t("vehicles.form.body_style_hint") %></p>
+  </fieldset>
   <fieldset>
     <legend class="<%= label %>"><%= Vehicle.human_attribute_name(:color) %></legend>
     <div class="mt-2 flex flex-wrap gap-x-1 gap-y-2">

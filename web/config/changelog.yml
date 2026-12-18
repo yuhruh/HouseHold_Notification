@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.59.0"
+  date: 2026-12-18
+  en:
+    - "Vehicles: a car can be a Hatchback or a Sedan. Pick the shape, then the color: changing one keeps the other, and the picture on Vehicles follows both. Cars you already have stay hatchbacks."
+  zh-TW:
+    - "車輛：汽車可以選「掀背車」或「轎車」。先選車身再選顏色，換其中一個不會動到另一個，「車輛」頁上的圖片會跟著兩者改變。已經存好的車維持掀背車。"
 - version: "1.58.0"
   date: 2026-12-18
   en:

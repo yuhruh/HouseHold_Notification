@@ -21,6 +21,7 @@ en:
         nickname: "Nickname"
         plate: "Plate"
         color: "Color"
+        body_style: "Body style"
         fuel: "Usual fuel"
         tank_litres: "Tank size"
         start_odometer: "Odometer now"
@@ -48,6 +49,9 @@ en:
             discount_value:
               more_than_total: "can't be more than the pump total"
   vehicles:
+    body_styles:
+      hatchback: "Hatchback"
+      sedan: "Sedan"
     colors:
       none: "None"
       white: "White"
@@ -284,6 +288,7 @@ en:
       year_blank: "Not sure"
       nickname_hint: "Shown on buttons and lists. Blank: the model name is used."
       plate_hint: "Optional."
+      body_style_hint: "Only changes the picture."
       color_hint: "Optional. The car or scooter picture on Vehicles takes this color."
       color_preview: "%{color} %{name}"
       color_preview_hint: "This is how it shows on Vehicles."

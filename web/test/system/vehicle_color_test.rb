@@ -4,6 +4,10 @@ require "test_helper"
 class VehicleColorTest < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 390, 844 ]
 
+  SHOTS = ENV["VEHICLE_SHOTS"]
+
+  def shot(name) = (page.save_screenshot(File.join(SHOTS, "#{name}.png")) if SHOTS)
+
   def sign_in
     visit new_session_path
     find("input[type=email]").set("alex@example.com")
@@ -19,16 +23,47 @@ class VehicleColorTest < ActionDispatch::SystemTestCase
     fill_in "Model", with: "Altis"
     find("label", exact_text: "Red").click
     assert_selector "[data-vehicle-color-target=name]", text: "Red Altis"
-    assert_selector "[data-vehicle-color-target=preview][src*='vehicles/car_red']"
-    assert_selector "[data-vehicle-color-target=picture][data-kind=car][src*='vehicles/car_red']"
+    assert_selector "[data-vehicle-color-target=preview][src*='vehicles/hatchback_red']"
+    assert_selector "[data-vehicle-color-target=picture][data-kind=car][src*='vehicles/hatchback_red']"
     assert_selector "[data-vehicle-color-target=picture][data-kind=scooter][src*='icons/scooter']"
 
     find("label", text: "Scooter").click
     assert_selector "[data-vehicle-color-target=preview][src*='vehicles/scooter_red']"
-    assert_selector "[data-vehicle-color-target=picture][data-kind=car][src*='icons/focus']"
+    assert_selector "[data-vehicle-color-target=picture][data-kind=car][src*='icons/hatchback']"
 
     find("label", text: /None\z/).click
     assert_selector "[data-vehicle-color-target=name]", text: /\AAltis\z/
     assert_selector "[data-vehicle-color-target=preview][src*='icons/scooter']"
+  end
+
+  test "phone: Sedan then Red; Hatchback keeps the red, Blue keeps the hatchback; Scooter hides Body style" do
+    home = households(:home)
+    sign_in
+    visit new_household_vehicle_path(home)
+    fill_in "Model", with: "Altis"
+    find("[data-body-style=sedan]").click
+    assert_selector "[data-vehicle-color-target=preview][src*='icons/sedan']"
+    find("label", exact_text: "Red").click
+    assert_selector "[data-vehicle-color-target=preview][src*='vehicles/sedan_red']"
+    assert_selector "[data-vehicle-color-target=stylePicture][data-style=hatchback][src*='vehicles/hatchback_red']"
+    shot "1-sedan-red"
+
+    find("[data-body-style=hatchback]").click
+    assert_selector "[data-vehicle-color-target=preview][src*='vehicles/hatchback_red']"
+    find("label", exact_text: "Blue").click
+    assert_selector "[data-vehicle-color-target=preview][src*='vehicles/hatchback_blue']"
+    assert_selector "input[name='vehicle[body_style]'][value=hatchback]:checked", visible: :all
+
+    find("label", text: "Scooter").click
+    assert_no_selector "[data-vehicle-color-target=styles]"
+    assert_selector "[data-vehicle-color-target=preview][src*='vehicles/scooter_blue']"
+    find("label", text: /Car\z/).click
+    assert_selector "[data-vehicle-color-target=styles]"
+
+    find("[data-body-style=sedan]").click
+    fill_in "Odometer now", with: "41000"
+    find("button[type=submit]").click
+    assert_selector "[data-vehicle-card] img[src*='vehicles/sedan_blue']"
+    shot "2-vehicles"
   end
 end

@@ -97,6 +97,6 @@ class VehiclesController < ApplicationController
   def set_vehicle = @vehicle = Current.household.vehicles.find(params[:id])
 
   def vehicle_params
-    params.expect(vehicle: %i[kind brand model year nickname plate color fuel tank_litres start_odometer])
+    params.expect(vehicle: %i[kind body_style brand model year nickname plate color fuel tank_litres start_odometer])
   end
 end

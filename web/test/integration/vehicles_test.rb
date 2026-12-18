@@ -11,7 +11,7 @@ class VehiclesTest < ActionDispatch::IntegrationTest
     get household_vehicles_path(@home)
     assert_response :success
     assert_select "h1", text: "車輛" do
-      assert_select "img[src*=focus]"
+      assert_select "img[src*=hatchback]"
     end
     assert_select "[data-vehicles-first-visit]", text: /記錄你的汽車和機車.*記錄加油.*每公里花費.*每月油錢/m
     assert_select "[data-vehicles-first-visit] a[href=?]", new_household_vehicle_path(@home), text: /新增第一台車/
@@ -32,17 +32,40 @@ class VehiclesTest < ActionDispatch::IntegrationTest
     car = @home.vehicles.sole
     assert_equal "red", car.color
     get household_vehicles_path(@home)
-    assert_select "[data-vehicle-card='#{car.id}'] img[src*='vehicles/car_red']"
+    assert_select "[data-vehicle-card='#{car.id}'] img[src*='vehicles/hatchback_red']"
 
     get edit_household_vehicle_path(@home, car)
     assert_select "input[name='vehicle[color]'][value=red][checked]"
-    assert_select "[data-vehicle-color-target=preview][src*='vehicles/car_red']"
+    assert_select "[data-vehicle-color-target=preview][src*='vehicles/hatchback_red']"
     assert_select "[data-vehicle-color-target=name]", "紅色 Corolla Altis"
 
     patch household_vehicle_path(@home, car), params: { vehicle: { color: "" } }
     assert_nil car.reload.color
     get household_vehicles_path(@home)
-    assert_select "[data-vehicle-card='#{car.id}'] img[src*='icons/focus']"
+    assert_select "[data-vehicle-card='#{car.id}'] img[src*='icons/hatchback']"
+  end
+
+  test "a sedan: Body style on Add and Edit, its own picture on Vehicles; an older car is a hatchback" do
+    sign_in_as users(:alex)
+    get new_household_vehicle_path(@home)
+    assert_select "fieldset legend", "車身"
+    assert_select "input[type=radio][name='vehicle[body_style]']", 2
+    assert_select "input[name='vehicle[body_style]'][value=hatchback][checked]", 1, "Hatchback to begin with"
+
+    post household_vehicles_path(@home), params: { vehicle: { kind: "car", body_style: "sedan", model: "Altis", color: "red", fuel: "95", start_odometer: 41_000 } }
+    car = @home.vehicles.sole
+    assert_equal "sedan", car.body_style
+    get household_vehicles_path(@home)
+    assert_select "[data-vehicle-card='#{car.id}'] img[src*='vehicles/sedan_red']"
+    get edit_household_vehicle_path(@home, car)
+    assert_select "input[name='vehicle[body_style]'][value=sedan][checked]"
+    assert_select "[data-vehicle-color-target=preview][src*='vehicles/sedan_red']"
+
+    patch household_vehicle_path(@home, car), params: { vehicle: { color: "blue" } }
+    assert_equal %w[sedan blue], [ car.reload.body_style, car.color ], "a new color keeps the style"
+    car.update_columns(body_style: nil, color: nil)
+    get household_vehicles_path(@home)
+    assert_select "[data-vehicle-card='#{car.id}'] img[src*='icons/hatchback']"
   end
 
   test "the old Car address opens Vehicles" do

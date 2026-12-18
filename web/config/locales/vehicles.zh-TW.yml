@@ -21,6 +21,7 @@ zh-TW:
         nickname: "暱稱"
         plate: "車牌"
         color: "顏色"
+        body_style: "車身"
         fuel: "常加的油"
         tank_litres: "油箱容量"
         start_odometer: "目前里程"
@@ -48,6 +49,9 @@ zh-TW:
             discount_value:
               more_than_total: "不能超過加油金額"
   vehicles:
+    body_styles:
+      hatchback: "掀背車"
+      sedan: "轎車"
     colors:
       none: "不選"
       white: "白色"
@@ -284,6 +288,7 @@ zh-TW:
       year_blank: "不確定"
       nickname_hint: "顯示在按鈕和清單上。空白就用車型名稱。"
       plate_hint: "可不填。"
+      body_style_hint: "只影響圖片。"
       color_hint: "可不選。「車輛」頁上的汽車或機車圖會換成這個顏色。"
       color_preview: "%{color} %{name}"
       color_preview_hint: "在「車輛」頁上會這樣顯示。"

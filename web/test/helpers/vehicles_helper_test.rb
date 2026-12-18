@@ -33,13 +33,25 @@ class VehiclesHelperTest < ActionView::TestCase
   end
 
   test "the picture follows the vehicle's color; no color is today's car (no badge) or scooter" do
-    assert_equal "icons/focus.png", vehicle_picture("car")
+    assert_equal "icons/hatchback.png", vehicle_picture("car")
     assert_equal "icons/scooter.png", vehicle_picture("scooter", "")
-    assert_equal "icons/vehicles/car_red.png", vehicle_picture("car", "red")
+    assert_equal "icons/vehicles/hatchback_red.png", vehicle_picture("car", "red")
     assert_equal "icons/vehicles/scooter_white.png", vehicle_picture("scooter", "white")
-    assert_match "icons/vehicles/car_red", vehicle_icon(Vehicle.new(kind: "car", color: "red"))
+    assert_match "icons/vehicles/hatchback_red", vehicle_icon(Vehicle.new(kind: "car", color: "red"))
     Vehicle::COLORS.each_key do |color|
       %w[car scooter].each { assert Rails.root.join("app/assets/images", vehicle_picture(it, color)).file?, "#{it} in #{color}" }
     end
+  end
+
+  test "a sedan has its own picture in every color; a car with no style is a hatchback" do
+    assert_equal "icons/sedan.png", vehicle_picture("car", nil, "sedan")
+    assert_equal "icons/vehicles/sedan_red.png", vehicle_picture("car", "red", "sedan")
+    assert_equal "icons/vehicles/hatchback_red.png", vehicle_picture("car", "red", nil)
+    assert_equal "icons/vehicles/scooter_red.png", vehicle_picture("scooter", "red", "sedan")
+    assert_match "icons/vehicles/sedan_blue", vehicle_icon(Vehicle.new(kind: "car", color: "blue", body_style: "sedan"))
+    [ nil, *Vehicle::COLORS.keys ].each do |color|
+      Vehicle::BODY_STYLES.each { assert Rails.root.join("app/assets/images", vehicle_picture("car", color, it)).file?, "#{it} in #{color}" }
+    end
+    assert_equal %w[hatchback sedan scooter], vehicle_pictures.keys
   end
 end

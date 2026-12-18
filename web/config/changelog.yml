@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.62.1"
+  date: 2026-12-19
+  en:
+    - "Log a fill-up: the Self-service switch is gone. The station alone brings back last time's discount there (自助加油 says self-service); change it in the Discount card when it's different."
+  zh-TW:
+    - "記一筆加油：拿掉了「自助」開關。只要選加油站，就會帶入上次在那裡的折扣（「自助加油」就代表自助）；這次不一樣就在折扣卡裡改。"
 - version: "1.62.0"
   date: 2026-12-19
   en:

@@ -77,8 +77,8 @@ class FillUpTest < ActiveSupport::TestCase
     assert_equal 900, both.pump_total
   end
 
-  test "a station's discount is remembered by name (case and spaces aside) and self-service" do
-    assert_equal "中油 民生站|1", FillUp.station_key(" 中油  民生站 ", true)
-    assert_equal "cpc|0", FillUp.station_key("CPC", false)
+  test "a station's discount is remembered by name, case and spaces aside" do
+    assert_equal "中油 民生站", FillUp.station_key(" 中油  民生站 ")
+    assert_equal "cpc", FillUp.station_key("CPC")
   end
 end

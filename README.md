@@ -418,9 +418,9 @@ Home Screen.
   minus the invoice total) or by typing it in. The form opens with three cards, Litres · Price per
   litre · Total: any two typed and the third is worked out (tagged auto; `typed_total` does the same
   on the server without JavaScript), with Paid right under them. Then vehicle, date, odometer, fuel,
-  the station with Self-service, the discount (per litre or on the total) and Paid with, which can add
-  a new payment method. The station's discount is remembered: the last fill-up at the same station
-  (name, case aside) and self-service or not fills it in, tinted, to check. Scan or type is
+  the station, the discount (per litre or on the total) and Paid with, which can add a new payment
+  method. The station's discount is remembered: the last fill-up at the same station (name, case
+  aside) fills it in, tinted, to check; its From (自助加油, a card) says which discount it was. Scan or type is
   remembered on the device; who filled up is you, and every new fill-up counts as a full tank (an
   imported top-up keeps its own).
 - **km/L per full tank** (`Vehicles::Tanks`): the km since the previous full fill-up over every litre

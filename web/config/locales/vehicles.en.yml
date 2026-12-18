@@ -336,7 +336,6 @@ en:
       before_discount: "before discount"
       auto: "auto"
       any_two: "Fill in any two; the third is worked out."
-      self_service: "Self-service"
       from_station: "Filled in from your last fill-up at %{station}. Right?"
       discount_right: "✓ Right"
       no_discount: "No discount"

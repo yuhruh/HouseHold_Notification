@@ -60,8 +60,8 @@ class FillUp < ApplicationRecord
 
   def top_up? = !full_tank
 
-  # How a station's discount is remembered: the name (case and spaces ignored) and self-service or not
-  def self.station_key(station, self_service) = "#{station.to_s.squish.downcase}|#{self_service ? 1 : 0}"
+  # How a station's discount is remembered: by its name, case and spaces ignored
+  def self.station_key(station) = station.to_s.squish.downcase
 
   private
 

@@ -1,7 +1,7 @@
 <%# Log a fill-up / Edit. First three cards, Litres · Price per litre · Total: any two typed and the third
     is worked out (tagged auto). Right below, Paid: the total less the discount, this tank's km/L and the
     price against last time. Then which vehicle (with more than one), date and odometer, fuel, the station
-    and Self-service, the discount (filled in from the last fill-up at that station, to check) and Paid with
+    and the discount (filled in from the last fill-up at that station, to check) and Paid with
     ("+ New payment method…"). All worked out as you type (fuel_form_controller); without JavaScript the
     server works it out on save. Filled up by is you; every new fill-up is a full tank. From a scan, the
     scanned fields are tinted and tagged %>
@@ -15,7 +15,7 @@
 <% label = "block text-sm font-medium" %>
 <% chip = "flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-gray-400 bg-white px-3 font-bold text-gray-700 has-checked:border-2 has-checked:border-blue-900 has-checked:bg-blue-100 has-checked:text-blue-900 has-focus-visible:outline-2 has-focus-visible:outline-blue-600" %>
 <% texts = t("fill_ups.form.js").to_h.merge(last_odometer: t("fill_ups.form.last_odometer"), since_last: t("fill_ups.form.since_last"), price_vs_last: t("fill_ups.form.price_vs_last"),
-                                           from_station: t("fill_ups.form.from_station"), self_service: t("fill_ups.form.self_service"), total: t("fill_ups.form.total"), before_discount: t("fill_ups.form.before_discount")) %>
+                                           from_station: t("fill_ups.form.from_station"), total: t("fill_ups.form.total"), before_discount: t("fill_ups.form.before_discount")) %>
 <%= form_with model: [ household, fill_up ], class: "space-y-4", data: { turbo_frame: "_top", controller: "fuel-form",
       fuel_form_vehicles_value: @vehicle_data.to_json, fuel_form_prices_value: @last_prices.to_json, fuel_form_decimals_value: entry.decimals,
       fuel_form_symbol_value: entry.symbol, fuel_form_texts_value: texts.to_json, fuel_form_fuels_value: Vehicle::FUELS.to_h { [ it, fuel_label(it) ] }.to_json,
@@ -139,18 +139,15 @@
 
   <div>
     <%= form.label :station, class: label do %><%= FillUp.human_attribute_name(:station) %><%= tag_for.(:station) %><% end %>
-    <div class="mt-1 grid grid-cols-[1fr_auto] gap-2">
-      <%= form.text_field :station, maxlength: 60, list: "fill-up-stations", placeholder: t("fill_ups.form.station_placeholder"), class: tinted.(:station),
-            data: { fuel_form_target: "station", action: "input->fuel-form#stationChanged" } %>
-      <label class="<%= chip %>"><%= form.check_box :self_service, class: "sr-only", data: { fuel_form_target: "selfService", action: "change->fuel-form#stationChanged" } %><%= t("fill_ups.form.self_service") %><span class="hidden [label:has(:checked)_&]:inline" aria-hidden="true">✓</span></label>
-    </div>
+    <%= form.text_field :station, maxlength: 60, list: "fill-up-stations", placeholder: t("fill_ups.form.station_placeholder"), class: tinted.(:station),
+          data: { fuel_form_target: "station", action: "input->fuel-form#stationChanged" } %>
     <datalist id="fill-up-stations"><% household.fill_ups.where.not(station: nil).distinct.pluck(:station).first(30).each do |station| %><option value="<%= station %>"></option><% end %></datalist>
   </div>
 
   <fieldset class="space-y-2 rounded-xl border-[1.5px] border-gray-300 p-3 data-auto:border-amber-600 data-auto:bg-amber-50" data-fuel-form-target="discountBox" <%= "data-auto" if @discount_from_station %>>
     <legend class="px-1 text-sm font-medium"><%= FillUp.human_attribute_name(:discount_value) %><%= tag_for.(:discount_value) %></legend>
     <div class="flex flex-wrap items-center justify-between gap-2 text-sm text-amber-900" data-fuel-form-target="stationNote" <%= "hidden" unless @discount_from_station %>>
-      <span data-fuel-form-target="stationNoteText"><%= t("fill_ups.form.from_station", station: [ fill_up.station, (t("fill_ups.form.self_service") if fill_up.self_service) ].compact.join(" · ")) if @discount_from_station %></span>
+      <span data-fuel-form-target="stationNoteText"><%= t("fill_ups.form.from_station", station: fill_up.station) if @discount_from_station %></span>
       <span class="flex gap-2">
         <button type="button" class="btn-press min-h-9 cursor-pointer rounded-lg border-[1.5px] border-amber-700 bg-amber-200 px-2.5 text-xs font-bold" data-action="fuel-form#discountRight"><%= t("fill_ups.form.discount_right") %></button>
         <button type="button" class="btn-press min-h-9 cursor-pointer rounded-lg border-[1.5px] border-amber-700 bg-white px-2.5 text-xs font-bold" data-action="fuel-form#discountNone"><%= t("fill_ups.form.no_discount") %></button>

@@ -89,30 +89,30 @@ class FillUpsController < ApplicationController
 
   def vehicles = @vehicles ||= Vehicle.name_all(Current.household.vehicles.active.ordered.to_a)
 
-  # Today, the vehicle's usual fuel, you as who filled up, and last time's station (self-service or not),
-  # discount way and payment method
+  # Today, the vehicle's usual fuel, you as who filled up, and last time's station, discount way and
+  # payment method
   def new_fill_up(vehicle)
     last = Current.household.fill_ups.where(vehicle:).order(filled_on: :desc, odometer: :desc).first
     Current.household.fill_ups.new(vehicle:, filled_on: Current.household.today, fuel: vehicle.fuel, filled_by: Current.user, full_tank: true,
                                    discount_mode: last&.discount_mode || "per_litre", discount_kind: last&.discount_kind,
-                                   payment_method_id: last&.payment_method_id, station: last&.station, self_service: last&.self_service || false)
+                                   payment_method_id: last&.payment_method_id, station: last&.station)
   end
 
-  # The discount of the household's last fill-up at this station (self-service or not), filled in for you
-  # to check; the form marks it as from the station
+  # The discount of the household's last fill-up at this station, filled in for you to check; the form
+  # marks it as from the station
   def apply_station_discount
-    found = station_discounts[FillUp.station_key(@fill_up.station, @fill_up.self_service)]
+    found = station_discounts[FillUp.station_key(@fill_up.station)]
     return unless found && found[:value]
     @fill_up.assign_attributes(discount_mode: found[:mode], discount_value: found[:value], discount_kind: found[:kind])
     @discount_from_station = true
   end
 
-  # { "中油|1" => { mode:, value:, kind: } }: per station and self-service, the last fill-up's discount
-  # there (value nil: it had none)
+  # { "中油" => { mode:, value:, kind: } }: per station, the last fill-up's discount there (value nil: it
+  # had none)
   def station_discounts
     @station_discounts ||= Current.household.fill_ups.where.not(station: nil).where.not(id: @fill_up&.id)
-      .order(:filled_on, :odometer, :id).pluck(:station, :self_service, :discount_mode, :discount_value, :discount_kind)
-      .to_h { |station, self_service, mode, value, kind| [ FillUp.station_key(station, self_service), { mode:, value: value&.to_f, kind: } ] }
+      .order(:filled_on, :odometer, :id).pluck(:station, :discount_mode, :discount_value, :discount_kind)
+      .to_h { |station, mode, value, kind| [ FillUp.station_key(station), { mode:, value: value&.to_f, kind: } ] }
   end
 
   # Saves the fill-up with a payment method typed in under "+ New payment method…", both or neither
@@ -133,7 +133,7 @@ class FillUpsController < ApplicationController
 
   def fill_up_params
     permitted = params.expect(fill_up: %i[vehicle_id filled_on odometer fuel litres unit_price discount_mode discount_value discount_kind
-                                          paid paid_edited full_tank missed_before station self_service payment_method_id invoice_no typed_total])
+                                          paid paid_edited full_tank missed_before station payment_method_id invoice_no typed_total])
     if permitted.key?(:paid_edited)
       permitted[:paid_edited] = ActiveModel::Type::Boolean.new.cast(permitted[:paid_edited]) && permitted[:paid].present?
       permitted.delete(:paid) unless permitted[:paid_edited]

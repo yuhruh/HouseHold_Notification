@@ -5,7 +5,7 @@ import { Controller } from "@hotwired/stimulus"
 // out instead. Then, as you type: what was paid (pump total − discount, rounded like the server does in
 // FillUp), this tank's km/L and cost per km (from the last full tank, top-ups since counted in), and the
 // price per litre after the discount against the last fill-up of the same fuel (▲ / ▼ / same). Picking a
-// station (and Self-service) fills in the discount of the last fill-up there, tinted, for you to check,
+// station fills in the discount of the last fill-up there, tinted, for you to check,
 // unless you typed one. It also questions an odometer below the last reading, a gap of more than
 // 2,000 km (and then offers "I missed logging one"), and more litres than the tank holds. The server's
 // numbers win on save.
@@ -13,7 +13,7 @@ const AMOUNTS = ["litres", "price", "total"]
 
 export default class extends Controller {
   static targets = ["vehicle", "odometer", "odometerNote", "odometerWarn", "fuel", "litres", "price", "total", "card", "autoTag", "how", "litresWarn",
-                    "mode", "discount", "discountKind", "discountUnit", "discountBox", "stationNote", "stationNoteText", "station", "selfService",
+                    "mode", "discount", "discountKind", "discountUnit", "discountBox", "stationNote", "stationNoteText", "station",
                     "full", "missed", "missedRow", "paid", "paidEdited", "paidOut", "pumpRow", "pumpOut", "offRow", "offLabel", "offOut",
                     "kml", "costKm", "change", "topUpNote"]
   static values = { vehicles: Object, prices: Object, decimals: Number, symbol: String, texts: Object, fuels: Object, stations: Object }
@@ -85,16 +85,16 @@ export default class extends Controller {
     })
   }
 
-  // Another station, or self-service on or off: the last fill-up's discount there, unless you typed one
+  // Another station: the last fill-up's discount there, unless you typed one
   stationChanged() {
     if (this.ownDiscount) return
     const name = this.stationTarget.value.trim().replace(/\s+/g, " ")
-    const found = name ? this.stationsValue[`${name.toLowerCase()}|${this.selfServiceTarget.checked ? 1 : 0}`] : null
+    const found = name ? this.stationsValue[name.toLowerCase()] : null
     if (found && found.value) {
       this.modeTargets.forEach((el) => { el.checked = el.value === found.mode })
       this.discountTarget.value = found.value
       this.discountKindTarget.value = found.kind || ""
-      this.stationNoteTextTarget.textContent = this.say(this.textsValue.from_station, { station: [name, this.selfServiceTarget.checked ? this.textsValue.self_service : null].filter(Boolean).join(" · ") })
+      this.stationNoteTextTarget.textContent = this.say(this.textsValue.from_station, { station: name })
       this.markStationDiscount(true)
     } else if (this.discountBoxTarget.hasAttribute("data-auto")) {
       this.discountTarget.value = ""

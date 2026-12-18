@@ -336,7 +336,6 @@ zh-TW:
       before_discount: "折扣前"
       auto: "自動"
       any_two: "填任兩個，第三個自動算出。"
-      self_service: "自助"
       from_station: "照你上次在 %{station} 的折扣填好了，對嗎？"
       discount_right: "✓ 對"
       no_discount: "沒有折扣"

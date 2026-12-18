@@ -108,19 +108,18 @@ class FillUpsTest < ActionDispatch::IntegrationTest
     assert_equal 31.2, @car.fill_ups.order(:odometer).last.unit_price.to_f
   end
 
-  test "the station's discount: last time's at the same station and self-service, filled in for you to check" do
-    @car.fill_ups.order(:odometer).last.update!(station: "中油 民生站", self_service: true, discount_mode: "per_litre", discount_value: 0.8, discount_kind: "自助")
+  test "the station's discount: last time's at the same station, filled in for you to check; no Self-service switch" do
+    @car.fill_ups.order(:odometer).last.update!(station: "中油 民生站", discount_mode: "per_litre", discount_value: 0.8, discount_kind: "自助")
     get new_household_fill_up_path(@home, vehicle_id: @car.id)
     assert_select "input[name='fill_up[station]'][value='中油 民生站']"
-    assert_select "input[type=checkbox][name='fill_up[self_service]'][checked]"
+    assert_select "input[name='fill_up[self_service]']", count: 0
     assert_select "input[name='fill_up[discount_value]'][value='0.8']"
-    assert_select "fieldset[data-auto] [data-fuel-form-target=stationNote]:not([hidden])", text: /中油 民生站 · 自助/
+    assert_select "fieldset[data-auto] [data-fuel-form-target=stationNote]:not([hidden])", text: /中油 民生站/
     stations = JSON.parse(css_select("form[data-controller=fuel-form]").first["data-fuel-form-stations-value"])
-    assert_equal({ "mode" => "per_litre", "value" => 0.8, "kind" => "自助" }, stations["中油 民生站|1"])
-    assert_nil stations["中油 民生站|0"]
+    assert_equal({ "mode" => "per_litre", "value" => 0.8, "kind" => "自助" }, stations["中油 民生站"])
 
     # Another station's last fill-up had no discount: nothing is filled in
-    @car.fill_ups.order(:odometer).last.update!(station: "台塑", self_service: false, discount_value: nil)
+    @car.fill_ups.order(:odometer).last.update!(station: "台塑", discount_value: nil)
     get new_household_fill_up_path(@home, vehicle_id: @car.id)
     assert_select "input[name='fill_up[discount_value]']:not([value])"
     assert_select "[data-fuel-form-target=stationNote][hidden]"

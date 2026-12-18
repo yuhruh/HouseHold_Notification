@@ -113,7 +113,31 @@ en:
   notifications:
     index:
       title: "Inbox"
-      empty: "No notifications yet."
+      unread: "Unread"
+      read: "Read"
+      newest_html: "Newest: %{title} · %{date}"
+      nothing_unread: "Nothing unread."
+      read_hint: "Open to see or delete them."
+      nothing_read: "Nothing here yet."
+      read_more: "The newest %{shown} of %{count}."
+      mark_read: "Mark as read"
+      mark_read_named: "Mark “%{title}” as read"
+      mark_all_read: "Mark all as read"
+      delete: "Delete"
+      delete_named: "Delete “%{title}”"
+      delete_all:
+        one: "Delete all read (1)"
+        other: "Delete all read (%{count})"
+      delete_all_confirm:
+        one: "Delete the read message?"
+        other: "Delete all %{count} read messages?"
+      undo: "Undo"
+    destroy:
+      deleted: "Deleted “%{title}”"
+    clear_read:
+      deleted:
+        one: "Deleted 1 message"
+        other: "Deleted %{count} messages"
   accounts:
     show:
       this_browser: "This Browser"

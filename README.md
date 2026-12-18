@@ -144,6 +144,11 @@ Home Screen.
   overdue, Maintenance next-due, and repeating reminders for bills with no due date.
 - Channels: Web Push (counted as delivered only when the device confirms it), email through the
   Gmail API, and the in-app inbox.
+- **Inbox** (the bell, `/notifications`): two folded cards, **Unread** (its count, the newest title)
+  and **Read**. Opening the inbox marks nothing read: a message is read once it's opened (its title
+  link), ticked ✓, or by **Mark all as read**. Read ones can be deleted one by one (🗑) or with
+  **Delete all read** (asks first); a bottom message offers **Undo**, and `NotificationCleanupJob`
+  removes them for good a day later. The bell counts unread ones that aren't deleted.
 - The owner gets a daily summary of failed deliveries and can resend them from
   **Settings → Reminder delivery**.
 - **Bill paid**: when a utility bill is marked paid automatically, members with it on (owners and
@@ -455,6 +460,7 @@ it alerts even when the app is down.
 | `SupplyAlertsJob` | Daily 09:00 | Supplies to buy, probably out or expiring: one inbox item + push per person (email fallback) | — |
 | `NotifyBillsPaidJob` | After a utility sync marks bills paid | Bill paid inbox item + push (email fallback) | — |
 | `Auth::CleanupJob` | Daily 03:30 | Removes unconfirmed sign-ups older than 7 days, expired sessions and Google handoffs | — |
+| `NotificationCleanupJob` | Daily 03:45 | Removes inbox messages deleted over a day ago (until then Undo brings them back) | — |
 | `DiskUsageJob` | Daily 03:45 | Checks the Railway volume and alerts (Sentry + `/fail`) at 80% use | `DISK_HEARTBEAT_URL` |
 | `BackupJob` | Sundays 04:00 | `pg_dump` to the volume (last 4 kept), plus an encrypted copy emailed off Railway | `BACKUP_HEARTBEAT_URL` (grace 8 days) |
 | `ScheduleDriveBackupsJob` | Sundays 04:30 | Queues each connected ledger's Google Drive backup | — |

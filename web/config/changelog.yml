@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.58.0"
+  date: 2026-12-18
+  en:
+    - "Inbox: Unread and Read are now two cards, folded when you open it. A message stays unread until you open it, tick ✓ or Mark all as read, so the bell's count no longer resets just by looking. Read messages can be deleted one by one or all at once, with Undo."
+    - "The Features page now describes Supplies and Vehicles."
+  zh-TW:
+    - "通知收件匣：分成「未讀」和「已讀」兩張卡片，打開時都是收合的。訊息要打開、打勾或按「全部標為已讀」才算已讀，鈴鐺上的數字不會只因為看了一眼就歸零。已讀的訊息可以一則一則刪，也可以全部刪除，並可復原。"
+    - "「功能介紹」頁新增「用品」和「車輛」的說明。"
 - version: "1.57.2"
   date: 2026-12-18
   en:

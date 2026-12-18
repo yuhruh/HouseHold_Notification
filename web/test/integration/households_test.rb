@@ -117,11 +117,17 @@ class HouseholdsTest < ActionDispatch::IntegrationTest
     get features_path
     assert_select "h1", /功能介紹/
     assert_select "a[href=?]", guide_path
+    titles = css_select("article h2").map { it.text.strip }
+    assert_equal %w[支出分析 花費 用品 車輛], titles.select { %w[支出分析 花費 用品 車輛].include?(it) }, "Supplies and Vehicles after Spending"
+    assert_select "article", /機車小幫手/
 
     sign_out
     get features_path, headers: { "Accept-Language" => "en" }
     assert_response :success
     assert_select "h1", /Features/
+    assert_select "article h2", "Supplies"
+    assert_select "article h2", "Vehicles"
+    assert_select "article li", /Scooter Helper/
   end
 
   test "a viewer can't invite (Pundit, server-side)" do

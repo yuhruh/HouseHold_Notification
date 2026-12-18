@@ -180,7 +180,7 @@ class RemindersTest < ActionDispatch::IntegrationTest
     assert_select "input[name='record[next_due_on]']", count: 0
   end
 
-  test "inbox lists notifications and marks them read; preferences save per household" do
+  test "inbox lists notifications, unread until opened; preferences save per household" do
     Notification.create!(household: @home, user: users(:alex), kind: "reminder_digest", title: "我的家：1 筆帳單需要處理", body: "水費")
     get household_records_path(@home)
     assert_select "header a[href='#{notifications_path}'] span", "1"
@@ -188,7 +188,7 @@ class RemindersTest < ActionDispatch::IntegrationTest
     assert_select "li", /水費/
     assert_select "header nav > a[href='#{household_pending_path(@home)}']", 1, "Bills keeps linking to the household outside it"
     assert_select "nav[aria-label='主要頁面'] a[href='#{household_pending_path(@home)}']", 1, "so does the tab bar"
-    assert_empty users(:alex).notifications.unread
+    assert_equal 1, users(:alex).notifications.unread.count, "opening the inbox no longer marks them read"
 
     patch account_notification_preference_path(@home.id), params: { notification_preference: { email: "0", web_push: "1" } }
     assert_redirected_to account_path(anchor: "notifications")

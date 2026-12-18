@@ -4,7 +4,7 @@
     tab bar at the bottom has Bills, Analysis, Supplies, Car and New, and the two menus open as sheets on a phone %>
 <% households = Current.user.households.order(:name).to_a %>
 <% pending = Invitation.pending_for(Current.user).count %>
-<% unread = Current.user.notifications.unread.count %>
+<% unread = Current.user.notifications.kept.unread.count %>
 <%# Pages outside a household (inbox, My account) still link to the last one used %>
 <% nav_household = Current.household || households.find { |h| h.id == Current.user.last_household_id } || households.first %>
 <%# Bills (To Pay and All) or Expense Analysis: the page you're on, the unpaid bills due today or earlier

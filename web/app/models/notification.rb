@@ -6,6 +6,9 @@ class Notification < ApplicationRecord
   has_many :delivery_attempts, dependent: :delete_all
 
   scope :unread, -> { where(read_at: nil) }
+  scope :seen, -> { where.not(read_at: nil) }
+  # Not deleted from the inbox's Read card (deleted ones wait a day for Undo, then NotificationCleanupJob)
+  scope :kept, -> { where(deleted_at: nil) }
 
   validates :kind, :title, presence: true
 end

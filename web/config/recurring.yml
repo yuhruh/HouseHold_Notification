@@ -49,3 +49,6 @@ production:
   auth_cleanup:
     class: Auth::CleanupJob
     schedule: "30 3 * * * Asia/Taipei"
+  notification_cleanup:
+    class: NotificationCleanupJob
+    schedule: "45 3 * * * Asia/Taipei"

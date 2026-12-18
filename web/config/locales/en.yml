@@ -208,7 +208,7 @@ en:
           title: "Reminders"
           items:
             - "At most one combined reminder a day per person, at their chosen time (09:00 by default): due soon, due today and overdue."
-            - "By push notification (phone and computer), email and the in-app inbox."
+            - "By push notification (phone and computer), email and the in-app inbox, where Unread and Read are two folded cards: a message stays unread until you open it or tick it, and read ones can be deleted (with Undo)."
             - "A red count on Bills shows the unpaid bills due today or earlier."
             - "If a reminder doesn't arrive, the owner gets a daily summary and can resend it."
         household:
@@ -245,6 +245,24 @@ en:
             - "Checked as you type: a negative, 0 or too large amount, or a Note over 500 characters, shows a red line under the field and turns Save off."
             - "The month as a calendar with each day's total and how it compares with last month, and the month by kind under it. Tap a day for its rows (each with its note's first line); tap a kind to see only it on the calendar."
             - "New › Spending, the tab bar and the top menu lead to it; Expense Analysis can add it to the year."
+        supplies:
+          title: "Supplies"
+          items:
+            - "What you keep at home (toilet paper, shampoo, rice, medicine) with a count, a category in one of ten colours, and your own star on favourites."
+            - "Three tabs: To Buy (out or buy now, in the next 7 days, expiring), Expiring and All, with filters and a stock bar for each item."
+            - "Used 1 asks first, then the count goes down; from how fast it goes, the app guesses what's left, when it runs out and the day to buy by."
+            - "Add or restock by scanning a product barcode or the e-invoice QR code, or by uploading a store's invoice PDF; every line is shown to check before it's saved."
+            - "Each item keeps its History, Where to buy (the cheapest per piece first), several brands, batches with their expiry dates, and Plan a purchase to see if a pack would be used up in time."
+            - "A daily message (09:00) of what to buy, what's probably out and what will expire before it's used."
+        vehicles:
+          title: "Vehicles"
+          items:
+            - "Cars and scooters in their own Vehicles tab: brand, model, year, a nickname and a colour for each. Fuel stays here; it doesn't go into Bills or Expense Analysis."
+            - "Log a fill-up by scanning the gas station's e-invoice (litres, price, date and discount filled in) or by typing it: odometer, litres, price per litre and any discount."
+            - "km/L for each full tank (a top-up counts in the next full one), and the real price per litre after the discount, with ▲ or ▼ against last time."
+            - "Analysis: cost per km, fuel spend per month with each vehicle side by side, and what discounts saved."
+            - "Fill-ups a year a page, each month folded into one line; Export… downloads a CSV of the analysis and the fill-ups."
+            - "Import old fill-ups from a Scooter Helper (機車小幫手) backup: repeats are skipped, anything odd is shown to check before saving, and Undo takes the whole import back."
         import:
           title: "Sheet import"
           items:

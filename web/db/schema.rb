@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -379,6 +379,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
     t.datetime "read_at"
     t.datetime "created_at", null: false
     t.datetime "fallback_emailed_at"
+    t.datetime "deleted_at"
+    t.index ["deleted_at"], name: "index_notifications_on_deleted_at", where: "(deleted_at IS NOT NULL)"
     t.index ["household_id"], name: "index_notifications_on_household_id"
     t.index ["reminder_delivery_id"], name: "index_notifications_on_reminder_delivery_id"
     t.index ["user_id", "read_at", "created_at"], name: "index_notifications_on_user_id_and_read_at_and_created_at"

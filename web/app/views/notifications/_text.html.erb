@@ -1,0 +1,10 @@
+<%# One inbox message's words: the title (opening it marks it read and goes where it points), the body, ledger · time %>
+<span class="min-w-0 flex-1">
+  <% if n.url.present? %>
+    <%= link_to n.title, open_notification_path(n), class: "block font-semibold text-blue-700 underline" %>
+  <% else %>
+    <span class="block font-semibold text-gray-900"><%= n.title %></span>
+  <% end %>
+  <% if n.body.present? %><span class="block whitespace-pre-line text-sm text-gray-700"><%= n.body %></span><% end %>
+  <span class="block text-xs text-gray-500"><%= n.household.name %> · <%= l(n.created_at, format: :short) %></span>
+</span>

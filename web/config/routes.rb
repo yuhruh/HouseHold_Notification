@@ -162,8 +162,16 @@ Rails.application.routes.draw do
   delete "push_subscriptions/current" => "push_subscriptions#destroy_current"
   resources :push_subscriptions, only: %i[create destroy]
   post "push_receipts/:token" => "push_receipts#create", as: :push_receipt
-  resources :notifications, only: :index do
-    post :read_all, on: :collection
+  resources :notifications, only: %i[index destroy] do
+    collection do
+      post :read_all
+      delete :clear_read
+      post :restore
+    end
+    member do
+      patch :mark_read
+      get :open
+    end
   end
   resources :invitations, only: :index do
     member do

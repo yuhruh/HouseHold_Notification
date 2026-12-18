@@ -1,17 +1,77 @@
+<%# The inbox: Unread and Read, two folded cards (?open= keeps one open after an action). Unread rows are blue,
+    each with ✓ (Mark as read) and the title opening it (marks it read); Mark all as read at the foot. Read
+    rows each have 🗑; Delete all read asks first. After a delete, a bottom message with Undo %>
 <% content_for :title, t(".title") %>
-<div class="w-full mx-auto max-w-2xl space-y-6 py-4">
+<% chevron = capture do %>
+  <span aria-hidden="true" class="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-blue-800 text-blue-800 transition-transform group-open:rotate-180">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+<% end %>
+<% trash = '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>'.html_safe %>
+<% check = '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>'.html_safe %>
+<div class="mx-auto w-full max-w-2xl space-y-4 py-4">
   <%= page_title("reminder.png", t(".title")) %>
-  <% if @notifications.empty? %>
-    <p class="text-gray-600"><%= t(".empty") %></p>
-  <% else %>
-    <ul class="card-raised divide-y rounded-lg border">
-      <% @notifications.each do |n| %>
-        <li class="px-4 py-3 <%= 'bg-blue-50' if @unread_ids.include?(n.id) %>">
-          <p class="font-medium"><%= n.url ? link_to(n.title, n.url, class: "text-blue-700 underline") : n.title %></p>
-          <% if n.body.present? %><p class="whitespace-pre-line text-sm text-gray-700"><%= n.body %></p><% end %>
-          <p class="text-xs text-gray-500"><%= n.household.name %> · <%= l(n.created_at, format: :short) %></p>
-        </li>
-      <% end %>
-    </ul>
-  <% end %>
+
+  <details id="inbox_unread" class="card-raised group overflow-hidden rounded-2xl bg-white" <%= "open" if @open == "unread" %> data-inbox="unread">
+    <summary class="flex min-h-14 cursor-pointer list-none flex-wrap items-center gap-x-2.5 px-4 py-3 [&::-webkit-details-marker]:hidden">
+      <span class="h-2.5 w-2.5 rounded-full bg-blue-600" aria-hidden="true"></span>
+      <span class="text-lg font-bold"><%= t(".unread") %></span>
+      <span class="inline-flex min-w-6 items-center justify-center rounded-full px-1.5 text-sm font-bold <%= @unread.any? ? 'bg-red-600 text-white' : 'bg-gray-200 text-gray-800' %>" data-inbox-count><%= @unread.size %></span>
+      <%= chevron %>
+      <span class="w-full pt-1 text-sm text-gray-600 group-open:hidden">
+        <% if (newest = @unread.first) %><%= t(".newest_html", title: tag.strong(newest.title, class: "text-gray-900"), date: l(newest.created_at.to_date, format: :short)) %><% else %><%= t(".nothing_unread") %><% end %>
+      </span>
+    </summary>
+    <% if @unread.any? %>
+      <ul class="divide-y divide-gray-200 border-t border-gray-200">
+        <% @unread.each do |n| %>
+          <li class="flex items-start gap-3 bg-blue-50 px-4 py-3" data-notification="<%= n.id %>">
+            <span class="mt-2 h-2 w-2 shrink-0 rounded-full bg-blue-600" aria-hidden="true"></span>
+            <%= render "text", n: %>
+            <%= button_to mark_read_notification_path(n), method: :patch, title: t(".mark_read"), "aria-label": t(".mark_read_named", title: n.title),
+                  class: "btn-press press-sm inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-white text-gray-900" do %><%= check %><% end %>
+          </li>
+        <% end %>
+      </ul>
+      <div class="flex justify-end border-t border-gray-200 bg-gray-50 px-4 py-2.5">
+        <%= button_to read_all_notifications_path, class: "btn-press press-sm inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl bg-blue-100 px-4 font-bold text-gray-900" do %><%= check %><%= t(".mark_all_read") %><% end %>
+      </div>
+    <% else %>
+      <p class="border-t border-gray-200 px-4 py-3 text-sm text-gray-600"><%= t(".nothing_unread") %></p>
+    <% end %>
+  </details>
+
+  <details id="inbox_read" class="card-raised group overflow-hidden rounded-2xl bg-white" <%= "open" if @open == "read" %> data-inbox="read">
+    <summary class="flex min-h-14 cursor-pointer list-none flex-wrap items-center gap-x-2.5 px-4 py-3 [&::-webkit-details-marker]:hidden">
+      <span class="text-lg font-bold"><%= t(".read") %></span>
+      <span class="inline-flex min-w-6 items-center justify-center rounded-full bg-gray-200 px-1.5 text-sm font-bold text-gray-800" data-inbox-count><%= @read_count %></span>
+      <%= chevron %>
+      <span class="w-full pt-1 text-sm text-gray-600 group-open:hidden"><%= @read_count.positive? ? t(".read_hint") : t(".nothing_read") %></span>
+    </summary>
+    <% if @read.any? %>
+      <ul class="divide-y divide-gray-200 border-t border-gray-200">
+        <% @read.each do |n| %>
+          <li class="flex items-start gap-3 px-4 py-3" data-notification="<%= n.id %>">
+            <%= render "text", n: %>
+            <%= button_to notification_path(n), method: :delete, title: t(".delete"), "aria-label": t(".delete_named", title: n.title),
+                  class: "btn-press press-sm inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-red-100 text-red-900" do %><%= trash %><% end %>
+          </li>
+        <% end %>
+      </ul>
+      <% if @read_count > @read.size %><p class="border-t border-gray-200 px-4 py-2 text-xs text-gray-600"><%= t(".read_more", shown: @read.size, count: @read_count) %></p><% end %>
+      <div class="flex justify-end border-t border-gray-200 bg-gray-50 px-4 py-2.5">
+        <%= button_to clear_read_notifications_path, method: :delete, form: { data: { turbo_confirm: t(".delete_all_confirm", count: @read_count) } },
+              class: "btn-press press-sm inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl bg-red-100 px-4 font-bold text-red-900" do %><%= trash %><%= t(".delete_all", count: @read_count) %><% end %>
+      </div>
+    <% else %>
+      <p class="border-t border-gray-200 px-4 py-3 text-sm text-gray-600"><%= t(".nothing_read") %></p>
+    <% end %>
+  </details>
 </div>
+<% if (gone = flash[:inbox_deleted]) %>
+  <div data-controller="supply-toast" role="status" data-inbox-deleted
+       class="fixed inset-x-4 bottom-28 z-50 mx-auto flex max-w-md items-center gap-3 rounded-xl border-2 border-gray-800 bg-white p-3 shadow-[4px_4px_0_var(--color-gray-800)] min-[1550px]:bottom-4">
+    <span class="min-w-0 flex-1 font-semibold"><%= gone["message"] %></span>
+    <%= button_to t(".undo"), restore_notifications_path(at: gone["at"]), class: "btn-press press-sm min-h-11 cursor-pointer rounded-xl bg-blue-100 px-4 font-bold text-gray-900" %>
+    <button type="button" data-action="supply-toast#dismiss" aria-label="<%= t("app_update.close") %>" class="h-9 w-9 shrink-0 cursor-pointer text-xl text-gray-600">×</button>
+  </div>
+<% end %>

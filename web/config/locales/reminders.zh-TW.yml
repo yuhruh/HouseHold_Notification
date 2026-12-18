@@ -113,7 +113,31 @@ zh-TW:
   notifications:
     index:
       title: "通知"
-      empty: "還沒有通知。"
+      unread: "未讀"
+      read: "已讀"
+      newest_html: "最新：%{title} · %{date}"
+      nothing_unread: "沒有未讀的通知。"
+      read_hint: "打開就能查看或刪除。"
+      nothing_read: "目前沒有已讀的通知。"
+      read_more: "顯示最新的 %{shown} 則，共 %{count} 則。"
+      mark_read: "標為已讀"
+      mark_read_named: "把「%{title}」標為已讀"
+      mark_all_read: "全部標為已讀"
+      delete: "刪除"
+      delete_named: "刪除「%{title}」"
+      delete_all:
+        one: "刪除全部已讀（1）"
+        other: "刪除全部已讀（%{count}）"
+      delete_all_confirm:
+        one: "要刪除這則已讀通知嗎？"
+        other: "要刪除全部 %{count} 則已讀通知嗎？"
+      undo: "復原"
+    destroy:
+      deleted: "已刪除「%{title}」"
+    clear_read:
+      deleted:
+        one: "已刪除 1 則通知"
+        other: "已刪除 %{count} 則通知"
   accounts:
     show:
       this_browser: "這個瀏覽器"

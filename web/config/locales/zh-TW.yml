@@ -949,14 +949,19 @@ zh-TW:
         last_word_connector: "、"
       uses:
         records:
+          one: "1 筆帳單"
           other: "%{count} 筆帳單"
         spendings:
+          one: "1 筆花費"
           other: "%{count} 筆花費"
         fill_ups:
+          one: "1 筆加油"
           other: "%{count} 筆加油"
         recurring_templates:
+          one: "1 個定期帳單"
           other: "%{count} 個定期帳單"
         utility_accounts:
+          one: "1 個水電瓦斯帳號"
           other: "%{count} 個水電瓦斯帳號"
     destroy:
       deleted: "已刪除「%{name}」。"

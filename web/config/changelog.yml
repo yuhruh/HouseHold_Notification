@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.64.1"
+  date: 2026-12-19
+  en:
+    - "Add spending: Paid with ends in \"+ Add New…\", as in Bills. Type the name (and the last 4 digits for a card or bank) and Save: the spending is saved with it, and it's added to Settings › Payment Methods for Bills and Fill-ups too. A name you already have uses that one."
+    - "Editing a spending whose payment method was archived later keeps that method instead of falling back to None."
+  zh-TW:
+    - "記一筆花費：付款方式最後多了「＋ 新增付款方式…」，跟帳單一樣。輸入名稱（信用卡或銀行可填末四碼）再儲存，這筆花費就用它，也會加到「設定 › 付款方式」，帳單和加油也能選。輸入已經有的名稱會直接用那一個。"
+    - "編輯一筆花費時，若它的付款方式後來被封存，仍會保留那個付款方式，不會變回「無」。"
 - version: "1.64.0"
   date: 2026-12-19
   en:

@@ -138,4 +138,27 @@ class SpendingTest < ActionDispatch::SystemTestCase
     find("[data-spending-filter] a").click
     assert_no_selector "[data-spending-filter]"
   end
+
+  test "phone: Paid with › + Add New… opens the new-method box; Save adds it to Payment Methods" do
+    @home.payment_methods.create!(name: "街口支付", kind: "e_wallet")
+    sign_in
+    visit new_household_spending_path(@home, locale: "en")
+    assert_selector "[data-new-payment-method-target=fields]", visible: :hidden
+    find("#spending_amount").fill_in(with: "120")
+    find("#spending_payment_method_id").select("+ Add New…")
+    assert_selector "[data-new-payment-method-target=fields]", visible: true, text: "New payment method"
+    assert_equal "new_payment_method_name", page.evaluate_script("document.activeElement.id")
+
+    find("#new_payment_method_name").fill_in(with: "街口支付")
+    assert_selector "[data-new-payment-method-target=same]", visible: true, text: "You already have 街口支付"
+    find("#new_payment_method_name").fill_in(with: "Cube card")
+    assert_selector "[data-new-payment-method-target=same]", visible: :hidden
+    find("#new_payment_method_kind").select("Card")
+    find("#new_payment_method_last4").fill_in(with: "5678")
+    shot "paid-with-new"
+    find("button[data-spending-form-target=submit]").click
+
+    assert_text "Cube card ··5678 was added to Payment Methods."
+    assert_equal "Cube card", @home.spendings.order(:id).last.payment_method.name
+  end
 end

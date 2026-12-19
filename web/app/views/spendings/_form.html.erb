@@ -50,16 +50,23 @@
     </div>
   </fieldset>
 
-  <div class="grid grid-cols-2 gap-3">
-    <div>
-      <%= form.label :spent_on, class: label %>
-      <%= form.date_field :spent_on, required: true, max: household.today, class: "#{field} mt-1" %>
+  <%# Paid with: the ledger's methods (an archived one this spending already has too), then "+ Add New…" for
+      owners and co-owners, which opens the Bills box for a new one under the row %>
+  <%= tag.div class: "space-y-3", data: new_payment_method_data do %>
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <%= form.label :spent_on, class: label %>
+        <%= form.date_field :spent_on, required: true, max: household.today, class: "#{field} mt-1" %>
+      </div>
+      <div>
+        <%= form.label :payment_method_id, Spending.human_attribute_name(:payment_method), class: label %>
+        <%= form.select :payment_method_id, payment_method_options(spending, add: true), { include_blank: t("spendings.form.none"), selected: payment_method_choice(spending) },
+              class: "#{field} mt-1", data: { new_payment_method_target: "menu", action: "new-payment-method#toggle" } %>
+      </div>
     </div>
-    <div>
-      <%= form.label :payment_method_id, Spending.human_attribute_name(:payment_method), class: label %>
-      <%= form.select :payment_method_id, @payment_methods.map { [ it.label, it.id ] }, { include_blank: t("spendings.form.none") }, class: "#{field} mt-1" %>
-    </div>
-  </div>
+    <%= render "payment_methods/inline_fields", method: @new_payment_method&.new_record? ? @new_payment_method : nil %>
+    <% spending.errors[:base].each do |message| %><p class="text-sm font-bold text-red-700" data-spending-base-error><%= message %></p><% end %>
+  <% end %>
 
   <div>
     <%= form.label :memo, class: label do %><%= Spending.human_attribute_name(:memo) %> <span class="font-normal text-gray-600"><%= t("spendings.form.optional") %></span><% end %>

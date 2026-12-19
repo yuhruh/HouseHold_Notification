@@ -1,9 +1,11 @@
 # Spending (the tab): what one person spent day to day (lunch, a haircut), only ever their own. The month
 # as a calendar, each day with its total; under it (beside it on a computer) the chosen day's rows and the
 # month by kind. ?month=2026-12 picks the month, ?day=2026-12-16 a day, ?kind=<id> shows only that kind
-# on the calendar. Add / Edit is a short form: how much, what for, kind, day, paid with
+# on the calendar. Add / Edit is a short form: how much, what for, kind, day, paid with ("+ Add New…" adds
+# a payment method to the ledger's Settings › Payment Methods with the save, as in Bills)
 class SpendingsController < ApplicationController
   include HouseholdScoped
+  include InlinePaymentMethod
   before_action :set_spending, only: %i[edit update destroy]
 
   def index
@@ -31,7 +33,8 @@ class SpendingsController < ApplicationController
     @spending = mine.new(spending_params)
     @spending.household = Current.household
     if save_with_new_kind
-      redirect_to month_path_for(@spending), notice: t(".saved", what: @spending.label, amount: helpers.money(@spending.amount, @spending.currency)), status: :see_other
+      redirect_to month_path_for(@spending), status: :see_other,
+        notice: inline_payment_method_notice(t(".saved", what: @spending.label, amount: helpers.money(@spending.amount, @spending.currency)), @new_payment_method)
     else
       form_context
       render :new, status: :unprocessable_content
@@ -47,7 +50,7 @@ class SpendingsController < ApplicationController
     authorize @spending
     @spending.assign_attributes(spending_params)
     if save_with_new_kind
-      redirect_to month_path_for(@spending), notice: t(".saved"), status: :see_other
+      redirect_to month_path_for(@spending), notice: inline_payment_method_notice(t(".saved"), @new_payment_method), status: :see_other
     else
       form_context
       render :edit, status: :unprocessable_content
@@ -71,10 +74,21 @@ class SpendingsController < ApplicationController
       params.expect(spending: %i[amount note memo spending_kind_id spent_on payment_method_id])
     end
 
-    # "+ New kind" typed in: make it (or use the one of that name) and file the spending under it
+    # "+ New kind" typed in: make it (or use the one of that name) and file the spending under it. A payment
+    # method typed in under "+ Add New…" is saved with it (or the one of that name used), both or neither
     def save_with_new_kind
       @new_kind = params.dig(:spending, :new_kind).to_s.squish.presence
+      @new_payment_method = inline_payment_method(:spending)
+      if @new_payment_method&.new_record? && @new_payment_method.invalid?
+        @spending.validate
+        inline_payment_method_invalid?(@new_payment_method, @spending)
+        return false
+      end
       saved = Spending.transaction do
+        if @new_payment_method
+          @new_payment_method.save! if @new_payment_method.new_record?
+          @spending.payment_method = @new_payment_method
+        end
         if @new_kind
           kind = kinds.find { it.name_zh == @new_kind || it.name_en == @new_kind } || SpendingKind.add(Current.user, Current.household, @new_kind)
           unless kind.persisted? || kind.save
@@ -93,7 +107,6 @@ class SpendingsController < ApplicationController
 
     def form_context
       @kinds = kinds
-      @payment_methods = Current.household.payment_methods.active.order(:name).to_a
     end
 
     def month_path_for(spending)

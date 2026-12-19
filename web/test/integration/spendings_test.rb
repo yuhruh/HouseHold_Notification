@@ -143,4 +143,63 @@ class SpendingsTest < ActionDispatch::IntegrationTest
     get household_spendings_path(@home, month: "2026-12", day: "2026-12-16")
     assert_no_match(/Amy/, response.body)
   end
+
+  test "Paid with: + Add New… adds the method to Payment Methods with the save; a name you have uses that one" do
+    sign_in_as @alex
+    get new_household_spending_path(@home)
+    assert_select "select[name='spending[payment_method_id]'] option[value=new]", "＋ 新增付款方式…"
+    assert_select "[data-new-payment-method-target=fields][hidden] input[name='new_payment_method[name]']"
+
+    assert_difference -> { @home.payment_methods.count } do
+      post household_spendings_path(@home), params: { spending: { amount: "120", note: "午餐", spending_kind_id: @food.id, spent_on: "2026-12-16", payment_method_id: "new" },
+                                                      new_payment_method: { name: "國泰 Cube 卡", kind: "card", last4: "5678" } }
+    end
+    cube = @home.payment_methods.find_by!(name: "國泰 Cube 卡")
+    assert_equal [ "card", "5678" ], [ cube.kind, cube.last4 ]
+    assert_equal cube, @home.spendings.sole.payment_method
+    follow_redirect!
+    assert_match "已將「國泰 Cube 卡 ··5678」加到付款方式。", response.body
+
+    assert_no_difference -> { @home.payment_methods.count } do
+      post household_spendings_path(@home), params: { spending: { amount: "60", spending_kind_id: @food.id, spent_on: "2026-12-17", payment_method_id: "new" },
+                                                      new_payment_method: { name: " 國泰  cube 卡 ", kind: "other" } }
+    end
+    assert_equal cube, @home.spendings.order(:id).last.payment_method
+
+    get household_payment_methods_path(@home)
+    assert_select "li", text: /國泰 Cube 卡 ··5678/
+  end
+
+  test "Paid with: a new method that can't be saved keeps the form, saves neither, and shows why" do
+    sign_in_as @alex
+    assert_no_difference [ -> { @home.payment_methods.count }, -> { @home.spendings.count } ] do
+      post household_spendings_path(@home), params: { spending: { amount: "120", spending_kind_id: @food.id, spent_on: "2026-12-16", payment_method_id: "new" },
+                                                      new_payment_method: { name: "", kind: "card" } }
+    end
+    assert_response :unprocessable_content
+    assert_select "[data-spending-base-error]", /新增付款方式/
+    assert_select "select[name='spending[payment_method_id]'] option[value=new][selected]"
+    assert_select "[data-new-payment-method-target=fields]:not([hidden])"
+
+    # A bad amount with a good new method: nothing is added, and the typed method is still there
+    assert_no_difference [ -> { @home.payment_methods.count }, -> { @home.spendings.count } ] do
+      post household_spendings_path(@home), params: { spending: { amount: "0", spending_kind_id: @food.id, spent_on: "2026-12-16", payment_method_id: "new" },
+                                                      new_payment_method: { name: "LINE Pay", kind: "e_wallet" } }
+    end
+    assert_response :unprocessable_content
+    assert_select "input[name='new_payment_method[name]'][value='LINE Pay']"
+  end
+
+  test "Paid with: a viewer has no + Add New…; an archived method stays on its old spending" do
+    card = @home.payment_methods.create!(name: "舊卡", kind: "card")
+    lunch = @home.spendings.create!(user: @alex, kind: @food, spent_on: Date.new(2026, 12, 16), amount: 100, payment_method: card)
+    card.update!(archived_at: Time.current)
+    sign_in_as @alex
+    get edit_household_spending_path(@home, lunch)
+    assert_select "select[name='spending[payment_method_id]'] option[value=?][selected]", card.id.to_s
+
+    sign_in_as users(:google_only)
+    get new_household_spending_path(@home)
+    assert_select "select[name='spending[payment_method_id]'] option[value=new]", 0
+  end
 end

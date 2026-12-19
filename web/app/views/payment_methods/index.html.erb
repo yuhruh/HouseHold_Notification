@@ -14,15 +14,38 @@
   <% if @payment_methods.empty? %>
     <p class="text-gray-600"><%= t(".empty") %></p>
   <% else %>
-    <ul class="divide-y rounded-lg border">
+    <ul class="divide-y overflow-hidden rounded-lg border">
       <% @payment_methods.each do |pm| %>
-        <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-2 <%= 'text-gray-400' if pm.archived_at %>">
-          <span><%= pm.name %><%= " ··#{pm.last4}" if pm.last4.present? %> <span class="text-sm text-gray-500"><%= t("payment_methods.kinds.#{pm.kind}") %><%= " · #{t('.archived')}" if pm.archived_at %></span></span>
-          <% if writer %>
-            <span class="flex gap-3 text-sm">
-              <%= link_to edit_household_payment_method_path(Current.household, pm), class: "inline-flex items-center gap-1 underline" do %><%= image_tag "icons/edit.png", alt: "", class: "h-4 w-4 object-contain" %><span><%= t(".edit") %></span><% end %>
-              <%= button_to archive_household_payment_method_path(Current.household, pm), class: "inline-flex items-center gap-1 cursor-pointer underline" do %><% if pm.archived_at %><%= t(".unarchive") %><% else %><%= image_tag "icons/archive.png", alt: "", class: "h-4 w-4 object-contain" %><span><%= t(".archive") %></span><% end %><% end %>
-            </span>
+        <% uses = @uses[pm.id] %>
+        <li class="<%= 'text-gray-400' if pm.archived_at %>" data-controller="reveal" data-payment-method="<%= pm.id %>">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
+            <span><%= pm.name %><%= " ··#{pm.last4}" if pm.last4.present? %> <span class="text-sm text-gray-500"><%= t("payment_methods.kinds.#{pm.kind}") %><%= " · #{t('.archived')}" if pm.archived_at %></span></span>
+            <% if writer %>
+              <span class="flex gap-3 text-sm">
+                <%= link_to edit_household_payment_method_path(Current.household, pm), class: "inline-flex items-center gap-1 underline" do %><%= image_tag "icons/edit.png", alt: "", class: "h-4 w-4 object-contain" %><span><%= t(".edit") %></span><% end %>
+                <%= button_to archive_household_payment_method_path(Current.household, pm), class: "inline-flex items-center gap-1 cursor-pointer underline" do %><% if pm.archived_at %><%= t(".unarchive") %><% else %><%= image_tag "icons/archive.png", alt: "", class: "h-4 w-4 object-contain" %><span><%= t(".archive") %></span><% end %><% end %>
+                <% if uses.empty? %>
+                  <%= button_to household_payment_method_path(Current.household, pm), method: :delete, form: { data: { turbo_confirm: t(".delete_confirm", name: pm.label) } },
+                        class: "inline-flex items-center gap-1 cursor-pointer text-red-700 underline", data: { payment_method_delete: pm.id } do %><%= image_tag "icons/delete.png", alt: "", class: "h-4 w-4 object-contain" %><span><%= t(".delete") %></span><% end %>
+                <% else %>
+                  <button type="button" class="inline-flex items-center gap-1 cursor-pointer text-red-700 underline" aria-controls="payment_method_why_<%= pm.id %>"
+                          data-reveal-target="opener" data-action="reveal#show" data-payment-method-delete="<%= pm.id %>"><%= image_tag "icons/delete.png", alt: "", class: "h-4 w-4 object-contain" %><span><%= t(".delete") %></span></button>
+                <% end %>
+              </span>
+            <% end %>
+          </div>
+          <% if writer && uses.any? %>
+            <div id="payment_method_why_<%= pm.id %>" hidden data-reveal-target="panel" data-payment-method-why
+                 class="border-t border-dashed border-amber-400 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+              <p class="font-bold"><%= t(".in_use", name: pm.label, uses: payment_method_uses(uses)) %></p>
+              <p><%= pm.archived_at ? t(".in_use_archived") : t(".in_use_hint") %></p>
+              <div class="mt-2 flex flex-wrap gap-2">
+                <% unless pm.archived_at %>
+                  <%= button_to archive_household_payment_method_path(Current.household, pm), class: "btn-press inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-amber-100 px-3 font-bold text-amber-900" do %><%= image_tag "icons/archive.png", alt: "", class: "h-4 w-4 object-contain" %><span><%= t(".archive_instead", name: pm.label) %></span><% end %>
+                <% end %>
+                <button type="button" data-action="reveal#hide" class="btn-press inline-flex min-h-10 cursor-pointer items-center rounded-xl bg-white px-3 font-bold text-gray-900"><%= t(".keep") %></button>
+              </div>
+            </div>
           <% end %>
         </li>
       <% end %>

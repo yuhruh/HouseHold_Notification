@@ -1,11 +1,14 @@
-# Payment methods CRUD + archive (PRD §4). Archived ones stay on old records but leave the form.
+# Payment methods CRUD + archive (PRD §4). Archived ones stay on old records but leave the form. Delete only
+# for one never used (no bill, spending, fill-up, repeating bill or utility account has it); a used one says
+# why on its row and offers Archive instead
 class PaymentMethodsController < ApplicationController
   include HouseholdScoped
-  before_action :set_payment_method, only: %i[edit update archive]
+  before_action :set_payment_method, only: %i[edit update archive destroy]
 
   def index
     authorize PaymentMethod
     @payment_methods = Current.household.payment_methods.order(Arel.sql("archived_at IS NOT NULL"), :name)
+    @uses = PaymentMethod.uses_by_id(Current.household)
   end
 
   def new
@@ -41,6 +44,16 @@ class PaymentMethodsController < ApplicationController
     authorize @payment_method
     @payment_method.update!(archived_at: @payment_method.archived_at ? nil : Time.current)
     redirect_to household_payment_methods_path(Current.household)
+  end
+
+  # Only one never used; used since the page was shown: nothing deleted, and it says so
+  def destroy
+    authorize @payment_method
+    if @payment_method.destroy
+      redirect_to household_payment_methods_path(Current.household), notice: t(".deleted", name: @payment_method.label), status: :see_other
+    else
+      redirect_to household_payment_methods_path(Current.household), alert: t(".in_use", name: @payment_method.label), status: :see_other
+    end
   end
 
   # 從備註指定付款方式: one choice per payment keyword found in notes

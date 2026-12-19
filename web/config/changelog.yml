@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.65.0"
+  date: 2026-12-19
+  en:
+    - "Settings › Payment Methods: each one has Delete. One that was never used is deleted after you confirm. One that a bill, spending, fill-up, repeating bill or utility account uses says so on its row and offers Archive instead, so old records keep what paid them."
+  zh-TW:
+    - "設定 › 付款方式：每一個都有「刪除」。從沒用過的，確認後就刪除。有帳單、花費、加油、定期帳單或水電瓦斯帳號用到的，會在那一列說明，並改成提供「封存」，讓舊記錄保留付款方式。"
 - version: "1.64.1"
   date: 2026-12-19
   en:

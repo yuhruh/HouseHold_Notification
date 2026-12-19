@@ -936,6 +936,36 @@ en:
       archived: "archived"
       from_notes: "Set Payment Methods From Notes"
       from_notes_hint: "Fill in many records at once from keywords in their payment notes, such as ubear or CTBC transfer."
+      delete: "Delete"
+      delete_confirm: "Delete %{name}? It was never used, so nothing else changes. This can't be undone."
+      in_use: "%{name} can't be deleted: it's on %{uses}."
+      in_use_hint: "Archive hides it from the Paid with menus and keeps those records as they are."
+      in_use_archived: "It's already archived, so it's out of the Paid with menus; those records keep it."
+      archive_instead: "Archive %{name}"
+      keep: "Keep it"
+      uses_join:
+        words_connector: ", "
+        two_words_connector: " and "
+        last_word_connector: " and "
+      uses:
+        records:
+          one: "1 bill"
+          other: "%{count} bills"
+        spendings:
+          one: "1 spending"
+          other: "%{count} spendings"
+        fill_ups:
+          one: "1 fill-up"
+          other: "%{count} fill-ups"
+        recurring_templates:
+          one: "1 repeating bill"
+          other: "%{count} repeating bills"
+        utility_accounts:
+          one: "1 utility account"
+          other: "%{count} utility accounts"
+    destroy:
+      deleted: "%{name} was deleted."
+      in_use: "%{name} is in use now, so it wasn't deleted. Archive it instead."
     from_notes:
       title: "Set Payment Methods From Notes"
       intro: "These payment keywords appear in the payment notes of %{count} records that have no payment method. Choose a payment method for each keyword (or add one here) and tap Apply to set it on the matching records. Notes don't change, and records that already have a payment method are never overwritten."

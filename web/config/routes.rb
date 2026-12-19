@@ -145,7 +145,7 @@ Rails.application.routes.draw do
       resource :keep_packs, only: :create, controller: "supplies/keep_packs"
       resource :plan, only: :show, controller: "supplies/plans"
     end
-    resources :payment_methods, except: %i[show destroy] do
+    resources :payment_methods, except: :show do
       post :archive, on: :member
       get :from_notes, on: :collection
       post :from_notes, on: :collection, action: :assign_from_notes

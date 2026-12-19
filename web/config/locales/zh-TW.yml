@@ -936,6 +936,31 @@ zh-TW:
       archived: "已封存"
       from_notes: "從備註指定付款方式"
       from_notes_hint: "依「付款備註」裡的關鍵字（例如 ubear、中信轉帳）一次設定多筆記錄。"
+      delete: "刪除"
+      delete_confirm: "要刪除「%{name}」嗎？它從沒用過，其他資料都不會變。刪除後無法復原。"
+      in_use: "「%{name}」不能刪除：%{uses}用了它。"
+      in_use_hint: "封存後就不會出現在付款方式選單裡，那些記錄也會照舊保留。"
+      in_use_archived: "它已經封存，不在付款方式選單裡；那些記錄仍會保留它。"
+      archive_instead: "封存「%{name}」"
+      keep: "先保留"
+      uses_join:
+        words_connector: "、"
+        two_words_connector: "、"
+        last_word_connector: "、"
+      uses:
+        records:
+          other: "%{count} 筆帳單"
+        spendings:
+          other: "%{count} 筆花費"
+        fill_ups:
+          other: "%{count} 筆加油"
+        recurring_templates:
+          other: "%{count} 個定期帳單"
+        utility_accounts:
+          other: "%{count} 個水電瓦斯帳號"
+    destroy:
+      deleted: "已刪除「%{name}」。"
+      in_use: "「%{name}」現在有在使用，所以沒有刪除。可以改成封存。"
     from_notes:
       title: "從備註指定付款方式"
       intro: "在 %{count} 筆沒有付款方式的記錄中，「付款備註」找到下列付款關鍵字。為每個關鍵字選擇付款方式（可直接新增），按「套用」後，符合的記錄就會設定付款方式。備註內容不會改變；已設定付款方式的記錄不會被覆蓋。"

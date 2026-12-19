@@ -28,7 +28,8 @@
 <% solve = fill_up.new_record? && !scanned.include?(:litres) ? "litres" : "" %>
 <% texts = t("fill_ups.form.js").to_h.merge(last_odometer: t("fill_ups.form.last_odometer"), since_last: t("fill_ups.form.since_last"), price_vs_last: t("fill_ups.form.price_vs_last"),
                                            tags: t("fill_ups.form.tags").to_h, price_notes: t("fill_ups.form.price_notes").to_h, price_line: t("fill_ups.form.price_line"),
-                                           no_discount: t("fill_ups.form.no_discount_short"), self_service_kind: t("fill_ups.form.self_service_kind")) %>
+                                           no_discount: t("fill_ups.form.no_discount_short"), self_service_kind: t("fill_ups.form.self_service_kind"),
+                                           price_after: t("fill_ups.form.price_after")) %>
 <%= form_with model: [ household, fill_up ], class: "space-y-4", data: { turbo_frame: "_top", controller: "fuel-form",
       fuel_form_vehicles_value: @vehicle_data.to_json, fuel_form_prices_value: @last_prices.to_json, fuel_form_decimals_value: entry.decimals,
       fuel_form_symbol_value: entry.symbol, fuel_form_texts_value: texts.to_json, fuel_form_fuels_value: Vehicle::FUELS.to_h { [ it, fuel_label(it) ] }.to_json,
@@ -136,6 +137,9 @@
   </fieldset>
 
   <%# Worked out for you: price, discount, litres; ✎ opens a line %>
+  <% if @price_unavailable %>
+    <p class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status" data-price-unavailable><%= t("fill_ups.form.price_unavailable") %></p>
+  <% end %>
   <section class="overflow-hidden rounded-2xl border-[1.5px] border-indigo-200 bg-white" aria-live="polite" data-worked-out>
     <h2 class="bg-indigo-50 px-3 py-1.5 text-xs font-black tracking-wide text-indigo-700"><%= t("fill_ups.form.worked_out") %></h2>
     <%= form.hidden_field :price_source, data: { fuel_form_target: "priceSource" } %>
@@ -144,7 +148,9 @@
       <summary class="<%= row %>">
         <span class="min-w-0 flex-1"><b class="flex flex-wrap items-center gap-1 text-sm"><span data-fuel-form-target="priceLabel"><%= t("fill_ups.form.price_line", fuel: fuel_label(fill_up.fuel)) %></span><span class="<%= src_tag %>" data-kind="<%= price_kind %>" data-fuel-form-target="priceTag"><%= t("fill_ups.form.tags.#{price_kind}") if price_kind %></span></b>
           <span class="block text-[11px] text-gray-600" data-fuel-form-target="priceNote"><%= t("fill_ups.form.price_notes.#{price_kind || (fill_up.unit_price ? 'saved' : 'none')}", default: "") %></span></span>
-        <b class="whitespace-nowrap" data-fuel-form-target="priceOut"><%= fill_up.unit_price ? "#{per_litre(fill_up.unit_price, currency)}/L" : "–" %></b><%= pen %>
+        <%# With a discount: the posted price struck through above the price after it %>
+        <span class="flex flex-col items-end leading-tight"><s hidden class="text-xs font-normal text-gray-500" data-fuel-form-target="postedOut"></s>
+          <b class="whitespace-nowrap" data-fuel-form-target="priceOut"><%= fill_up.unit_price ? "#{per_litre(fill_up.unit_price, currency)}/L" : "–" %></b></span><%= pen %>
       </summary>
       <div class="flex items-center gap-2 px-3 pb-3">
         <%= form.label :unit_price, FillUp.human_attribute_name(:unit_price), class: "sr-only" %>

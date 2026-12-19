@@ -364,6 +364,8 @@ en:
         imported: "From Scooter Helper"
         none: "No list price yet: tap ✎ and type it"
         worked: "Paid ÷ the litres you typed"
+      price_unavailable: "Couldn't get 中油's price just now. Type the pump's price per litre."
+      price_after: "%{price} − your %{off} off"
       litres_hint: "Off the pump: then the price is worked out"
       no_discount_short: "No discount"
       self_service_kind: "Self-service"
@@ -413,6 +415,9 @@ en:
       other_brands: "OTHER BRANDS"
       brand_name: "Station name, e.g. 內湖站"
       use_this: "Use this"
+      brand_name_optional: "Station name (optional), e.g. 內湖站"
+      use_brand: "Use %{brand}"
+      name_needed: "Type the station's name"
       close: "Close"
     scan:
       title: "Scan e-invoice"

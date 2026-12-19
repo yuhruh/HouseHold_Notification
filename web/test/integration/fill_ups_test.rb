@@ -162,10 +162,21 @@ class FillUpsTest < ActionDispatch::IntegrationTest
     assert_select "input[name='fill_up[station]'][value='中油 新站']"
   end
 
-  test "no list price yet: the price line opens for you to type" do
+  test "no price stored: 中油 is asked as the form opens; when it can't be reached, a line says so and the price line opens" do
+    travel_to Time.zone.local(2026, 12, 19, 12) # 中油's sample prices start on Dec 14
+    prices = file_fixture("cpc/prices.json").read
+    Vehicles::CpcOpenData.stub_fetcher(->(url) { url == Vehicles::CpcOpenData::PRICES_URL ? prices : nil }) do
+      get new_household_fill_up_path(@home, vehicle_id: @car.id)
+    end
+    assert_select "input[name='fill_up[unit_price]'][value='32.7']"
+    assert_select "[data-price-unavailable]", count: 0
+
+    FuelPrice.delete_all
     get new_household_fill_up_path(@home, vehicle_id: @car.id)
+    assert_select "[data-price-unavailable]", text: /暫時拿不到中油的牌價/
     assert_select "details[data-fuel-form-target=priceRow][open]"
     assert_select "[data-fuel-form-target=priceNote]", text: /還沒有牌價/
+    assert_select "span", text: "這桶油"
   end
 
   test "中油's station list for the sheet: compact, active ones only, for members who can log" do

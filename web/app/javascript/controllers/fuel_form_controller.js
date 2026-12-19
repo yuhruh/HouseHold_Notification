@@ -17,7 +17,7 @@ import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
   static targets = ["vehicle", "odometer", "odometerNote", "odometerWarn", "fuel", "fuelTag", "paid", "litres", "price", "priceSource",
-                    "priceRow", "priceLabel", "priceTag", "priceNote", "priceOut", "mode", "discount", "discountKind", "discountUnit",
+                    "priceRow", "priceLabel", "priceTag", "priceNote", "priceOut", "postedOut", "mode", "discount", "discountKind", "discountUnit",
                     "discountRow", "discountTag", "discountNote", "discountOut", "litresRow", "litresTag", "litresHow", "litresOut", "litresWarn",
                     "station", "brand", "code", "stationButton", "stationOut", "full", "missed", "missedRow", "kml", "costKm", "change", "topUpNote"]
   static values = { vehicles: Object, prices: Object, decimals: Number, symbol: String, texts: Object, fuels: Object,
@@ -32,7 +32,9 @@ export default class extends Controller {
     const pressed = this.stationButtonTargets.find((b) => b.getAttribute("aria-pressed") === "true")
     this.selfService = pressed ? JSON.parse(pressed.dataset.station).self_service : false
     this.discountFromSelf = this.discountTagTarget.dataset.kind === "check"
+    this.priceNoteText = this.priceNoteTarget.textContent
     this.recompute()
+    this.shown = this.outputs()
   }
 
   // ── What you type ──
@@ -47,7 +49,7 @@ export default class extends Controller {
     if (this.solve === "price" || this.solve === "") this.solve = "litres"
     this.priceSourceTarget.value = "typed"
     this.tag(this.priceTagTarget, "you")
-    this.priceNoteTarget.textContent = ""
+    this.priceNoteText = ""
     this.recompute()
   }
 
@@ -154,7 +156,7 @@ export default class extends Controller {
       this.priceRowTarget.open = true
     }
     this.tag(this.priceTagTarget, kind)
-    this.priceNoteTarget.textContent = this.textsValue.price_notes?.[kind || "none"] || ""
+    this.priceNoteText = this.textsValue.price_notes?.[kind || "none"] || ""
   }
 
   applyDiscount() {
@@ -207,11 +209,17 @@ export default class extends Controller {
     const litres = this.number(this.litresTarget)
     const fuelName = this.fuelsValue[this.fuel] || this.fuel || ""
     this.priceLabelTarget.textContent = this.say(this.textsValue.price_line, { fuel: fuelName })
-    this.priceOutTarget.textContent = price != null ? `${this.symbolValue}${price.toFixed(2).replace(/0$/, "")}/L` : "–"
     if (this.solve === "price") {
       this.tag(this.priceTagTarget, "worked")
-      this.priceNoteTarget.textContent = this.textsValue.price_notes?.worked || ""
+      this.priceNoteText = this.textsValue.price_notes?.worked || ""
     }
+    // A discount: the posted price stays, struck through, above what a litre cost after it
+    const after = price == null || !discount ? null : (perLitre ? price - perLitre : (paid && litres ? paid / litres : null))
+    this.postedOutTarget.hidden = after == null
+    this.postedOutTarget.textContent = after == null ? "" : this.perLitre(price, false)
+    this.priceOutTarget.textContent = price == null ? "–" : `${this.perLitre(after ?? price)}/L`
+    this.priceNoteTarget.textContent = after == null ? this.priceNoteText
+      : this.say(this.textsValue.price_after, { price: this.perLitre(price, false), off: perLitre ? this.perLitre(perLitre) : this.money(onTotal) })
     this.discountUnitTarget.textContent = this.mode === "total" ? this.discountUnitTarget.dataset.total : this.discountUnitTarget.dataset.perLitre
     this.discountOutTarget.textContent = discount
       ? (this.mode === "total" ? `−${this.money(discount)}` : `−${this.symbolValue}${discount}/L`)
@@ -221,7 +229,31 @@ export default class extends Controller {
     this.litresHowTarget.textContent = how
     this.litresTagTarget.hidden = this.solve === ""
     this.tag(this.litresTagTarget, this.solve === "price" ? "you" : (this.solve === "litres" ? "worked" : null))
+    this.flashChanged()
     this.update()
+  }
+
+  // NT$32.7: a price per litre, to 2 decimals at most
+  perLitre(n, unit = false) {
+    return `${this.symbolValue}${(Math.round(n * 100) / 100).toString()}${unit ? "/L" : ""}`
+  }
+
+  outputs() {
+    return { price: this.priceOutTarget.textContent, discount: this.discountOutTarget.textContent, litres: this.litresOutTarget.textContent }
+  }
+
+  // The lines a change touched light up for a moment
+  flashChanged() {
+    if (!this.shown) return
+    const now = this.outputs()
+    const rows = { price: this.priceRowTarget, discount: this.discountRowTarget, litres: this.litresRowTarget }
+    Object.entries(now).forEach(([key, text]) => {
+      if (text === this.shown[key]) return
+      const summary = rows[key].querySelector("summary")
+      summary.classList.add("bg-yellow-100", "transition-colors")
+      setTimeout(() => summary.classList.remove("bg-yellow-100"), 900)
+    })
+    this.shown = now
   }
 
   tag(el, kind) {

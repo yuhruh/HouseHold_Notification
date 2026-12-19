@@ -13,15 +13,27 @@ module Vehicles
     FUELS = { "92無鉛汽油" => "92", "95無鉛汽油" => "95", "98無鉛汽油" => "98", "超級柴油" => "diesel" }.freeze
     STATION_FUELS = { "無鉛92" => "92", "無鉛95" => "95", "無鉛98" => "98", "超柴" => "diesel" }.freeze
 
-    # fetcher: ->(url) { body string, or nil on any failure }; tests pass their own
-    def initialize(fetcher: nil) = @fetcher = fetcher || self.class.method(:fetch)
+    # ->(url) { body string, or nil on any failure }: used when none is passed in; the test suite sets
+    # one that never reaches 中油
+    class_attribute :fetcher, default: nil
 
-    def self.fetch(url, redirects: 3)
+    # In tests: another fetcher for the block
+    def self.stub_fetcher(fetcher)
+      before = self.fetcher
+      self.fetcher = fetcher
+      yield
+    ensure
+      self.fetcher = before
+    end
+
+    def initialize(fetcher: nil) = @fetcher = fetcher || self.class.fetcher || self.class.method(:fetch)
+
+    def self.fetch(url, redirects: 3, open_timeout: 5, read_timeout: 30)
       uri = URI(url)
-      response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 5, read_timeout: 30) do |http|
+      response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout:, read_timeout:) do |http|
         http.get(uri.request_uri, "User-Agent" => USER_AGENT, "Accept" => "application/json")
       end
-      return fetch(URI.join(url, response["location"]).to_s, redirects: redirects - 1) if response.is_a?(Net::HTTPRedirection) && redirects.positive?
+      return fetch(URI.join(url, response["location"]).to_s, redirects: redirects - 1, open_timeout:, read_timeout:) if response.is_a?(Net::HTTPRedirection) && redirects.positive?
       response.is_a?(Net::HTTPSuccess) ? response.body.force_encoding("UTF-8") : nil
     rescue StandardError => e
       Rails.logger.warn("[cpc] #{url}: #{e.class}: #{e.message}")

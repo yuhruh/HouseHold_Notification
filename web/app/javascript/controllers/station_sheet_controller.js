@@ -8,7 +8,7 @@ import { Controller } from "@hotwired/stimulus"
 let cached = null
 
 export default class extends Controller {
-  static targets = ["dialog", "query", "list", "status", "brandButton", "brandForm", "brandName"]
+  static targets = ["dialog", "query", "list", "status", "brandButton", "brandForm", "brandName", "useButton", "nameError"]
   static values = { url: String }
 
   open() {
@@ -120,20 +120,38 @@ export default class extends Controller {
     this.send(JSON.parse(event.currentTarget.dataset.station))
   }
 
+  // A brand chip: "Use 台亞" at once, the station's name optional. Other has no name to fall back on,
+  // so its button stays off and a red line says so until a name is typed
   pickBrand(event) {
     this.brand = event.params
     this.brandButtonTargets.forEach((b) => b.setAttribute("aria-pressed", String(b === event.currentTarget)))
+    const form = this.brandFormTarget.dataset
     this.brandFormTarget.hidden = false
+    this.brandNameTarget.placeholder = this.brand.name ? form.optional : form.required
+    this.useButtonTarget.textContent = this.brand.name ? form.use.replace("%{brand}", this.brand.name) : form.useThis
+    this.brandTyped()
     this.brandNameTarget.focus()
   }
 
-  // "內湖站" under 福懋 → "福懋 內湖站"
+  brandTyped() {
+    const missing = !this.brand?.name && this.typedName === ""
+    this.useButtonTarget.disabled = missing
+    this.nameErrorTarget.hidden = !missing
+    this.brandNameTarget.classList.toggle("border-red-600", missing)
+  }
+
+  get typedName() {
+    return this.brandNameTarget.value.trim().replace(/\s+/g, " ")
+  }
+
+  // "內湖站" under 福懋 → "福懋 內湖站"; nothing typed → "福懋"
   useBrand(event) {
     event.preventDefault()
-    const typed = this.brandNameTarget.value.trim().replace(/\s+/g, " ")
-    if (!typed || !this.brand) return
+    if (!this.brand) return
+    const typed = this.typedName
     const prefix = this.brand.name
-    const name = prefix && !typed.startsWith(prefix) ? `${prefix} ${typed}` : typed
+    if (!typed && !prefix) return this.brandTyped()
+    const name = !typed ? prefix : (prefix && !typed.startsWith(prefix) ? `${prefix} ${typed}` : typed)
     this.send({ name: name.slice(0, 60), brand: this.brand.brand, code: "", self_service: false })
   }
 

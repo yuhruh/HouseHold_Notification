@@ -89,11 +89,28 @@ class FuelFormTest < ActionDispatch::SystemTestCase
     assert_selector "[data-fuel-form-target=discountOut]", text: "−NT$0.8/L"
     assert_selector "[data-fuel-form-target=discountTag]", text: "last time here"
     assert_selector "[data-fuel-form-target=litresOut]", text: "31.35 L"
+    # Both prices: 中油's posted one struck through, what a litre cost after the discount in bold
+    assert_selector "s[data-fuel-form-target=postedOut]", text: "NT$32.7"
+    assert_selector "[data-fuel-form-target=priceOut]", text: "NT$31.9/L"
+    assert_selector "[data-fuel-form-target=priceNote]", text: "NT$32.7 − your NT$0.8 off"
     shot "5-paid-and-odometer"
+
+    # ✎ Discount 1.2: the posted price stays, the price after it and the litres move
+    find("[data-fuel-form-target=discountRow] summary").click
+    find("#fill_up_discount_value").set("1.2")
+    assert_selector "s[data-fuel-form-target=postedOut]", text: "NT$32.7"
+    assert_selector "[data-fuel-form-target=priceOut]", text: "NT$31.5/L"
+    assert_selector "[data-fuel-form-target=litresOut]", text: "31.75 L"
+    assert_selector "[data-fuel-form-target=discountTag]", text: "you"
+    shot "8-discount-changed"
+    visit current_url # start again from last time's discount
+    find("#fill_up_paid").set("1000")
+    find("#fill_up_odometer").set("42950")
 
     # 台塑: the price typed there last time, no discount
     find("[data-where] button", text: "台塑 南京站").click
     assert_selector "[data-fuel-form-target=priceOut]", text: "NT$30.9/L"
+    assert_selector "s[data-fuel-form-target=postedOut]", visible: :hidden
     assert_selector "[data-fuel-form-target=discountOut]", text: "No discount"
     assert_selector "[data-fuel-form-target=litresOut]", text: "32.36 L"
     # 98 there: no price of its own, so 中油's, to check
@@ -113,12 +130,29 @@ class FuelFormTest < ActionDispatch::SystemTestCase
     assert_selector "[data-fuel-form-target=discountTag]", text: "check"
     assert_selector "[data-fuel-form-target=litresOut]", text: "31.35 L"
 
-    # Another brand: 福懋, then the station's name; it's one used before, so its discount and price come in
+    # A brand alone is enough: "Use 台亞" with no name saves the brand as the station
     find("button", text: "+ Other station…").click
+    find("dialog[open] button", text: "Taiya").click
+    find("dialog[open] button", text: "Use 台亞").click
+    assert_no_selector "dialog[open]"
+    assert_selector "[data-fuel-form-target=stationOut]", text: "台亞"
+    assert_equal "taiya", find("#fill_up_brand", visible: :all).value
+
+    # Other has no name to fall back on: the button waits, with a red line, until one is typed
+    find("button", text: "+ Other station…").click
+    find("dialog[open] button[data-station-sheet-brand-param=other]").click
+    assert_selector "dialog[open] button[disabled]", text: "Use this"
+    assert_selector "dialog[open] [data-station-sheet-target=nameError]", text: "Type the station's name"
+    shot "9-other-needs-name"
+    find("dialog[open] input[placeholder*='Station name']").set("Riverside")
+    assert_no_selector "dialog[open] [data-station-sheet-target=nameError]"
+    assert_selector "dialog[open] button:not([disabled])", text: "Use this"
+
+    # Another brand: 福懋, then the station's name; it's one used before, so its discount and price come in
     find("dialog[open] button", text: "Fu Mao").click
     shot "7-other-brand"
     find("dialog[open] input[placeholder*='Station name']").set("內湖站")
-    find("dialog[open] button", text: "Use this").click
+    find("dialog[open] button", text: "Use 福懋").click
     assert_selector "[data-fuel-form-target=stationOut]", text: "福懋 內湖站"
     assert_selector "[data-fuel-form-target=discountOut]", text: "−NT$10"
     assert_selector "[data-fuel-form-target=litresOut]", text: "33.11 L" # (1000 + 10) ÷ 30.5

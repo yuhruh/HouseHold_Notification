@@ -1,6 +1,7 @@
 require "test_helper"
 
 class Vehicles::CpcOpenDataTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
   setup do
     @prices = file_fixture("cpc/prices.json").read
     @stations = file_fixture("cpc/stations.json").read
@@ -48,24 +49,50 @@ class Vehicles::CpcOpenDataTest < ActiveSupport::TestCase
 
   test "the jobs fetch; the nightly one fetches stations too while there are none" do
     calls = []
-    real = Vehicles::CpcOpenData.method(:fetch)
-    Vehicles::CpcOpenData.define_singleton_method(:fetch) { |url, **| calls << url && nil }
-    begin
+    Vehicles::CpcOpenData.stub_fetcher(->(url) { calls << url && nil }) do
       FetchFuelPricesJob.perform_now
       FetchCpcStationsJob.perform_now
-    ensure
-      Vehicles::CpcOpenData.define_singleton_method(:fetch, real)
-    end
-    assert_equal [ Vehicles::CpcOpenData::PRICES_URL, Vehicles::CpcOpenData::STATIONS_URL, Vehicles::CpcOpenData::STATIONS_URL ], calls
+      assert_equal [ Vehicles::CpcOpenData::PRICES_URL, Vehicles::CpcOpenData::STATIONS_URL, Vehicles::CpcOpenData::STATIONS_URL ], calls
 
-    CpcStation.create!(code: "D1", name: "民生站")
-    calls.clear
-    Vehicles::CpcOpenData.define_singleton_method(:fetch) { |url, **| calls << url && nil }
-    begin
+      CpcStation.create!(code: "D1", name: "民生站")
+      calls.clear
       FetchFuelPricesJob.perform_now
-    ensure
-      Vehicles::CpcOpenData.define_singleton_method(:fetch, real)
+      assert_equal [ Vehicles::CpcOpenData::PRICES_URL ], calls
     end
-    assert_equal [ Vehicles::CpcOpenData::PRICES_URL ], calls
+  end
+
+  test "no price for the day: 中油 is asked right then, at most once every 10 minutes; an old day isn't asked" do
+    calls = 0
+    answer = ->(url) { calls += 1; url == Vehicles::CpcOpenData::PRICES_URL ? @prices : nil }
+    with_memory_cache do
+      assert_equal :too_old, FuelPrice.ensure_for(Date.current - 30, fetcher: answer)
+      assert_equal :failed, FuelPrice.ensure_for(Date.new(2026, 12, 19), fetcher: ->(_url) { calls += 1; nil })
+      assert_equal :failed, FuelPrice.ensure_for(Date.new(2026, 12, 19), fetcher: answer) # asked a moment ago
+      assert_equal 1, calls
+      travel FuelPrice::ASK_AGAIN_AFTER + 1.second do
+        assert_equal :fetched, FuelPrice.ensure_for(Date.new(2026, 12, 19), fetcher: answer)
+      end
+      assert_equal :stored, FuelPrice.ensure_for(Date.new(2026, 12, 19), fetcher: answer)
+      assert_equal 2, calls
+    end
+  end
+
+  test "no 中油 stations yet: their fetch is queued, once an hour" do
+    with_memory_cache do
+      assert_enqueued_jobs 1, only: FetchCpcStationsJob do
+        FuelPrice.ensure_for(Date.current, fetcher: ->(_url) { nil })
+        FuelPrice.ensure_for(Date.current, fetcher: ->(_url) { nil })
+      end
+    end
+  end
+
+  private
+
+  def with_memory_cache
+    before = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+    yield
+  ensure
+    Rails.cache = before
   end
 end

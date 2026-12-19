@@ -125,7 +125,10 @@ class FillUpsController < ApplicationController
     apply_station_price(entry)
   end
 
+  # No price stored for the day yet: 中油 is asked now (FuelPrice.ensure_for); if it can't be reached,
+  # the form says so and opens the price line
   def apply_station_price(entry)
+    @price_unavailable = FuelPrice.ensure_for(@fill_up.filled_on || Current.household.today) == :failed
     typed = entry&.dig(:prices, @fill_up.fuel) if @fill_up.brand != "cpc"
     if typed
       @fill_up.assign_attributes(unit_price: typed, price_source: "typed")

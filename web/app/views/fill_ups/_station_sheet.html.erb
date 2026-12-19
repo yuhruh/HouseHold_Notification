@@ -29,11 +29,18 @@
           </button>
         <% end %>
       </div>
-      <div hidden class="mt-2 flex gap-2" data-station-sheet-target="brandForm">
-        <input type="text" maxlength="50" data-station-sheet-target="brandName" data-action="keydown.enter->station-sheet#useBrand"
-               placeholder="<%= t("fill_ups.station_sheet.brand_name") %>" aria-label="<%= t("fill_ups.station_sheet.brand_name") %>"
-               class="block min-w-0 flex-1 rounded-xl border-[1.5px] border-gray-400 px-3 py-2 focus:outline-blue-600">
-        <button type="button" data-action="station-sheet#useBrand" class="btn-press inline-flex min-h-11 cursor-pointer items-center rounded-xl bg-blue-200 px-4 font-bold text-gray-900"><%= t("fill_ups.station_sheet.use_this") %></button>
+      <%# A brand's station name is optional (empty: the brand alone); Other needs one, so its button waits for it %>
+      <div hidden class="mt-2" data-station-sheet-target="brandForm"
+           data-optional="<%= t("fill_ups.station_sheet.brand_name_optional") %>" data-required="<%= t("fill_ups.station_sheet.brand_name") %>"
+           data-use="<%= t("fill_ups.station_sheet.use_brand") %>" data-use-this="<%= t("fill_ups.station_sheet.use_this") %>">
+        <div class="flex gap-2">
+          <input type="text" maxlength="50" data-station-sheet-target="brandName" data-action="input->station-sheet#brandTyped keydown.enter->station-sheet#useBrand"
+                 aria-label="<%= t("fill_ups.station_sheet.brand_name") %>" aria-describedby="station-sheet-name-error"
+                 class="block min-w-0 flex-1 rounded-xl border-[1.5px] border-gray-400 px-3 py-2 focus:outline-blue-600">
+          <button type="button" data-station-sheet-target="useButton" data-action="station-sheet#useBrand"
+                  class="btn-press inline-flex min-h-11 cursor-pointer items-center whitespace-nowrap rounded-xl bg-blue-200 px-4 font-bold text-gray-900 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400 disabled:shadow-none"><%= t("fill_ups.station_sheet.use_this") %></button>
+        </div>
+        <p hidden id="station-sheet-name-error" class="mt-1 text-sm font-bold text-red-700" data-station-sheet-target="nameError" role="alert"><%= t("fill_ups.station_sheet.name_needed") %></p>
       </div>
     </div>
   </div>

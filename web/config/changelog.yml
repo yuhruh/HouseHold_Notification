@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.63.1"
+  date: 2026-12-19
+  en:
+    - "+ Other station…: tap a brand and \"Use 台亞\" works right away; the station's name is optional. Other asks for a name before its button turns on."
+    - "The price per litre comes in even before the nightly update: with no 中油 price stored, the form asks 中油 right then. With a discount, the price line shows 中油's posted price struck through above what a litre cost after it, and both follow as you change the discount."
+  zh-TW:
+    - "「+ 其他加油站…」：點品牌後「使用台亞」馬上就能用，站名可不填。選「其他」要先輸入站名，按鈕才會亮。"
+    - "就算夜間更新還沒跑，每公升價格也會帶入：還沒有中油牌價時，表單會當下向中油查詢。有折扣時，價格那行會把中油牌價劃掉，下面顯示折扣後每公升的價格，改折扣時會跟著變。「這一箱」改成「這桶油」。"
 - version: "1.63.0"
   date: 2026-12-19
   en:

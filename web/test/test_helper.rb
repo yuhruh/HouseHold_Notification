@@ -13,6 +13,9 @@ require_relative "test_helpers/scooter_helper_file"
 require_relative "test_helpers/chrome_storage_reset"
 require_relative "test_helpers/system_test_browser"
 
+# Tests never reach 中油: with no price stored, Log a fill-up's on-the-spot fetch gets nothing
+Vehicles::CpcOpenData.fetcher = ->(_url) { nil }
+
 module ActiveSupport
   class TestCase
     # Run tests in parallel with specified workers

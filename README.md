@@ -424,7 +424,9 @@ Home Screen.
   price on that day at a 中油 station; elsewhere the price typed there last time, else 中油's, to
   check), the discount (last time's at that station; a 中油 self-service station not used before
   starts at NT$0.8/L gasoline, NT$1.2/L diesel, to check) and the litres: Paid ÷ (price − discount
-  per litre), or (Paid + discount) ÷ price for one on the total. ✎ opens a line; a price or
+  per litre), or (Paid + discount) ÷ price for one on the total. With a discount, the price line shows
+  the posted price struck through above what a litre cost after it. In the sheet, a brand alone is
+  enough ("Use 台亞"); Other needs a name first. ✎ opens a line; a price or
   discount you change stays when the station or fuel changes, and typing the litres off the pump
   works out the price instead. `FillUp#work_out_from_paid` does the same on save without
   JavaScript. Each fill-up keeps its brand, the 中油 station code and where its price came from
@@ -434,7 +436,10 @@ Home Screen.
 - **中油's open data** (no key): `FetchFuelPricesJob` stores the weekly list price of 92 / 95 / 98 /
   super diesel by the date it starts (a fill-up takes its own day's price), and
   `FetchCpcStationsJob` keeps the station list (name, place, GPS, self-service). A failed fetch keeps
-  what's stored; `bin/rails cpc:fetch` runs both now, e.g. right after a deploy.
+  what's stored; `bin/rails cpc:fetch` runs both now. With no price stored for its day, Log a
+  fill-up asks 中油 on the spot (`FuelPrice.ensure_for`: 3 s / 5 s timeouts, at most once every 10
+  minutes, days within the last 8), and says so when 中油 can't be reached; a server starting with
+  no prices queues the fetch at once.
 - **km/L per full tank** (`Vehicles::Tanks`): the km since the previous full fill-up over every litre
   put in since, so a top-up's litres count in the next full tank. A fill-up marked "I missed one
   before this" starts a new run instead of inventing a number, and a tank 5% under the recent average

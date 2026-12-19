@@ -29,7 +29,9 @@
 <% texts = t("fill_ups.form.js").to_h.merge(last_odometer: t("fill_ups.form.last_odometer"), since_last: t("fill_ups.form.since_last"), price_vs_last: t("fill_ups.form.price_vs_last"),
                                            tags: t("fill_ups.form.tags").to_h, price_notes: t("fill_ups.form.price_notes").to_h, price_line: t("fill_ups.form.price_line"),
                                            no_discount: t("fill_ups.form.no_discount_short"), self_service_kind: t("fill_ups.form.self_service_kind"),
-                                           price_after: t("fill_ups.form.price_after")) %>
+                                           price_after: t("fill_ups.form.price_after"), usual_fuel: t("fill_ups.form.usual_fuel"), fuel_ask: t("fill_ups.form.fuel_ask"),
+                                           fuel_keep: t("fill_ups.form.fuel_keep"), fuel_back: t("fill_ups.form.fuel_back"), fuel_make_usual: t("fill_ups.form.fuel_make_usual"),
+                                           brand_names: FillUp::BRANDS.to_h { [ it, t("fill_ups.brand_short.#{it}") ] }) %>
 <%= form_with model: [ household, fill_up ], class: "space-y-4", data: { turbo_frame: "_top", controller: "fuel-form",
       fuel_form_vehicles_value: @vehicle_data.to_json, fuel_form_prices_value: @last_prices.to_json, fuel_form_decimals_value: entry.decimals,
       fuel_form_symbol_value: entry.symbol, fuel_form_texts_value: texts.to_json, fuel_form_fuels_value: Vehicle::FUELS.to_h { [ it, fuel_label(it) ] }.to_json,
@@ -94,46 +96,67 @@
     <span><%= t("fill_ups.form.missed_before") %><span class="block text-xs text-gray-600"><%= t("fill_ups.form.missed_hint") %></span></span>
   </label>
 
-  <%# Where: your usual stations, one tap; + Other station… opens 中油's list and the other brands %>
+  <%# Where: your usual stations, one tap; 📍 Change station opens 中油's list and the other brands. A
+      station picked there becomes the first button (the template), pressed %>
+  <% station_button = "flex min-h-12 min-w-0 cursor-pointer items-center gap-2 rounded-xl border-[1.5px] border-gray-400 bg-white px-2 py-1.5 text-left transition-shadow aria-pressed:border-2 aria-pressed:border-blue-900 aria-pressed:bg-blue-50" %>
   <div data-controller="station-sheet" data-station-sheet-url-value="<%= stations_household_fill_ups_path(household) %>"
        data-action="station-sheet:picked->fuel-form#pickStation">
-    <div class="flex items-center gap-1.5 text-sm font-medium"><%= t("fill_ups.form.where") %><%= tag_for.(:station) %>
-      <% if fill_up.new_record? && fill_up.station && scanned.exclude?(:station) %><span class="rounded-full bg-indigo-100 px-1.5 text-[10px] font-extrabold text-indigo-800"><%= t("fill_ups.form.last_time") %></span><% end %></div>
-    <div class="mt-1 grid grid-cols-2 gap-2" data-where>
+    <div class="flex items-center justify-between gap-2">
+      <span class="flex items-center gap-1.5 text-sm font-medium"><%= t("fill_ups.form.where") %><%= tag_for.(:station) %>
+        <% if fill_up.new_record? && fill_up.station && scanned.exclude?(:station) %><span class="rounded-full bg-indigo-100 px-1.5 text-[10px] font-extrabold text-indigo-800" data-station-last><%= t("fill_ups.form.last_time") %></span><% end %></span>
+      <button type="button" data-action="station-sheet#open" data-change-station
+              class="-my-2 inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-lg px-1 text-sm font-bold text-blue-800 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600">
+        <svg aria-hidden="true" class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+        <%= t("fill_ups.form.change_station") %>
+      </button>
+    </div>
+    <div class="mt-1 grid grid-cols-2 gap-2" data-where data-fuel-form-target="where">
       <% @station_buttons.each do |station| %>
         <button type="button" aria-pressed="<%= FillUp.station_key(fill_up.station) == station[:key] %>" data-fuel-form-target="stationButton"
                 data-station="<%= { name: station[:name], brand: station[:brand], code: station[:code], self_service: station[:self_service] }.to_json %>" data-action="fuel-form#pickStation"
-                class="flex min-h-12 min-w-0 cursor-pointer items-center gap-2 rounded-xl border-[1.5px] border-gray-400 bg-white px-2 py-1.5 text-left aria-pressed:border-2 aria-pressed:border-blue-900 aria-pressed:bg-blue-50">
+                class="<%= station_button %>">
           <%= fuel_brand_badge(station[:brand], size: "h-7 w-7 text-[10px]") %>
           <span class="min-w-0"><b class="block truncate text-sm"><%= station[:name] %></b><span class="block truncate text-[11px] text-gray-600"><%= station_discount_note(station[:discount], currency) %></span></span>
         </button>
       <% end %>
-      <button type="button" data-action="station-sheet#open" class="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border-[1.5px] border-dashed border-blue-600 bg-blue-50 px-2 text-sm font-extrabold text-blue-800">
-        <%= t("fill_ups.form.other_station") %>
-      </button>
     </div>
-    <%# The station itself: a picked one fills these; without JavaScript, type it here %>
-    <details class="mt-2 text-sm" data-fuel-form-target="stationFields" <%= "open" if fill_up.station.present? && @station_buttons.none? { it[:key] == FillUp.station_key(fill_up.station) } %>>
-      <summary class="cursor-pointer text-gray-700"><span data-fuel-form-target="stationOut" data-none="<%= t("fill_ups.form.no_station") %>"><%= fill_up.station.presence || t("fill_ups.form.no_station") %></span></summary>
-      <div class="mt-2 grid grid-cols-[1fr_auto] gap-2">
-        <%= form.text_field :station, maxlength: 60, list: "fill-up-stations", placeholder: t("fill_ups.form.station_placeholder"), "aria-label": FillUp.human_attribute_name(:station),
-              class: tinted.(:station), data: { fuel_form_target: "station", action: "change->fuel-form#stationTyped" } %>
-        <%= form.select :brand, FillUp::BRANDS.map { [ t("fill_ups.brands.#{it}"), it ] }, { include_blank: t("fill_ups.form.brand") }, "aria-label": t("fill_ups.form.brand"), class: field, data: { fuel_form_target: "brand" } %>
-      </div>
-      <%= form.hidden_field :cpc_station_code, data: { fuel_form_target: "code" } %>
+    <template data-fuel-form-target="stationTemplate">
+      <button type="button" aria-pressed="true" data-fuel-form-target="stationButton" data-action="fuel-form#pickStation" class="<%= station_button %>">
+        <% FillUp::BRANDS.each do |brand| %><span hidden data-badge="<%= brand %>"><%= fuel_brand_badge(brand, size: "h-7 w-7 text-[10px]") %></span><% end %>
+        <span class="min-w-0"><b class="block truncate text-sm" data-name></b><span class="block truncate text-[11px] text-gray-600" data-note></span></span>
+      </button>
+    </template>
+    <%# The station itself: the buttons and the sheet fill these, hidden then; without JavaScript, typed here %>
+    <div class="mt-2 grid grid-cols-[1fr_auto] gap-2 text-sm" data-fuel-form-target="stationFields">
+      <%= form.text_field :station, maxlength: 60, list: "fill-up-stations", placeholder: t("fill_ups.form.station_placeholder"), "aria-label": FillUp.human_attribute_name(:station),
+            class: tinted.(:station), data: { fuel_form_target: "station" } %>
+      <%= form.select :brand, FillUp::BRANDS.map { [ t("fill_ups.brands.#{it}"), it ] }, { include_blank: t("fill_ups.form.brand") }, "aria-label": t("fill_ups.form.brand"), class: field, data: { fuel_form_target: "brand" } %>
       <datalist id="fill-up-stations"><% @station_info.each_value do |station| %><option value="<%= station[:name] %>"></option><% end %></datalist>
-    </details>
+    </div>
+    <%= form.hidden_field :cpc_station_code, data: { fuel_form_target: "code" } %>
     <%= render "fill_ups/station_sheet" %>
   </div>
 
+  <%# Fuel starts on the vehicle's usual fuel. A new fill-up asks when another one is tapped (not a scanned one):
+      Keep 98 / Back to 95, and the 98 can become the vehicle's usual fuel on save %>
   <fieldset>
     <legend class="flex items-center gap-1.5 text-sm font-medium"><%= FillUp.human_attribute_name(:fuel) %><%= tag_for.(:fuel) %>
-      <% if fill_up.new_record? && scanned.exclude?(:fuel) %><span class="rounded-full bg-indigo-100 px-1.5 text-[10px] font-extrabold text-indigo-800" data-fuel-form-target="fuelTag"><%= t("fill_ups.form.last_time") %></span><% end %></legend>
+      <% if fill_up.new_record? && scanned.exclude?(:fuel) %><span class="rounded-full bg-green-100 px-1.5 text-[10px] font-extrabold text-green-800" data-fuel-form-target="fuelTag"></span><% end %></legend>
     <div class="mt-1 flex flex-wrap gap-2">
       <% Vehicle::FUELS.each do |fuel| %>
-        <label class="<%= chip %> min-w-14"><%= form.radio_button :fuel, fuel, class: "sr-only", data: { fuel_form_target: "fuel", action: "change->fuel-form#fuelChanged" } %><%= fuel_label(fuel) %></label>
+        <label class="<%= chip %> min-w-14 has-checked:data-off-usual:border-amber-700 has-checked:data-off-usual:bg-amber-50 has-checked:data-off-usual:text-amber-900" data-fuel-chip><%= form.radio_button :fuel, fuel, class: "sr-only", data: { fuel_form_target: "fuel", action: "change->fuel-form#fuelChanged" } %><%= fuel_label(fuel) %></label>
       <% end %>
     </div>
+    <% if fill_up.new_record? && scanned.exclude?(:fuel) %>
+      <div hidden class="mt-2 space-y-2 rounded-xl border-[1.5px] border-amber-700 bg-amber-50 px-3 py-2 text-sm text-amber-950" data-fuel-form-target="fuelWarn" role="status">
+        <b class="block" data-fuel-form-target="fuelWarnText"></b>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-action="fuel-form#keepFuel" class="btn-press inline-flex min-h-10 cursor-pointer items-center rounded-xl bg-amber-100 px-3 text-sm font-bold text-amber-950" data-fuel-form-target="keepFuel"></button>
+          <button type="button" data-action="fuel-form#usualFuel" class="btn-press inline-flex min-h-10 cursor-pointer items-center rounded-xl bg-white px-3 text-sm font-bold text-gray-900" data-fuel-form-target="backFuel"></button>
+        </div>
+        <label class="flex min-h-10 cursor-pointer items-center gap-2"><%= check_box_tag :make_usual_fuel, "1", false, class: "h-5 w-5 accent-amber-700", data: { fuel_form_target: "makeUsual" } %><span data-fuel-form-target="makeUsualText"></span></label>
+      </div>
+    <% end %>
   </fieldset>
 
   <%# Worked out for you: price, discount, litres; ✎ opens a line %>
@@ -147,7 +170,7 @@
     <details class="group border-t border-indigo-50 open:bg-amber-50" data-fuel-form-target="priceRow" <%= "open" if fill_up.unit_price.nil? && fill_up.new_record? %>>
       <summary class="<%= row %>">
         <span class="min-w-0 flex-1"><b class="flex flex-wrap items-center gap-1 text-sm"><span data-fuel-form-target="priceLabel"><%= t("fill_ups.form.price_line", fuel: fuel_label(fill_up.fuel)) %></span><span class="<%= src_tag %>" data-kind="<%= price_kind %>" data-fuel-form-target="priceTag"><%= t("fill_ups.form.tags.#{price_kind}") if price_kind %></span></b>
-          <span class="block text-[11px] text-gray-600" data-fuel-form-target="priceNote"><%= t("fill_ups.form.price_notes.#{price_kind || (fill_up.unit_price ? 'saved' : 'none')}", default: "") %></span></span>
+          <span class="block text-[11px] text-gray-600" data-fuel-form-target="priceNote"><%= t("fill_ups.form.price_notes.#{price_kind || (fill_up.unit_price ? 'saved' : 'none')}", default: "", brand: fill_up.brand ? t("fill_ups.brand_short.#{fill_up.brand}") : fill_up.station) %></span></span>
         <%# With a discount: the posted price struck through above the price after it %>
         <span class="flex flex-col items-end leading-tight"><s hidden class="text-xs font-normal text-gray-500" data-fuel-form-target="postedOut"></s>
           <b class="whitespace-nowrap" data-fuel-form-target="priceOut"><%= fill_up.unit_price ? "#{per_litre(fill_up.unit_price, currency)}/L" : "–" %></b></span><%= pen %>

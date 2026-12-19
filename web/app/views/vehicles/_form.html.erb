@@ -1,7 +1,8 @@
-<%# Add a vehicle / Edit: Car or Scooter, then Brand · Model · Year (廠牌 · 車型 · 年份), for a car its body style
+<%# Add a vehicle / Edit: Car or Scooter, then Brand · Model · Year (廠牌 · 車型 · 年份), the usual fuel (Log a
+    fill-up starts on it and asks when another is tapped), for a car its body style
     (Hatchback, Sedan, SUV, Pickup or RV in one row you swipe: only the picture; hidden for a scooter), an optional color
     (the picture on Vehicles takes it; the Kind button and a preview show it as you tap, vehicle_color_controller),
-    an optional nickname (it tells two of the same kind apart), plate, usual fuel, odometer now and tank size %>
+    an optional nickname (it tells two of the same kind apart), plate, odometer now and tank size %>
 <% field = "block w-full rounded-md border border-gray-400 px-3 py-2 shadow-sm focus:outline-blue-600" %>
 <% label = "block text-sm font-medium" %>
 <% hint = "mt-1 text-xs text-gray-600" %>
@@ -38,6 +39,17 @@
     </div>
   </div>
   <p class="-mt-2 <%= hint %>"><%= t("vehicles.form.brand_hint") %></p>
+  <fieldset data-usual-fuel>
+    <legend class="<%= label %>"><%= Vehicle.human_attribute_name(:fuel) %></legend>
+    <div class="mt-1 flex flex-wrap gap-2">
+      <% Vehicle::FUELS.each do |fuel| %>
+        <label class="flex min-h-11 min-w-14 cursor-pointer items-center justify-center rounded-xl border-[1.5px] border-gray-400 bg-white px-3 font-bold text-gray-700 has-checked:border-2 has-checked:border-blue-900 has-checked:bg-blue-100 has-checked:text-blue-900 has-focus-visible:outline-2 has-focus-visible:outline-blue-600">
+          <%= form.radio_button :fuel, fuel, class: "sr-only" %><%= fuel_label(fuel) %>
+        </label>
+      <% end %>
+    </div>
+    <p class="mt-1 text-xs text-gray-600"><%= t("vehicles.form.fuel_hint") %></p>
+  </fieldset>
   <fieldset class="min-w-0" data-vehicle-color-target="styles" <%= "hidden" if vehicle.scooter? %>>
     <legend class="<%= label %>"><%= Vehicle.human_attribute_name(:body_style) %></legend>
     <div class="style-row mt-1 flex snap-x snap-mandatory gap-2 overflow-x-auto p-0.5 pb-1" data-vehicle-color-target="styleRow">
@@ -92,16 +104,6 @@
       <p class="<%= hint %>"><%= t("vehicles.form.plate_hint") %></p>
     </div>
   </div>
-  <fieldset>
-    <legend class="<%= label %>"><%= Vehicle.human_attribute_name(:fuel) %></legend>
-    <div class="mt-1 flex flex-wrap gap-2">
-      <% Vehicle::FUELS.each do |fuel| %>
-        <label class="flex min-h-11 min-w-14 cursor-pointer items-center justify-center rounded-xl border-[1.5px] border-gray-400 bg-white px-3 font-bold text-gray-700 has-checked:border-2 has-checked:border-blue-900 has-checked:bg-blue-100 has-checked:text-blue-900 has-focus-visible:outline-2 has-focus-visible:outline-blue-600">
-          <%= form.radio_button :fuel, fuel, class: "sr-only" %><%= fuel_label(fuel) %>
-        </label>
-      <% end %>
-    </div>
-  </fieldset>
   <div class="grid gap-3 sm:grid-cols-2">
     <div>
       <%= form.label :start_odometer, class: label %>

@@ -87,6 +87,16 @@ class VehiclesTest < ActionDispatch::IntegrationTest
     assert_select "h1 img[src*='vehicles/suv_silver']"
   end
 
+  test "Edit vehicle: Usual fuel comes right after Brand, Model and Year, with what it does" do
+    sign_in_as users(:alex)
+    car = make_vehicle(@home)
+    get edit_household_vehicle_path(@home, car)
+    assert_select "fieldset[data-usual-fuel] input[name='vehicle[fuel]'][value='95'][checked]"
+    assert_select "fieldset[data-usual-fuel] p", text: /記一筆加油會先選這個/
+    order = css_select("form fieldset[data-usual-fuel], form input[name='vehicle[model]'], form input[name='vehicle[nickname]']").map { it["name"] || "fuel" }
+    assert_equal [ "vehicle[model]", "fuel", "vehicle[nickname]" ], order
+  end
+
   test "the old Car address opens Vehicles" do
     sign_in_as users(:alex)
     get "/h/#{@home.id}/car"

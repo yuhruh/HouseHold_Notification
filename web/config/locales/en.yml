@@ -258,7 +258,7 @@ en:
           title: "Vehicles"
           items:
             - "Cars and scooters in their own Vehicles tab: brand, model, year, a nickname, and for a car its body style (hatchback, sedan, SUV, pickup or RV) and a colour; the picture follows both, and the Vehicles tab shows your own car (or your scooter, if that's all you have). Fuel stays here; it doesn't go into Bills or Expense Analysis."
-            - "Log a fill-up by scanning the gas station's e-invoice (litres, price, date and discount filled in) or by typing just what you paid and the odometer: the station (your usual ones as buttons, or search 中油's stations and other brands), fuel, price per litre (中油's list price), discount and litres are filled in to check, and ✎ changes any of them; Paid with can add a new payment method."
+            - "Log a fill-up by scanning the gas station's e-invoice (litres, price, date and discount filled in) or by typing just what you paid and the odometer: the station (your usual ones as buttons, or 📍 Change station to search 中油's stations and other brands), fuel (the vehicle's usual one; another asks first), price per litre (中油's list price), discount and litres are filled in to check, and ✎ changes any of them; Paid with can add a new payment method."
             - "km/L for each full tank (a top-up counts in the next full one), and the real price per litre after the discount, with ▲ or ▼ against last time."
             - "Analysis: cost per km, fuel spend per month with each vehicle side by side, and what discounts saved."
             - "Fill-ups a year a page, each month folded into one line; Export… downloads a CSV of the analysis and the fill-ups."

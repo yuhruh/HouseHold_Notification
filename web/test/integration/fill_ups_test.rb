@@ -12,7 +12,7 @@ class FillUpsTest < ActionDispatch::IntegrationTest
     mock_car_fill_ups(@car)
   end
 
-  test "type a fill-up: just what you paid and the odometer; fuel from last time, price from 中油's list" do
+  test "type a fill-up: just what you paid and the odometer; fuel is the car's usual one, price from 中油's list" do
     FuelPrice.create!(fuel: "95", price: 32.7, effective_on: Date.new(2026, 12, 8))
     FuelPrice.create!(fuel: "95", price: 33.1, effective_on: Date.new(2026, 12, 15)) # next week's, not yet
     @car.fill_ups.order(:odometer).last.update!(fuel: "98")
@@ -20,11 +20,12 @@ class FillUpsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "form[data-controller=fuel-form]"
     assert_select "input[name='fill_up[filled_on]'][value='2026-12-12']"
-    # The two you type come first, Paid with focus; Fuel is this car's last fill-up's (98), tagged
+    # The two you type come first, Paid with focus; Fuel is the car's usual one (95), not last time's 98;
+    # another one asks (the question is filled in by the browser)
     assert_equal %w[fill_up[paid] fill_up[odometer]], css_select("[data-two-numbers] input[type=number]").map { it["name"] }
     assert_select "input[name='fill_up[paid]'][autofocus]"
-    assert_select "input[name='fill_up[fuel]'][value='98'][checked]"
-    assert_select "[data-fuel-form-target=fuelTag]", text: "上次"
+    assert_select "input[name='fill_up[fuel]'][value='95'][checked]"
+    assert_select "[data-fuel-form-target=fuelWarn][hidden] input[type=checkbox][name=make_usual_fuel]"
     assert_select "input[type=checkbox][name='fill_up[full_tank]']", count: 0
     assert_select "select[name='fill_up[filled_by_id]']", count: 0
     assert_select "input[name='fill_up[typed_total]']", count: 0
@@ -32,7 +33,7 @@ class FillUpsTest < ActionDispatch::IntegrationTest
     assert_equal({ "95" => 32.7 }, JSON.parse(form["data-fuel-form-list-value"]))
     assert_equal "litres", form["data-fuel-form-solve-value"]
     vehicles = JSON.parse(form["data-fuel-form-vehicles-value"])
-    assert_equal({ "last" => 42_566, "full" => 42_566, "since" => 0.0, "since_paid" => 0.0, "tank" => nil, "fuel" => "98" }, vehicles[@car.id.to_s])
+    assert_equal({ "last" => 42_566, "full" => 42_566, "since" => 0.0, "since_paid" => 0.0, "tank" => nil, "fuel" => "95", "name" => @car.display_name }, vehicles[@car.id.to_s])
 
     # Saved with only Paid and the odometer (and the price the form had): the litres are worked out, without JavaScript too
     post household_fill_ups_path(@home), params: { fill_up: { vehicle_id: @car.id, filled_on: "2026-12-12", odometer: 42_900, fuel: "95", paid: "1000", paid_edited: "1",
@@ -125,7 +126,9 @@ class FillUpsTest < ActionDispatch::IntegrationTest
     assert_equal "福懋 內湖站", names.first # used twice
     assert_includes names, "中油 民生站" # last time's, always there
     assert_select "[data-where] button[aria-pressed=true]", text: /中油 民生站/
-    assert_select "[data-where] button", text: /\+ 其他加油站/
+    assert_select "button[data-change-station]", text: /換加油站/
+    assert_select "[data-where] .border-dashed", count: 0
+    assert_select "template[data-fuel-form-target=stationTemplate]"
     assert_select "input[name='fill_up[station]'][value='中油 民生站']"
     assert_select "select[name='fill_up[brand]'] option[value=cpc][selected]"
     assert_select "input[name='fill_up[cpc_station_code]'][value=D1234]"
@@ -188,6 +191,19 @@ class FillUpsTest < ActionDispatch::IntegrationTest
     sign_in_as users(:google_only)
     get stations_household_fill_ups_path(@home, format: :json)
     assert_response :forbidden
+  end
+
+  test "Make 98 the usual fuel: ticked under Fuel, the vehicle takes it on save; not ticked, it stays" do
+    post household_fill_ups_path(@home), params: { fill_up: { vehicle_id: @car.id, filled_on: "2026-12-12", odometer: 42_900, fuel: "98", paid: "800", paid_edited: "1", unit_price: "34.7" } }
+    assert_equal "95", @car.reload.fuel
+    post household_fill_ups_path(@home), params: { make_usual_fuel: "1", fill_up: { vehicle_id: @car.id, filled_on: "2026-12-12", odometer: 43_200, fuel: "98", paid: "800", paid_edited: "1", unit_price: "34.7" } }
+    assert_redirected_to household_vehicles_path(@home, view: "fill_ups")
+    assert_equal "98", @car.reload.fuel
+
+    other = make_vehicle(households(:parents))
+    post household_fill_ups_path(@home), params: { make_usual_fuel: "1", fill_up: { vehicle_id: other.id, filled_on: "2026-12-12", odometer: 1, fuel: "92", paid: "800", paid_edited: "1", unit_price: "31" } }
+    assert_response :unprocessable_content
+    assert_equal "95", other.reload.fuel
   end
 
   test "Paid with: + New payment method is added and used" do

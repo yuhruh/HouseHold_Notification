@@ -16,10 +16,11 @@ import { Controller } from "@hotwired/stimulus"
 // the litres the same way when JavaScript is off.
 
 export default class extends Controller {
-  static targets = ["vehicle", "odometer", "odometerNote", "odometerWarn", "fuel", "fuelTag", "paid", "litres", "price", "priceSource",
+  static targets = ["vehicle", "odometer", "odometerNote", "odometerWarn", "fuel", "paid", "litres", "price", "priceSource",
                     "priceRow", "priceLabel", "priceTag", "priceNote", "priceOut", "postedOut", "mode", "discount", "discountKind", "discountUnit",
                     "discountRow", "discountTag", "discountNote", "discountOut", "litresRow", "litresTag", "litresHow", "litresOut", "litresWarn",
-                    "station", "brand", "code", "stationButton", "stationOut", "full", "missed", "missedRow", "kml", "costKm", "change", "topUpNote"]
+                    "station", "brand", "code", "stationButton", "stationTemplate", "stationFields", "where",
+                    "fuelTag", "fuelWarn", "fuelWarnText", "keepFuel", "backFuel", "makeUsual", "makeUsualText", "full", "missed", "missedRow", "kml", "costKm", "change", "topUpNote"]
   static values = { vehicles: Object, prices: Object, decimals: Number, symbol: String, texts: Object, fuels: Object,
                     list: Object, stations: Object, solve: String, selfOff: Object }
 
@@ -27,10 +28,14 @@ export default class extends Controller {
     // "litres": worked out from Paid; "price": worked out from typed litres; "": as saved, until something changes
     // Editing or from a scan, the saved price and discount are kept: another station or fuel doesn't replace them
     this.solve = this.solveValue
-    const saved = this.solve === ""
-    this.own = { price: saved, discount: saved }
+    this.saved = this.solve === ""
+    this.own = { price: this.saved, discount: this.saved }
     const pressed = this.stationButtonTargets.find((b) => b.getAttribute("aria-pressed") === "true")
     this.selfService = pressed ? JSON.parse(pressed.dataset.station).self_service : false
+    // The buttons and the sheet set the station; its fields are only for typing without JavaScript
+    this.stationFieldsTarget.hidden = true
+    this.showStation({ name: this.stationTarget.value, brand: this.brandTarget.value, code: this.codeTarget.value })
+    this.askFuel()
     this.discountFromSelf = this.discountTagTarget.dataset.kind === "check"
     this.priceNoteText = this.priceNoteTarget.textContent
     this.recompute()
@@ -88,7 +93,8 @@ export default class extends Controller {
 
   // ── Where and Fuel ──
 
-  // A Where button, a station from the sheet (its event's detail), or one typed in (stationTyped)
+  // A Where button, or a station from the sheet (its event's detail): a sheet pick that isn't a button
+  // yet becomes the first one, pressed
   pickStation(event) {
     const data = event.type === "station-sheet:picked" ? event.detail : JSON.parse(event.currentTarget.dataset.station)
     this.stationTarget.value = data.name
@@ -96,43 +102,89 @@ export default class extends Controller {
     this.codeTarget.value = data.code || ""
     this.selfService = !!data.self_service
     this.stationChanged()
-  }
-
-  stationTyped() {
-    const known = this.stationsValue[this.key(this.stationTarget.value)]
-    if (known) {
-      if (known.brand) this.brandTarget.value = known.brand
-      this.codeTarget.value = known.code || ""
-      this.selfService = !!known.self_service
-    } else {
-      this.codeTarget.value = ""
-      this.selfService = false
-    }
-    this.stationChanged()
+    if (event.type === "station-sheet:picked") this.showStation(data, true)
   }
 
   stationChanged() {
-    const key = this.key(this.stationTarget.value)
-    this.stationButtonTargets.forEach((b) => b.setAttribute("aria-pressed", String(this.key(JSON.parse(b.dataset.station).name) === key)))
-    this.stationOutTarget.textContent = this.stationTarget.value || this.stationOutTarget.dataset.none || this.stationOutTarget.textContent
+    // A new station brings its own discount; one you changed lasted until now (editing: the saved one stays)
+    if (!this.saved) this.own.discount = false
+    this.element.querySelector("[data-station-last]")?.remove()
     if (!this.own.discount) this.applyDiscount()
     if (!this.own.price && this.solve !== "price") this.applyPrice()
     if (this.solve === "") this.solve = "litres"
     this.recompute()
+    this.pressStation()
+  }
+
+  pressStation() {
+    const key = this.key(this.stationTarget.value)
+    this.stationButtonTargets.forEach((b) => b.setAttribute("aria-pressed", String(this.key(JSON.parse(b.dataset.station).name) === key)))
+  }
+
+  // The station as a Where button: added first when it isn't one (4 at most: the last, least used, goes)
+  showStation(data, flash = false) {
+    if (!data.name) return
+    const key = this.key(data.name)
+    let button = this.stationButtonTargets.find((b) => this.key(JSON.parse(b.dataset.station).name) === key)
+    if (!button) {
+      button = this.stationTemplateTarget.content.firstElementChild.cloneNode(true)
+      const brand = data.brand || "other"
+      button.querySelectorAll("[data-badge]").forEach((badge) => { if (badge.dataset.badge === brand) badge.hidden = false; else badge.remove() })
+      button.querySelector("[data-name]").textContent = data.name
+      button.querySelector("[data-note]").textContent = this.discountTarget.value ? this.discountOutTarget.textContent : this.textsValue.no_discount
+      button.dataset.station = JSON.stringify({ name: data.name, brand: data.brand, code: data.code, self_service: !!data.self_service })
+      this.whereTarget.prepend(button)
+      const buttons = this.whereTarget.querySelectorAll("[data-station]")
+      if (buttons.length > 4) buttons[buttons.length - 1].remove()
+    }
+    this.pressStation()
+    if (flash) {
+      button.classList.add("ring-4", "ring-yellow-300")
+      setTimeout(() => button.classList.remove("ring-4", "ring-yellow-300"), 900)
+    }
   }
 
   fuelChanged() {
-    if (this.hasFuelTagTarget) this.fuelTagTarget.hidden = true
     if (!this.own.discount && this.discountFromSelf) this.applyDiscount()
     if (!this.own.price && this.solve !== "price") this.applyPrice()
     if (this.solve === "") this.solve = "litres"
+    this.fuelKept = false
+    this.askFuel()
     this.recompute()
   }
 
-  // Another vehicle: the fuel of its last fill-up
+  // Another vehicle: its usual fuel
   vehicleChanged() {
     const data = this.vehicle
     if (data?.fuel) this.fuelTargets.forEach((el) => { el.checked = el.value === data.fuel })
+    this.fuelChanged()
+  }
+
+  // Not the vehicle's usual fuel: the chip turns amber and a line asks, naming both (a new fill-up only)
+  askFuel() {
+    if (!this.hasFuelWarnTarget) return
+    const usual = this.vehicle?.fuel
+    const name = (fuel) => this.fuelsValue[fuel] || fuel
+    if (this.hasFuelTagTarget) this.fuelTagTarget.textContent = usual ? this.say(this.textsValue.usual_fuel, { fuel: name(usual) }) : ""
+    const off = !!usual && !!this.fuel && this.fuel !== usual
+    this.element.querySelectorAll("[data-fuel-chip]").forEach((chip) => chip.toggleAttribute("data-off-usual", off))
+    this.fuelWarnTarget.hidden = !off || this.fuelKept
+    if (!off) this.makeUsualTarget.checked = false
+    if (!off) return
+    const values = { vehicle: this.vehicle.name || "", usual: name(usual), fuel: name(this.fuel) }
+    this.fuelWarnTextTarget.textContent = this.say(this.textsValue.fuel_ask, values)
+    this.keepFuelTarget.textContent = this.say(this.textsValue.fuel_keep, values)
+    this.backFuelTarget.textContent = this.say(this.textsValue.fuel_back, values)
+    this.makeUsualTextTarget.textContent = this.say(this.textsValue.fuel_make_usual, values)
+  }
+
+  keepFuel() {
+    this.fuelKept = true
+    this.fuelWarnTarget.hidden = true
+  }
+
+  usualFuel() {
+    this.fuelTargets.forEach((el) => { el.checked = el.value === this.vehicle?.fuel })
     this.fuelChanged()
   }
 
@@ -156,7 +208,7 @@ export default class extends Controller {
       this.priceRowTarget.open = true
     }
     this.tag(this.priceTagTarget, kind)
-    this.priceNoteText = this.textsValue.price_notes?.[kind || "none"] || ""
+    this.priceNoteText = this.say(this.textsValue.price_notes?.[kind || "none"], { brand: this.textsValue.brand_names?.[brand] || this.stationTarget.value })
   }
 
   applyDiscount() {

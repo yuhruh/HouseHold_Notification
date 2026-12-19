@@ -416,10 +416,14 @@ Home Screen.
 - **Log a fill-up** by scanning the gas station's Taiwan e-invoice (litres, price, date and the
   discount line are filled in; the parser skips negative lines, so the discount is the item amounts
   minus the invoice total) or by typing it in. Typed, you give only **Paid** and the **odometer**.
-  Where is your three most-used stations of the past year as buttons (last time's pressed); + Other
-  station… opens a sheet that searches 中油's stations or sorts them by distance in the browser (your
+  Where is your three most-used stations of the past year as buttons (last time's pressed); 📍 Change
+  station, next to the Where label, opens a sheet that searches 中油's stations or sorts them by distance in the browser (your
   location never leaves the phone), or picks another brand (台塑石化, 全國, 福懋, 台亞, 山隆, 北基,
-  統一精工, 台糖, Other) and its station's name. Fuel is the vehicle's last fill-up's. A "worked out
+  統一精工, 台糖, Other) and its station's name; the station picked there joins Where as the first
+  button (four at most) and brings its own discount: one changed by hand lasts until the station
+  changes. Fuel starts on the vehicle's Usual fuel (Edit vehicle, under Brand and Model); tapping
+  another asks under the chips, Keep 98 / Back to 95, with a box that makes 98 the vehicle's usual
+  fuel on save (not for a scanned fuel or an edit). A "worked out
   for you" card then fills in, each line tagged with its source: the price per litre (中油's list
   price on that day at a 中油 station; elsewhere the price typed there last time, else 中油's, to
   check), the discount (last time's at that station; a 中油 self-service station not used before

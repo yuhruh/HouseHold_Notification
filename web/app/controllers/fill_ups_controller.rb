@@ -24,6 +24,8 @@ class FillUpsController < ApplicationController
     @fill_up.filled_by = Current.user
     if save_with_payment_method
       remember_station
+      # "Make 98 Focus's usual fuel", ticked under Fuel
+      @fill_up.vehicle.update(fuel: @fill_up.fuel) if params[:make_usual_fuel] == "1" && @fill_up.vehicle
       redirect_to after_save_path, notice: inline_payment_method_notice(t(".saved"), @new_payment_method)
     else
       @scanned = Array(params[:scanned]).map(&:to_sym)
@@ -99,11 +101,11 @@ class FillUpsController < ApplicationController
 
   def vehicles = @vehicles ||= Vehicle.name_all(Current.household.vehicles.active.ordered.to_a)
 
-  # Today, you as who filled up, and from this vehicle's last fill-up: its fuel, station and payment
-  # method. Paid is left for you to type
+  # Today, you as who filled up, the vehicle's usual fuel, and from its last fill-up: the station and
+  # payment method. Paid is left for you to type
   def new_fill_up(vehicle)
     last = Current.household.fill_ups.where(vehicle:).order(filled_on: :desc, odometer: :desc).first
-    Current.household.fill_ups.new(vehicle:, filled_on: Current.household.today, fuel: last&.fuel || vehicle.fuel, filled_by: Current.user, full_tank: true,
+    Current.household.fill_ups.new(vehicle:, filled_on: Current.household.today, fuel: vehicle.fuel, filled_by: Current.user, full_tank: true,
                                    discount_mode: "per_litre", payment_method_id: last&.payment_method_id, station: last&.station,
                                    brand: last&.brand, cpc_station_code: last&.cpc_station_code, paid_edited: true)
   end
@@ -193,7 +195,7 @@ class FillUpsController < ApplicationController
       full = list.select(&:full_tank).last
       since = full ? list.select { it.odometer > full.odometer } : []
       [ vehicle.id, { last: list.last&.odometer || (vehicle.start_odometer if vehicle.start_odometer.positive?), full: full&.odometer,
-                      since: since.sum(&:litres).to_f, since_paid: since.sum(&:paid).to_f, tank: vehicle.tank_litres&.to_f, fuel: list.last&.fuel || vehicle.fuel } ]
+                      since: since.sum(&:litres).to_f, since_paid: since.sum(&:paid).to_f, tank: vehicle.tank_litres&.to_f, fuel: vehicle.fuel, name: vehicle.display_name } ]
     end
     when_ = @fill_up.persisted? ? [ @fill_up.filled_on, @fill_up.odometer ] : nil
     @last_prices = Vehicle::FUELS.filter_map do |fuel|

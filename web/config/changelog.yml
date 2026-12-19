@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.64.0"
+  date: 2026-12-19
+  en:
+    - "Log a fill-up: \"+ Other station…\" is now 📍 Change station, next to Where. The station you pick there joins Where as the first button, pressed, and brings its own discount; one you changed by hand stays with the station you changed it at. For a brand that posts no prices, the price line says it's 中油's, to check."
+    - "Fuel starts on the vehicle's Usual fuel, which moves up under Brand and Model in Edit vehicle. Tap another fuel and it asks under the chips: Keep 98 or Back to 95, with a box to make 98 the vehicle's usual fuel."
+  zh-TW:
+    - "記一筆加油：「+ 其他加油站…」改成「在哪加」旁的 📍 換加油站。選好的加油站會變成第一個按鈕並標為已選，帶入它自己的折扣；你手動改的折扣只留在改的那一站。沒有公告牌價的品牌，價格那行會說明先用中油的，請確認。"
+    - "油品會先選這台車的「常加的油」，在編輯車輛裡移到廠牌、車型下面。點了別的油品，下面會問：維持 98 還是改回 95，也可以勾選以後都加 98。"
 - version: "1.63.1"
   date: 2026-12-19
   en:

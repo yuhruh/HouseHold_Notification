@@ -2,12 +2,19 @@
 # litre (NT$1 off each litre with a card) or on the total (a NT$10 coupon). Worked out on save: the
 # pump total and what was paid (pump total − discount), unless the receipt's own total was typed over
 # it (paid_edited). A top-up (not filled to full) gets no km/L of its own: its litres count in the next
-# full tank (Vehicles::Tanks). The form takes any two of Litres, Price per litre and Total (typed_total,
-# the pump's amount before the discount): with Total typed and Litres or the price left out, the missing one
-# is worked out from it here too, so the form works without JavaScript. Litres and the price are what's kept.
+# full tank (Vehicles::Tanks). The form asks only what was paid and the odometer: the price per litre
+# comes from 中油's list price (FuelPrice) or what was typed at that station before, the discount from
+# the last fill-up there, and the litres are worked out from them (work_out_from_paid, here too so the
+# form works without JavaScript); type the litres instead and the price is worked out. Where: the
+# station's name, its brand, and the 中油 station's code when it's one (CpcStation).
 class FillUp < ApplicationRecord
   DISCOUNT_MODES = %w[per_litre total].freeze
   MAX_AMOUNT = 1_000_000
+  BRANDS = %w[cpc formosa national fu_mao taiya shanlong beiji uni_president taisugar other].freeze
+  # 中油's list price, typed (or worked out from typed litres), read off the e-invoice, or imported
+  PRICE_SOURCES = %w[list typed scanned imported].freeze
+  # What 中油 self-service takes off a litre, for a self-service station not used before
+  SELF_SERVICE_OFF = { "diesel" => 1.2 }.tap { it.default = 0.8 }.freeze
 
   belongs_to :household
   belongs_to :vehicle
@@ -16,10 +23,9 @@ class FillUp < ApplicationRecord
   belongs_to :created_by, class_name: "User", optional: true
   belongs_to :fill_up_import, optional: true # brought in from another app's backup
 
-  attribute :typed_total, :decimal
-
   normalizes :discount_kind, with: ->(text) { text.to_s.squish.presence }
   normalizes :station, with: ->(text) { text.to_s.squish.presence }
+  normalizes :brand, :cpc_station_code, with: ->(text) { text.to_s.strip.presence }
   normalizes :invoice_no, with: ->(text) { text.to_s.strip.upcase.presence }
   # No discount is stored as none, so it's never shown
   normalizes :discount_value, with: ->(amount) { amount.zero? ? nil : amount }
@@ -34,10 +40,12 @@ class FillUp < ApplicationRecord
   validates :paid, numericality: { greater_than_or_equal_to: 0, less_than: MAX_AMOUNT }
   validates :discount_kind, length: { maximum: 40 }
   validates :station, length: { maximum: 60 }
+  validates :brand, inclusion: { in: BRANDS }, allow_nil: true
+  validates :price_source, inclusion: { in: PRICE_SOURCES }
   validates :invoice_no, uniqueness: { scope: :household_id }, allow_nil: true
   validate :discount_within_total, :same_household
 
-  before_validation :set_currency, :work_out_from_total, :work_out_paid, :match_discount_kind
+  before_validation :set_currency, :work_out_from_paid, :work_out_paid, :match_discount_kind
 
   # Oldest first, the way prices and tanks are compared
   scope :chronological, -> { order(:filled_on, :odometer, :id) }
@@ -71,13 +79,16 @@ class FillUp < ApplicationRecord
     self.currency = household&.default_currency || "TWD" if new_record? || currency.blank?
   end
 
-  # Total + price → litres; total + litres → price (2 decimals). Both typed: the total is only a check
-  def work_out_from_total
-    return unless typed_total&.positive?
-    if litres.blank? && unit_price&.positive?
-      self.litres = (typed_total / unit_price).round(2)
+  # What was paid typed: the litres from the price and discount (paid = litres × (price − off per
+  # litre) − off the total), or the price from typed litres. 2 decimals; what was paid is kept as typed
+  def work_out_from_paid
+    return unless paid_edited && paid&.positive?
+    per_litre = discount_mode == "per_litre" ? discount_value.to_d : 0
+    on_total = discount_mode == "total" ? discount_value.to_d : 0
+    if litres.blank? && unit_price && unit_price > per_litre
+      self.litres = ((paid + on_total) / (unit_price - per_litre)).round(2)
     elsif unit_price.blank? && litres&.positive?
-      self.unit_price = (typed_total / litres).round(2)
+      self.unit_price = ((paid + on_total) / litres + per_litre).round(2)
     end
   end
 

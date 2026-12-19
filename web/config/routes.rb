@@ -86,6 +86,7 @@ Rails.application.routes.draw do
       collection do
         get :scan
         post :scan, action: :scanned
+        get :stations
       end
     end
     resources :reminder_deliveries, only: :index do

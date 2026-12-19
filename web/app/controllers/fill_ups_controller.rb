@@ -75,12 +75,22 @@ class FillUpsController < ApplicationController
     vehicle = vehicles.find { it.fuel == fuel } || vehicle if fuel && vehicle.fuel != fuel && !params[:vehicle_id].present?
     @fill_up = new_fill_up(vehicle)
     @fill_up.assign_attributes(result.attributes)
-    apply_station_discount unless result.scanned.include?(:discount_value)
+    @fill_up.price_source = "scanned" if result.scanned.include?(:unit_price)
+    apply_station_discount unless result.scanned.include?(:unit_price)
     @scanned = result.scanned
     @seller_tax_id = result.seller_tax_id
     flash.now[:alert] = t("fill_ups.scan.no_fuel") if result.error == :no_fuel
     form_context
     render :new
+  end
+
+  # 中油's stations for the station sheet, compact: [code, name, city+district, lat, lng, self-service 1/0].
+  # The browser searches and sorts them by distance itself, so where you are never leaves the phone
+  def stations
+    authorize FillUp, :new?
+    return unless stale?(etag: [ CpcStation.maximum(:updated_at), CpcStation.count ], public: false)
+    expires_in 1.day
+    render json: CpcStation.compact_list
   end
 
   private
@@ -89,30 +99,41 @@ class FillUpsController < ApplicationController
 
   def vehicles = @vehicles ||= Vehicle.name_all(Current.household.vehicles.active.ordered.to_a)
 
-  # Today, the vehicle's usual fuel, you as who filled up, and last time's station, discount way and
-  # payment method
+  # Today, you as who filled up, and from this vehicle's last fill-up: its fuel, station and payment
+  # method. Paid is left for you to type
   def new_fill_up(vehicle)
     last = Current.household.fill_ups.where(vehicle:).order(filled_on: :desc, odometer: :desc).first
-    Current.household.fill_ups.new(vehicle:, filled_on: Current.household.today, fuel: vehicle.fuel, filled_by: Current.user, full_tank: true,
-                                   discount_mode: last&.discount_mode || "per_litre", discount_kind: last&.discount_kind,
-                                   payment_method_id: last&.payment_method_id, station: last&.station)
+    Current.household.fill_ups.new(vehicle:, filled_on: Current.household.today, fuel: last&.fuel || vehicle.fuel, filled_by: Current.user, full_tank: true,
+                                   discount_mode: "per_litre", payment_method_id: last&.payment_method_id, station: last&.station,
+                                   brand: last&.brand, cpc_station_code: last&.cpc_station_code, paid_edited: true)
   end
 
-  # The discount of the household's last fill-up at this station, filled in for you to check; the form
-  # marks it as from the station
+  def household_stations = @household_stations ||= Vehicles::FillUpStations.new(Current.household, except: (@fill_up if @fill_up&.persisted?))
+
+  # Last time's discount at this station (a 中油 self-service station not used before: 自助加油, to
+  # check), and the price per litre: 中油's list price, or the one typed there last for a brand with no
+  # price feed. The form tags each with where it came from
   def apply_station_discount
-    found = station_discounts[FillUp.station_key(@fill_up.station)]
-    return unless found && found[:value]
-    @fill_up.assign_attributes(discount_mode: found[:mode], discount_value: found[:value], discount_kind: found[:kind])
-    @discount_from_station = true
+    entry = household_stations.info[FillUp.station_key(@fill_up.station)]
+    if entry&.dig(:discount)
+      @fill_up.assign_attributes(discount_mode: entry[:discount][:mode], discount_value: entry[:discount][:value], discount_kind: entry[:discount][:kind])
+      @discount_from = "last"
+    elsif entry.nil? && @fill_up.brand == "cpc" && CpcStation.exists?(code: @fill_up.cpc_station_code, self_service: true)
+      @fill_up.assign_attributes(discount_mode: "per_litre", discount_value: FillUp::SELF_SERVICE_OFF[@fill_up.fuel], discount_kind: t("fill_ups.form.self_service_kind"))
+      @discount_from = "self_service"
+    end
+    apply_station_price(entry)
   end
 
-  # { "中油" => { mode:, value:, kind: } }: per station, the last fill-up's discount there (value nil: it
-  # had none)
-  def station_discounts
-    @station_discounts ||= Current.household.fill_ups.where.not(station: nil).where.not(id: @fill_up&.id)
-      .order(:filled_on, :odometer, :id).pluck(:station, :discount_mode, :discount_value, :discount_kind)
-      .to_h { |station, mode, value, kind| [ FillUp.station_key(station), { mode:, value: value&.to_f, kind: } ] }
+  def apply_station_price(entry)
+    typed = entry&.dig(:prices, @fill_up.fuel) if @fill_up.brand != "cpc"
+    if typed
+      @fill_up.assign_attributes(unit_price: typed, price_source: "typed")
+      @price_from = "last"
+    elsif (list = FuelPrice.for(@fill_up.fuel, @fill_up.filled_on))
+      @fill_up.assign_attributes(unit_price: list, price_source: "list")
+      @price_from = @fill_up.brand == "cpc" ? "list" : "check"
+    end
   end
 
   # Saves the fill-up with a payment method typed in under "+ New payment method…", both or neither
@@ -133,7 +154,7 @@ class FillUpsController < ApplicationController
 
   def fill_up_params
     permitted = params.expect(fill_up: %i[vehicle_id filled_on odometer fuel litres unit_price discount_mode discount_value discount_kind
-                                          paid paid_edited full_tank missed_before station payment_method_id invoice_no typed_total])
+                                          paid paid_edited full_tank missed_before station brand cpc_station_code price_source payment_method_id invoice_no])
     if permitted.key?(:paid_edited)
       permitted[:paid_edited] = ActiveModel::Type::Boolean.new.cast(permitted[:paid_edited]) && permitted[:paid].present?
       permitted.delete(:paid) unless permitted[:paid_edited]
@@ -169,7 +190,7 @@ class FillUpsController < ApplicationController
       full = list.select(&:full_tank).last
       since = full ? list.select { it.odometer > full.odometer } : []
       [ vehicle.id, { last: list.last&.odometer || (vehicle.start_odometer if vehicle.start_odometer.positive?), full: full&.odometer,
-                      since: since.sum(&:litres).to_f, since_paid: since.sum(&:paid).to_f, tank: vehicle.tank_litres&.to_f, fuel: vehicle.fuel } ]
+                      since: since.sum(&:litres).to_f, since_paid: since.sum(&:paid).to_f, tank: vehicle.tank_litres&.to_f, fuel: list.last&.fuel || vehicle.fuel } ]
     end
     when_ = @fill_up.persisted? ? [ @fill_up.filled_on, @fill_up.odometer ] : nil
     @last_prices = Vehicle::FUELS.filter_map do |fuel|
@@ -178,6 +199,9 @@ class FillUpsController < ApplicationController
       last = list.max_by { [ it.filled_on, it.created_at || Time.current, it.id ] }
       [ fuel, { paid: last.paid_per_litre.to_f.round(2), pump: last.unit_price.to_f, discount: last.discount_per_litre.to_f.round(2) } ] if last
     end.to_h
-    @station_discounts = station_discounts
+    @fuel_prices = FuelPrice.on(@fill_up.filled_on || Current.household.today)
+    @station_info = household_stations.info
+    @station_buttons = household_stations.buttons(@fill_up.station)
+    @past_discounts = household_stations.past_discounts
   end
 end

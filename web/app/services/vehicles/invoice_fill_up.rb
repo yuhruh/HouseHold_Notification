@@ -31,7 +31,7 @@ module Vehicles
       base[:station] = station if station
       scanned = [ :filled_on, (:station if station) ].compact
       fuel_items = receipt.items.select { self.class.fuel_of(it.text) }
-      return result(attributes: base.merge(paid: receipt.total, paid_edited: true), scanned:, error: :no_fuel, seller_tax_id: receipt.seller_tax_id) if fuel_items.empty?
+      return result(attributes: base.merge(paid: receipt.total, paid_edited: true), scanned: scanned + [ :paid ], error: :no_fuel, seller_tax_id: receipt.seller_tax_id) if fuel_items.empty?
 
       item = fuel_items.max_by(&:amount)
       litres = fuel_items.sum(&:quantity)
@@ -39,11 +39,9 @@ module Vehicles
       attributes = base.merge(fuel: self.class.fuel_of(item.text), litres:, unit_price: item.unit_price)
       discount = (pump - receipt.total).round
       attributes.merge!(discount_mode: "total", discount_value: discount) if discount.positive?
-      fill_up = FillUp.new(household: @household, currency: @household.default_currency, **attributes.slice(:litres, :unit_price, :discount_mode, :discount_value))
-      fill_up.send(:work_out_paid)
-      # The invoice's own total wins when rounding makes the worked-out one a dollar off
-      attributes.merge!(paid: receipt.total, paid_edited: true) if fill_up.paid != receipt.total
-      scanned += %i[fuel litres unit_price]
+      # What was paid is the invoice's total, as typed on the form
+      attributes.merge!(paid: receipt.total, paid_edited: true)
+      scanned += %i[fuel litres unit_price paid]
       scanned << :discount_value if discount.positive?
       result(attributes:, scanned:, seller_tax_id: receipt.seller_tax_id)
     rescue Supplies::EInvoiceParser::Invalid

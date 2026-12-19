@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_110100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -97,6 +97,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_100000) do
     t.index ["category_id"], name: "index_category_aliases_on_category_id"
     t.index ["household_id", "alias"], name: "index_category_aliases_on_household_id_and_alias", unique: true
     t.index ["household_id"], name: "index_category_aliases_on_household_id"
+  end
+
+  create_table "cpc_stations", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "name", null: false
+    t.string "category"
+    t.string "city"
+    t.string "district"
+    t.string "address"
+    t.decimal "lat", precision: 10, scale: 6
+    t.decimal "lng", precision: 10, scale: 6
+    t.boolean "self_service", default: false, null: false
+    t.string "fuels", default: [], null: false, array: true
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_cpc_stations_on_code", unique: true
   end
 
   create_table "delivery_attempts", force: :cascade do |t|
@@ -208,6 +225,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_100000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.uuid "fill_up_import_id"
+    t.string "brand"
+    t.string "cpc_station_code"
+    t.string "price_source", default: "typed", null: false
     t.index ["created_by_id"], name: "index_fill_ups_on_created_by_id"
     t.index ["fill_up_import_id"], name: "index_fill_ups_on_fill_up_import_id"
     t.index ["filled_by_id"], name: "index_fill_ups_on_filled_by_id"
@@ -234,6 +254,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_100000) do
     t.datetime "updated_at", null: false
     t.index ["household_id"], name: "index_forwarding_inboxes_on_household_id", unique: true
     t.index ["inbox_token"], name: "index_forwarding_inboxes_on_inbox_token", unique: true
+  end
+
+  create_table "fuel_prices", force: :cascade do |t|
+    t.string "fuel", null: false
+    t.decimal "price", precision: 6, scale: 2, null: false
+    t.date "effective_on", null: false
+    t.string "source", default: "cpc", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["fuel", "effective_on", "source"], name: "index_fuel_prices_on_fuel_and_effective_on_and_source", unique: true
   end
 
   create_table "households", force: :cascade do |t|

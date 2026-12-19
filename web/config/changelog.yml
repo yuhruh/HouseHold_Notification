@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.63.0"
+  date: 2026-12-19
+  en:
+    - "Log a fill-up asks only what you paid and the odometer. The station, fuel, price per litre (中油's list price that day), discount and litres are filled in for you to check, each tagged with where it came from; ✎ changes any of them."
+    - "Where shows your three most-used stations as buttons. + Other station… searches 中油's stations or lists the ones near you, or picks another brand (台塑, 全國, 福懋…). Fuel is set from this vehicle's last fill-up."
+  zh-TW:
+    - "記一筆加油只要填實付金額和里程。加油站、油品、每公升價格（中油當天牌價）、折扣和公升數都幫你填好，並標出來源讓你確認；點 ✎ 就能修改。"
+    - "「在哪加」把你最常去的三個加油站做成按鈕。「+ 其他加油站…」可以搜尋中油加油站、列出附近的站，或選其他品牌（台塑、全國、福懋…）。油品會照這台車上次加的。"
 - version: "1.62.1"
   date: 2026-12-19
   en:

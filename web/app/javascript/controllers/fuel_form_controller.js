@@ -1,142 +1,236 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Log a fill-up. Litres, Price per litre and Total: any two typed and the third is worked out (its card
-// dashed, tagged auto, with how); typing in the auto card makes it yours and the oldest typed one is worked
-// out instead. Then, as you type: what was paid (pump total − discount, rounded like the server does in
-// FillUp), this tank's km/L and cost per km (from the last full tank, top-ups since counted in), and the
-// price per litre after the discount against the last fill-up of the same fuel (▲ / ▼ / same). Picking a
-// station fills in the discount of the last fill-up there, tinted, for you to check,
-// unless you typed one. It also questions an odometer below the last reading, a gap of more than
-// 2,000 km (and then offers "I missed logging one"), and more litres than the tank holds. The server's
-// numbers win on save.
-const AMOUNTS = ["litres", "price", "total"]
+// Log a fill-up. You type what you paid and the odometer. Where and Fuel come set from last time; the
+// card under them works out, each line tagged with where it came from:
+//   price per litre: 中油's list price for the fuel (a 中油 station), else the price you typed at that
+//     station last time, else 中油's price tagged "check"
+//   discount: the last fill-up's at that station; a 中油 self-service station not used before starts
+//     at its self-service discount, tagged "check"
+//   litres: per litre, Paid ÷ (price − discount); on the total, (Paid + discount) ÷ price
+// ✎ opens a line: a price or discount you change is yours ("you") and stays when the station or fuel
+// changes. Typing the litres (off the pump) works out the price instead. Then this tank's km/L and cost
+// per km (from the last full tank, top-ups since counted in), and the price per litre after the
+// discount against the last fill-up of the same fuel. It also questions an odometer below the last
+// reading, a gap of more than 2,000 km (then offers "I missed logging one") and more litres than the
+// tank holds. Editing or from a scan, the saved numbers stay until you change one. The server works out
+// the litres the same way when JavaScript is off.
 
 export default class extends Controller {
-  static targets = ["vehicle", "odometer", "odometerNote", "odometerWarn", "fuel", "litres", "price", "total", "card", "autoTag", "how", "litresWarn",
-                    "mode", "discount", "discountKind", "discountUnit", "discountBox", "stationNote", "stationNoteText", "station",
-                    "full", "missed", "missedRow", "paid", "paidEdited", "paidOut", "pumpRow", "pumpOut", "offRow", "offLabel", "offOut",
-                    "kml", "costKm", "change", "topUpNote"]
-  static values = { vehicles: Object, prices: Object, decimals: Number, symbol: String, texts: Object, fuels: Object, stations: Object }
+  static targets = ["vehicle", "odometer", "odometerNote", "odometerWarn", "fuel", "fuelTag", "paid", "litres", "price", "priceSource",
+                    "priceRow", "priceLabel", "priceTag", "priceNote", "priceOut", "mode", "discount", "discountKind", "discountUnit",
+                    "discountRow", "discountTag", "discountNote", "discountOut", "litresRow", "litresTag", "litresHow", "litresOut", "litresWarn",
+                    "station", "brand", "code", "stationButton", "stationOut", "full", "missed", "missedRow", "kml", "costKm", "change", "topUpNote"]
+  static values = { vehicles: Object, prices: Object, decimals: Number, symbol: String, texts: Object, fuels: Object,
+                    list: Object, stations: Object, solve: String, selfOff: Object }
 
   connect() {
-    // What's filled in already counts as typed (an edit, a scan); with litres and price, the total is the worked-out one
-    this.typed = ["litres", "price", "total"].filter((key) => this.input(key).value !== "")
-    if (this.typed.length === 3) this.typed = ["litres", "price"]
-    this.auto = null
-    this.ownDiscount = this.discountTarget.value !== "" && !this.discountBoxTarget.hasAttribute("data-auto")
-    this.workOut()
-    this.update()
+    // "litres": worked out from Paid; "price": worked out from typed litres; "": as saved, until something changes
+    // Editing or from a scan, the saved price and discount are kept: another station or fuel doesn't replace them
+    this.solve = this.solveValue
+    const saved = this.solve === ""
+    this.own = { price: saved, discount: saved }
+    const pressed = this.stationButtonTargets.find((b) => b.getAttribute("aria-pressed") === "true")
+    this.selfService = pressed ? JSON.parse(pressed.dataset.station).self_service : false
+    this.discountFromSelf = this.discountTagTarget.dataset.kind === "check"
+    this.recompute()
   }
 
-  input(key) {
-    return { litres: this.litresTarget, price: this.priceTarget, total: this.totalTarget }[key]
+  // ── What you type ──
+
+  paidTyped() {
+    if (this.solve === "") this.solve = "litres"
+    this.recompute()
   }
 
-  // A card typed in: it moves to the end of the typed ones; emptied, it isn't typed any more. Emptying
-  // the worked-out card (to type your own) leaves it empty and yours, nothing else changes yet
-  amountTyped(event) {
-    const key = event.target.dataset.amount
-    if (key === this.auto && event.target.value === "") {
-      this.auto = null
-      this.markCards("")
-      return
+  priceTyped() {
+    this.own.price = true
+    if (this.solve === "price" || this.solve === "") this.solve = "litres"
+    this.priceSourceTarget.value = "typed"
+    this.tag(this.priceTagTarget, "you")
+    this.priceNoteTarget.textContent = ""
+    this.recompute()
+  }
+
+  // Litres off the pump: the price is worked out from them; emptied, the litres are worked out again
+  litresTyped() {
+    if (this.litresTarget.value === "") {
+      this.solve = "litres"
+      this.priceTarget.value = this.priceTarget.dataset.before || this.priceTarget.value
+    } else {
+      if (this.solve !== "price") this.priceTarget.dataset.before = this.priceTarget.value
+      this.solve = "price"
     }
-    this.typed = this.typed.filter((k) => k !== key)
-    if (event.target.value !== "") this.typed.push(key)
-    this.typed = this.typed.slice(-2)
-    this.workOut()
+    this.recompute()
   }
 
-  // The card not among the last two typed is worked out from them
-  workOut() {
-    const [a, b] = this.typed
-    const missing = this.typed.length === 2 ? AMOUNTS.find((k) => !this.typed.includes(k)) : null
-    if (this.auto && this.auto !== missing && !this.typed.includes(this.auto)) this.input(this.auto).value = ""
-    this.auto = missing
-    let how = ""
-    if (missing) {
-      const n = (k) => this.number(this.input(k))
-      const litres = n("litres"), price = n("price"), total = n("total")
-      let value = null
-      if (missing === "total" && litres != null && price != null) {
-        value = this.round(litres * price)
-        how = `${litres} × ${price}`
-      } else if (missing === "litres" && total != null && price) {
-        value = Math.round((total / price) * 100) / 100
-        how = `${total.toLocaleString()} ÷ ${price}`
-      } else if (missing === "price" && total != null && litres) {
-        value = Math.round((total / litres) * 100) / 100
-        how = `${total.toLocaleString()} ÷ ${litres}`
-      }
-      this.input(missing).value = value == null ? "" : (missing === "total" ? value.toFixed(this.decimalsValue) : value.toFixed(2))
-      if (value == null) how = ""
-    }
-    this.markCards(how)
-  }
-
-  markCards(how) {
-    this.cardTargets.forEach((card) => {
-      const key = card.dataset.amount
-      const auto = key === this.auto && this.input(key).value !== ""
-      card.toggleAttribute("data-auto", auto)
-      card.querySelector("[data-fuel-form-target=autoTag]").hidden = !auto
-      const note = card.querySelector("[data-fuel-form-target=how]")
-      note.textContent = auto ? how : (key === "total" ? this.textsValue.before_discount : "")
-    })
-  }
-
-  // Another station: the last fill-up's discount there, unless you typed one
-  stationChanged() {
-    if (this.ownDiscount) return
-    const name = this.stationTarget.value.trim().replace(/\s+/g, " ")
-    const found = name ? this.stationsValue[name.toLowerCase()] : null
-    if (found && found.value) {
-      this.modeTargets.forEach((el) => { el.checked = el.value === found.mode })
-      this.discountTarget.value = found.value
-      this.discountKindTarget.value = found.kind || ""
-      this.stationNoteTextTarget.textContent = this.say(this.textsValue.from_station, { station: name })
-      this.markStationDiscount(true)
-    } else if (this.discountBoxTarget.hasAttribute("data-auto")) {
-      this.discountTarget.value = ""
-      this.discountKindTarget.value = ""
-      this.markStationDiscount(false)
-    }
-    this.update()
-  }
-
-  markStationDiscount(on) {
-    this.discountBoxTarget.toggleAttribute("data-auto", on)
-    this.stationNoteTarget.hidden = !on
-  }
-
-  // Typed a discount (or its way, or where it's from): it's yours now
   discountTyped() {
-    this.ownDiscount = true
-    this.markStationDiscount(false)
+    this.own.discount = true
+    this.discountFromSelf = false
+    this.tag(this.discountTagTarget, "you")
+    if (this.solve === "") this.solve = "litres"
+    this.recompute()
   }
 
-  discountRight() {
+  pickDiscount(event) {
+    const discount = JSON.parse(event.currentTarget.dataset.discount)
+    this.setDiscount(discount)
     this.discountTyped()
+    this.discountRowTarget.open = false
   }
 
   discountNone() {
-    this.discountTarget.value = ""
-    this.discountKindTarget.value = ""
+    this.setDiscount(null)
     this.discountTyped()
-    this.update()
+    this.discountRowTarget.open = false
   }
 
-  // Another vehicle: its usual fuel, unless the fuel was picked already
+  // ── Where and Fuel ──
+
+  // A Where button, a station from the sheet (its event's detail), or one typed in (stationTyped)
+  pickStation(event) {
+    const data = event.type === "station-sheet:picked" ? event.detail : JSON.parse(event.currentTarget.dataset.station)
+    this.stationTarget.value = data.name
+    this.brandTarget.value = data.brand || ""
+    this.codeTarget.value = data.code || ""
+    this.selfService = !!data.self_service
+    this.stationChanged()
+  }
+
+  stationTyped() {
+    const known = this.stationsValue[this.key(this.stationTarget.value)]
+    if (known) {
+      if (known.brand) this.brandTarget.value = known.brand
+      this.codeTarget.value = known.code || ""
+      this.selfService = !!known.self_service
+    } else {
+      this.codeTarget.value = ""
+      this.selfService = false
+    }
+    this.stationChanged()
+  }
+
+  stationChanged() {
+    const key = this.key(this.stationTarget.value)
+    this.stationButtonTargets.forEach((b) => b.setAttribute("aria-pressed", String(this.key(JSON.parse(b.dataset.station).name) === key)))
+    this.stationOutTarget.textContent = this.stationTarget.value || this.stationOutTarget.dataset.none || this.stationOutTarget.textContent
+    if (!this.own.discount) this.applyDiscount()
+    if (!this.own.price && this.solve !== "price") this.applyPrice()
+    if (this.solve === "") this.solve = "litres"
+    this.recompute()
+  }
+
+  fuelChanged() {
+    if (this.hasFuelTagTarget) this.fuelTagTarget.hidden = true
+    if (!this.own.discount && this.discountFromSelf) this.applyDiscount()
+    if (!this.own.price && this.solve !== "price") this.applyPrice()
+    if (this.solve === "") this.solve = "litres"
+    this.recompute()
+  }
+
+  // Another vehicle: the fuel of its last fill-up
   vehicleChanged() {
     const data = this.vehicle
     if (data?.fuel) this.fuelTargets.forEach((el) => { el.checked = el.value === data.fuel })
+    this.fuelChanged()
+  }
+
+  applyPrice() {
+    const fuel = this.fuel
+    const brand = this.brandTarget.value
+    const typed = brand !== "cpc" ? this.stationsValue[this.key(this.stationTarget.value)]?.prices?.[fuel] : null
+    const list = this.listValue[fuel]
+    let kind = null
+    if (typed) {
+      this.priceTarget.value = typed
+      this.priceSourceTarget.value = "typed"
+      kind = "last"
+    } else if (list) {
+      this.priceTarget.value = list
+      this.priceSourceTarget.value = "list"
+      kind = brand === "cpc" ? "list" : "check"
+    } else {
+      this.priceTarget.value = ""
+      this.priceSourceTarget.value = "typed"
+      this.priceRowTarget.open = true
+    }
+    this.tag(this.priceTagTarget, kind)
+    this.priceNoteTarget.textContent = this.textsValue.price_notes?.[kind || "none"] || ""
+  }
+
+  applyDiscount() {
+    const known = this.stationsValue[this.key(this.stationTarget.value)]
+    this.discountFromSelf = false
+    if (known?.discount) {
+      this.setDiscount(known.discount)
+      this.tag(this.discountTagTarget, "last")
+    } else if (!known && this.brandTarget.value === "cpc" && this.selfService) {
+      this.setDiscount({ mode: "per_litre", value: this.selfOffValue[this.fuel] || 0.8, kind: this.textsValue.self_service_kind })
+      this.tag(this.discountTagTarget, "check")
+      this.discountFromSelf = true
+    } else {
+      this.setDiscount(null)
+      this.tag(this.discountTagTarget, null)
+    }
+  }
+
+  setDiscount(discount) {
+    this.modeTargets.forEach((el) => { el.checked = el.value === (discount?.mode || "per_litre") })
+    this.discountTarget.value = discount ? discount.value : ""
+    this.discountKindTarget.value = discount?.kind || ""
+  }
+
+  // ── The worked-out card ──
+
+  recompute() {
+    const paid = this.number(this.paidTarget)
+    const discount = this.number(this.discountTarget) || 0
+    const perLitre = this.mode === "per_litre" ? discount : 0
+    const onTotal = this.mode === "total" ? discount : 0
+    let how = ""
+    if (this.solve === "litres") {
+      const price = this.number(this.priceTarget)
+      if (paid && price && price > perLitre) {
+        this.litresTarget.value = (Math.round(((paid + onTotal) / (price - perLitre)) * 100) / 100).toFixed(2)
+        how = onTotal ? `(${paid.toLocaleString()} + ${onTotal}) ÷ ${price}` : (perLitre ? `${paid.toLocaleString()} ÷ (${price} − ${perLitre})` : `${paid.toLocaleString()} ÷ ${price}`)
+      } else {
+        this.litresTarget.value = ""
+      }
+    } else if (this.solve === "price") {
+      const litres = this.number(this.litresTarget)
+      if (paid && litres) {
+        this.priceTarget.value = (Math.round(((paid + onTotal) / litres + perLitre) * 100) / 100).toFixed(2)
+        this.priceSourceTarget.value = "typed"
+      }
+    }
+
+    const price = this.number(this.priceTarget)
+    const litres = this.number(this.litresTarget)
+    const fuelName = this.fuelsValue[this.fuel] || this.fuel || ""
+    this.priceLabelTarget.textContent = this.say(this.textsValue.price_line, { fuel: fuelName })
+    this.priceOutTarget.textContent = price != null ? `${this.symbolValue}${price.toFixed(2).replace(/0$/, "")}/L` : "–"
+    if (this.solve === "price") {
+      this.tag(this.priceTagTarget, "worked")
+      this.priceNoteTarget.textContent = this.textsValue.price_notes?.worked || ""
+    }
+    this.discountUnitTarget.textContent = this.mode === "total" ? this.discountUnitTarget.dataset.total : this.discountUnitTarget.dataset.perLitre
+    this.discountOutTarget.textContent = discount
+      ? (this.mode === "total" ? `−${this.money(discount)}` : `−${this.symbolValue}${discount}/L`)
+      : this.textsValue.no_discount
+    this.discountNoteTarget.textContent = this.discountKindTarget.value
+    this.litresOutTarget.textContent = litres != null ? `${litres.toFixed(2).replace(/\.?0+$/, "")} L` : "–"
+    this.litresHowTarget.textContent = how
+    this.litresTagTarget.hidden = this.solve === ""
+    this.tag(this.litresTagTarget, this.solve === "price" ? "you" : (this.solve === "litres" ? "worked" : null))
     this.update()
   }
 
-  // Typing the receipt's own total keeps it; clearing it goes back to the worked-out one
-  paidTyped() {
-    this.paidEditedTarget.value = this.paidTarget.value === "" ? "0" : "1"
-    this.update()
+  tag(el, kind) {
+    el.dataset.kind = kind || ""
+    el.textContent = kind ? (this.textsValue.tags?.[kind] || kind) : ""
+  }
+
+  key(name) {
+    return (name || "").trim().replace(/\s+/g, " ").toLowerCase()
   }
 
   get vehicle() {
@@ -174,11 +268,7 @@ export default class extends Controller {
     const vehicle = this.vehicle || {}
     const odometer = this.number(this.odometerTarget)
     const litres = this.number(this.litresTarget)
-    const price = this.number(this.priceTarget)
-    const discount = this.number(this.discountTarget) || 0
     const full = !["false", "0"].includes(this.fullTarget.value)
-
-    this.discountUnitTarget.textContent = this.mode === "total" ? this.discountUnitTarget.dataset.total : this.discountUnitTarget.dataset.perLitre
 
     // Odometer: "Last 42,180 km · +386 km", and the checks
     const last = vehicle.last
@@ -200,23 +290,7 @@ export default class extends Controller {
     this.litresWarnTarget.textContent = tooMany ? this.say(this.textsValue.too_many_litres, { litres: vehicle.tank }) : ""
     this.litresWarnTarget.hidden = !tooMany
 
-    // Paid
-    const ready = litres != null && litres > 0 && price != null
-    const pump = ready ? this.round(litres * price) : null
-    const off = ready ? this.round(this.mode === "per_litre" ? discount * litres : discount) : 0
-    const typed = this.paidEditedTarget.value === "1" ? this.number(this.paidTarget) : null
-    const paid = typed != null ? typed : (pump != null ? Math.max(pump - off, 0) : null)
-    this.paidOutTarget.textContent = paid != null ? this.money(paid) : "–"
-    this.pumpRowTarget.hidden = pump == null
-    this.pumpOutTarget.textContent = pump != null ? this.money(pump) : ""
-    const showOff = pump != null && off > 0 && typed == null
-    this.offRowTarget.hidden = !showOff
-    if (showOff) {
-      const kind = this.discountKindTarget.value.trim()
-      const each = this.mode === "per_litre" ? ` ${this.symbolValue}${discount}/L` : ""
-      this.offLabelTarget.textContent = `− ${kind || this.discountUnitTarget.dataset.label || ""}${each}`.replace(/\s+/g, " ")
-      this.offOutTarget.textContent = `−${this.money(off)}`
-    }
+    const paid = this.number(this.paidTarget)
 
     // This tank: km since the last full tank, litres of this fill-up and the top-ups since it
     let kml = "–"

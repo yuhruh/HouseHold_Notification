@@ -74,6 +74,24 @@ module VehiclesHelper
 
   def fuel_label(fuel) = t("vehicles.fuels.#{fuel}")
 
+  FUEL_BRAND_COLORS = { "cpc" => "bg-blue-700", "formosa" => "bg-red-600", "national" => "bg-orange-600", "fu_mao" => "bg-teal-700",
+                        "taiya" => "bg-violet-600", "shanlong" => "bg-lime-700", "beiji" => "bg-yellow-700", "uni_president" => "bg-pink-700",
+                        "taisugar" => "bg-sky-700" }.freeze
+
+  # A gas station brand's square: 中油 on blue, 台塑 on red…; any other brand grey
+  def fuel_brand_badge(brand, size: "h-8 w-8 text-[11px]")
+    brand = brand.presence_in(FillUp::BRANDS) || "other"
+    tag.span(t("fill_ups.brand_short.#{brand}"), aria: { hidden: true },
+             class: "inline-flex #{size} shrink-0 items-center justify-center rounded-lg font-black leading-none text-white #{FUEL_BRAND_COLORS.fetch(brand, 'bg-gray-500')}")
+  end
+
+  # Under a Where button: last time's discount there ("自助加油 · −NT$0.8/L"), or none
+  def station_discount_note(discount, currency)
+    return t("fill_ups.form.no_discount_short") unless discount
+    off = discount[:mode] == "total" ? "−#{money(discount[:value], currency)}" : "−#{money(discount[:value], currency, exact: true)}/L"
+    [ discount[:kind], off ].compact.join(" · ")
+  end
+
   # NT$29.1: a price per litre, to one decimal
   def per_litre(amount, currency)
     return "–" if amount.nil?

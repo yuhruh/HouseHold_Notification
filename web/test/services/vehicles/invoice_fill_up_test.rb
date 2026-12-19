@@ -14,13 +14,13 @@ class Vehicles::InvoiceFillUpTest < ActiveSupport::TestCase
     assert_nil Vehicles::InvoiceFillUp.fuel_of("礦泉水 950ml")
   end
 
-  test "fuel, litres and price from the fuel line; the discount is what's missing from the total; the station from a saved seller" do
+  test "fuel, litres and price from the fuel line; paid is the total; the discount is what's missing from the total; the station from a saved seller" do
     @home.receipt_sellers.create!(tax_id: "12345678", name: "River station", skip: true)
     result = Vehicles::InvoiceFillUp.call(@home, "#{HEAD}:**********:1:1:1:95無鉛汽油:25:31.5:", "**")
     assert result.ok?
     assert_equal({ filled_on: Date.new(2026, 12, 12), invoice_no: "AB12345678", station: "River station", fuel: "95", litres: 25, unit_price: 31.5,
-                   discount_mode: "total", discount_value: 30 }, result.attributes)
-    assert_equal %i[filled_on station fuel litres unit_price discount_value], result.scanned
+                   discount_mode: "total", discount_value: 30, paid: 758, paid_edited: true }, result.attributes)
+    assert_equal %i[filled_on station fuel litres unit_price paid discount_value], result.scanned
   end
 
   test "an invoice already on a fill-up, one with no fuel, and something else" do

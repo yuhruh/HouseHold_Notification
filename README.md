@@ -415,14 +415,26 @@ Home Screen.
   Fuel stays here: it doesn't go into Bills or Expense Analysis.
 - **Log a fill-up** by scanning the gas station's Taiwan e-invoice (litres, price, date and the
   discount line are filled in; the parser skips negative lines, so the discount is the item amounts
-  minus the invoice total) or by typing it in. The form opens with three cards, Litres · Price per
-  litre · Total: any two typed and the third is worked out (tagged auto; `typed_total` does the same
-  on the server without JavaScript), with Paid right under them. Then vehicle, date, odometer, fuel,
-  the station, the discount (per litre or on the total) and Paid with, which can add a new payment
-  method. The station's discount is remembered: the last fill-up at the same station (name, case
-  aside) fills it in, tinted, to check; its From (自助加油, a card) says which discount it was. Scan or type is
-  remembered on the device; who filled up is you, and every new fill-up counts as a full tank (an
-  imported top-up keeps its own).
+  minus the invoice total) or by typing it in. Typed, you give only **Paid** and the **odometer**.
+  Where is your three most-used stations of the past year as buttons (last time's pressed); + Other
+  station… opens a sheet that searches 中油's stations or sorts them by distance in the browser (your
+  location never leaves the phone), or picks another brand (台塑石化, 全國, 福懋, 台亞, 山隆, 北基,
+  統一精工, 台糖, Other) and its station's name. Fuel is the vehicle's last fill-up's. A "worked out
+  for you" card then fills in, each line tagged with its source: the price per litre (中油's list
+  price on that day at a 中油 station; elsewhere the price typed there last time, else 中油's, to
+  check), the discount (last time's at that station; a 中油 self-service station not used before
+  starts at NT$0.8/L gasoline, NT$1.2/L diesel, to check) and the litres: Paid ÷ (price − discount
+  per litre), or (Paid + discount) ÷ price for one on the total. ✎ opens a line; a price or
+  discount you change stays when the station or fuel changes, and typing the litres off the pump
+  works out the price instead. `FillUp#work_out_from_paid` does the same on save without
+  JavaScript. Each fill-up keeps its brand, the 中油 station code and where its price came from
+  (list, typed, scanned, imported). Date and Paid with (which can add a new payment method) sit on
+  one line under the card. Scan or type is remembered on the device; who filled up is you, and
+  every new fill-up counts as a full tank (an imported top-up keeps its own).
+- **中油's open data** (no key): `FetchFuelPricesJob` stores the weekly list price of 92 / 95 / 98 /
+  super diesel by the date it starts (a fill-up takes its own day's price), and
+  `FetchCpcStationsJob` keeps the station list (name, place, GPS, self-service). A failed fetch keeps
+  what's stored; `bin/rails cpc:fetch` runs both now, e.g. right after a deploy.
 - **km/L per full tank** (`Vehicles::Tanks`): the km since the previous full fill-up over every litre
   put in since, so a top-up's litres count in the next full tank. A fill-up marked "I missed one
   before this" starts a new run instead of inventing a number, and a tank 5% under the recent average
@@ -475,6 +487,8 @@ it alerts even when the app is down.
 | `BackupJob` | Sundays 04:00 | `pg_dump` to the volume (last 4 kept), plus an encrypted copy emailed off Railway | `BACKUP_HEARTBEAT_URL` (grace 8 days) |
 | `ScheduleDriveBackupsJob` | Sundays 04:30 | Queues each connected ledger's Google Drive backup | — |
 | `PhotoBackupReminderJob` | 1st of the month 09:00 | Reminds the owner to run `bin/download-photos` | — |
+| `FetchFuelPricesJob` | Daily 01:15 | Stores 中油's list prices (they change Mondays and are listed by Sunday) | — |
+| `FetchCpcStationsJob` | Mondays 03:00 | Refreshes 中油's station list for the station search | — |
 | `clear_solid_queue_finished_jobs` | Hourly at :12 | Clears finished Solid Queue jobs | — |
 
 Errors from requests and jobs go to Sentry.

@@ -66,7 +66,7 @@ module Vehicles
           "discount_mode" => row.discount_mode, "discount_value" => row.discount_value,
           "discount_kind" => (kind if row.discount_value), "paid" => row.paid, "paid_edited" => row.paid_edited,
           "full_tank" => row.full_tank, "station" => row.station, "filled_by" => @user, "created_by" => @user,
-          "fill_up_import_id" => @import.id
+          "fill_up_import_id" => @import.id, "price_source" => "imported"
         }
       end
     end

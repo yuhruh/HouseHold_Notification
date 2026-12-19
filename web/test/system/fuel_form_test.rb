@@ -1,8 +1,10 @@
 require "test_helper"
 
-# Log a fill-up: as you type, the form works out what was paid, this tank's km/L and cost per km, and the
-# price per litre against the last fill-up of the same fuel; it questions an odometer below the last one
-# and a big gap (fuel_form_controller). + Log a fill-up asks Scan or Type once and remembers it
+# Log a fill-up: you type what you paid and the odometer; the form works out the litres from the price
+# (中油's list, or last time's at that station) and the discount, then this tank's km/L and the price per
+# litre against the last fill-up of the same fuel; it questions an odometer below the last one and a big
+# gap (fuel_form_controller). Where: your stations as buttons, + Other station… for 中油's list and other
+# brands (station_sheet_controller). + Log a fill-up asks Scan or Type once and remembers it
 class FuelFormTest < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 390, 844 ]
 
@@ -18,11 +20,11 @@ class FuelFormTest < ActionDispatch::SystemTestCase
 
   def shot(name) = (page.save_screenshot(File.join(SHOTS, "#{name}.png")) if SHOTS)
 
-  test "phone: the paid amount, km/L and the price change as you type; Type it in is remembered" do
+  test "phone: Paid and the odometer, the litres and km/L worked out; Type it in is remembered" do
     home = households(:home)
-    users(:alex).update!(locale: "en") if users(:alex).respond_to?(:locale=)
     car = make_vehicle(home, tank_litres: 50)
     mock_car_fill_ups(car)
+    FuelPrice.create!(fuel: "95", price: 30.5, effective_on: Date.new(2026, 12, 1))
     sign_in
 
     visit household_vehicles_path(home, locale: "en")
@@ -33,15 +35,15 @@ class FuelFormTest < ActionDispatch::SystemTestCase
     find("dialog[open] a[data-fill-up-way-way-param=type]").click
 
     assert_selector "form[data-controller=fuel-form]"
+    find("#fill_up_paid").set("793")
     find("#fill_up_odometer").set("42950")
     assert_selector "[data-fuel-form-target=odometerNote]", text: /42,566.*\+384/
-    find("#fill_up_litres").set("26")
-    find("#fill_up_unit_price").set("30.5")
-    find("#fill_up_discount_value").set("1")
-    # 26 × 30.5 = 793, less 26 × 1 = 767; 384 km on 26 L; 767 / 26 = 29.5 against 29.1 last time
-    assert_selector "[data-fuel-form-target=paidOut]", text: "NT$767"
+    # 中油's 95 at NT$30.5, no station yet so tagged check: 793 ÷ 30.5 = 26 L; 384 km on 26 L; 30.5 against 29.1 last time
+    assert_selector "[data-fuel-form-target=priceOut]", text: "NT$30.5/L"
+    assert_selector "[data-fuel-form-target=priceTag][data-kind=check]"
+    assert_selector "[data-fuel-form-target=litresOut]", text: "26 L"
     assert_selector "[data-fuel-form-target=kml]", text: "14.8 km/L"
-    assert_selector "[data-fuel-form-target=change]", text: /NT\$29\.5\/L.*▲ 0\.4/
+    assert_selector "[data-fuel-form-target=change]", text: /NT\$30\.5\/L.*▲ 1\.4/
     shot "3-typed"
 
     find("#fill_up_odometer").set("42000")
@@ -49,13 +51,14 @@ class FuelFormTest < ActionDispatch::SystemTestCase
     find("#fill_up_odometer").set("45000")
     assert_selector "[data-fuel-form-target=missedRow]:not(.hidden)"
     find("#fill_up_odometer").set("42950")
-    find("#fill_up_litres").set("60")
+    find("#fill_up_paid").set("2000")
     assert_selector "[data-fuel-form-target=litresWarn]", visible: true
-    find("#fill_up_litres").set("26")
+    find("#fill_up_paid").set("793")
 
     find("button[type=submit]", text: /Save fill-up|儲存加油紀錄/).click
     assert_selector "[data-fill-up-list]", wait: 5
-    assert_equal 767, car.fill_ups.order(:odometer).last.paid
+    saved = car.fill_ups.order(:odometer).last
+    assert_equal [ 793, 26.0, 30.5, "list" ], [ saved.paid, saved.litres.to_f, saved.unit_price.to_f, saved.price_source ]
     shot "4-saved"
 
     # Remembered: the car's button goes straight to the form now
@@ -65,52 +68,76 @@ class FuelFormTest < ActionDispatch::SystemTestCase
     assert_no_selector "dialog[open]"
   end
 
-  test "phone: any two of Litres, Price and Total, the third worked out; Paid under them; the station's discount filled in" do
+  test "phone: Where buttons, Fuel, + Other station…, ✎ discount and ✎ litres" do
     home = households(:home)
     car = make_vehicle(home, tank_litres: 50)
-    mock_car_fill_ups(car)
-    car.fill_ups.order(:odometer).last.update!(station: "中油 民生站", discount_mode: "per_litre", discount_value: 0.8, discount_kind: "自助")
-    car.fill_ups.order(:odometer).first.update!(station: "台塑", discount_value: nil)
+    fills = mock_car_fill_ups(car)
+    fills[0].update!(station: "台塑 南京站", brand: "formosa", unit_price: 30.9, discount_value: nil)
+    fills[1].update!(station: "福懋 內湖站", brand: "fu_mao", discount_mode: "total", discount_value: 10, discount_kind: "Member")
+    fills[4].update!(station: "中油 民生站", brand: "cpc", cpc_station_code: "D1", discount_mode: "per_litre", discount_value: 0.8, discount_kind: "Self-service", price_source: "list")
+    FuelPrice.create!(fuel: "95", price: 32.7, effective_on: Date.new(2026, 12, 1))
+    FuelPrice.create!(fuel: "98", price: 34.7, effective_on: Date.new(2026, 12, 1))
+    CpcStation.create!(code: "D2041", name: "八堵站", city: "基隆市", district: "暖暖區", lat: 25.104, lng: 121.726, self_service: true)
     sign_in
 
     visit new_household_fill_up_path(home, vehicle_id: car.id, locale: "en")
-    assert_selector "form[data-controller=fuel-form]"
-    # Opens at last time's station, self-service, with its discount to check
-    assert_selector "fieldset[data-auto] [data-fuel-form-target=stationNote]", text: /中油 民生站/
-    assert_equal "0.8", find("#fill_up_discount_value").value
-
-    # Total, then the price: Litres is worked out
-    find("#fill_up_typed_total").set("1098")
-    find("#fill_up_unit_price").set("31.2")
-    assert_selector "[data-amount=litres][data-auto]", text: /auto.*1,098 ÷ 31\.2/m
-    assert_equal "35.19", find("#fill_up_litres").value
-    # Paid right under: 1,098 less 35.19 × 0.8 = 28
-    assert_selector "[data-paid-card] [data-fuel-form-target=paidOut]", text: "NT$1,070"
-    assert_selector "[data-paid-card] [data-fuel-form-target=offOut]", text: "−NT$28"
+    assert_selector "[data-where] button[aria-pressed=true]", text: "中油 民生站"
+    find("#fill_up_paid").set("1000")
     find("#fill_up_odometer").set("42950")
-    shot "5-three-cards"
+    # 中油's price less last time's NT$0.8 there: 1000 ÷ 31.9
+    assert_selector "[data-fuel-form-target=priceTag]", text: "中油 price"
+    assert_selector "[data-fuel-form-target=discountOut]", text: "−NT$0.8/L"
+    assert_selector "[data-fuel-form-target=discountTag]", text: "last time here"
+    assert_selector "[data-fuel-form-target=litresOut]", text: "31.35 L"
+    shot "5-paid-and-odometer"
 
-    # Typing your own litres: the oldest typed card (Total) is the worked-out one now; the price stays
-    find("#fill_up_litres").set("35.2")
-    assert_selector "[data-amount=total][data-auto]", text: /35\.2 × 31\.2/
-    assert_no_selector "[data-amount=litres][data-auto]"
-    assert_equal [ "1098", "31.2" ], [ find("#fill_up_typed_total").value, find("#fill_up_unit_price").value ]
+    # 台塑: the price typed there last time, no discount
+    find("[data-where] button", text: "台塑 南京站").click
+    assert_selector "[data-fuel-form-target=priceOut]", text: "NT$30.9/L"
+    assert_selector "[data-fuel-form-target=discountOut]", text: "No discount"
+    assert_selector "[data-fuel-form-target=litresOut]", text: "32.36 L"
+    # 98 there: no price of its own, so 中油's, to check
+    find("label", text: "98").click
+    assert_selector "[data-fuel-form-target=priceOut]", text: "NT$34.7/L"
+    assert_selector "[data-fuel-form-target=priceTag]", text: "check"
+    find("label", text: "95").click
 
-    # Another station with no discount last time: the filled-in one goes; back again, it returns
-    assert_no_text "Self-service"
-    find("#fill_up_station").set("台塑")
-    assert_equal "", find("#fill_up_discount_value").value
-    assert_no_selector "fieldset[data-auto]"
-    find("#fill_up_station").set("中油 民生站")
-    assert_equal "0.8", find("#fill_up_discount_value").value
-    find("button", text: "No discount").click
-    assert_equal "", find("#fill_up_discount_value").value
-    assert_selector "[data-fuel-form-target=paidOut]", text: "NT$1,098"
-    shot "6-no-discount"
+    # + Other station…: 中油's list, a self-service station never used: its discount, to check
+    find("button", text: "+ Other station…").click
+    assert_selector "dialog[open]"
+    find("dialog[open] input[type=search]").set("八堵")
+    find("dialog[open] button", text: /中油 八堵站.*自助/m).click
+    assert_no_selector "dialog[open]"
+    assert_selector "[data-fuel-form-target=stationOut]", text: "中油 八堵站"
+    assert_selector "[data-fuel-form-target=discountOut]", text: "−NT$0.8/L"
+    assert_selector "[data-fuel-form-target=discountTag]", text: "check"
+    assert_selector "[data-fuel-form-target=litresOut]", text: "31.35 L"
+
+    # Another brand: 福懋, then the station's name; it's one used before, so its discount and price come in
+    find("button", text: "+ Other station…").click
+    find("dialog[open] button", text: "Fu Mao").click
+    shot "7-other-brand"
+    find("dialog[open] input[placeholder*='Station name']").set("內湖站")
+    find("dialog[open] button", text: "Use this").click
+    assert_selector "[data-fuel-form-target=stationOut]", text: "福懋 內湖站"
+    assert_selector "[data-fuel-form-target=discountOut]", text: "−NT$10"
+    assert_selector "[data-fuel-form-target=litresOut]", text: "33.11 L" # (1000 + 10) ÷ 30.5
+
+    # ✎ Discount → No discount; ✎ Litres off the pump → the price is worked out
+    find("[data-fuel-form-target=discountRow] summary").click
+    find("[data-fuel-form-target=discountRow] button", text: "No discount").click
+    assert_selector "[data-fuel-form-target=discountTag]", text: "you"
+    assert_selector "[data-fuel-form-target=litresOut]", text: "32.79 L"
+    find("[data-fuel-form-target=litresRow] summary").click
+    find("#fill_up_litres").set("32")
+    assert_selector "[data-fuel-form-target=priceOut]", text: "NT$31.25/L"
+    assert_selector "[data-fuel-form-target=priceTag]", text: "worked out"
+    shot "6-changed"
 
     find("button[type=submit]", text: "Save fill-up").click
     assert_selector "[data-fill-up-list]", wait: 5
     saved = car.fill_ups.order(:odometer).last
-    assert_equal [ 35.2, 31.2, 1098, "中油 民生站", nil ], [ saved.litres.to_f, saved.unit_price.to_f, saved.paid, saved.station, saved.discount_value ]
+    assert_equal [ 1000, 32.0, 31.25, "福懋 內湖站", "fu_mao", nil, "typed" ],
+                 [ saved.paid, saved.litres.to_f, saved.unit_price.to_f, saved.station, saved.brand, saved.discount_value, saved.price_source ]
   end
 end

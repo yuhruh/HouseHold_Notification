@@ -1,10 +1,10 @@
-<%# Log a fill-up / Edit. First three cards, Litres · Price per litre · Total: any two typed and the third
-    is worked out (tagged auto). Right below, Paid: the total less the discount, this tank's km/L and the
-    price against last time. Then which vehicle (with more than one), date and odometer, fuel, the station
-    and the discount (filled in from the last fill-up at that station, to check) and Paid with
-    ("+ New payment method…"). All worked out as you type (fuel_form_controller); without JavaScript the
-    server works it out on save. Filled up by is you; every new fill-up is a full tank. From a scan, the
-    scanned fields are tinted and tagged %>
+<%# Log a fill-up / Edit: type what you paid and the odometer. Where (your 3 most-used stations as
+    buttons, + Other station… for 中油's station list and other brands) and Fuel are set from this
+    vehicle's last fill-up. The card under them works out the price per litre (中油's list price, or what
+    was typed at that station), the discount (last time there) and the litres; ✎ on a line changes it, and
+    typing the litres works out the price instead (fuel_form_controller). Then this tank's km/L, and one
+    line for the date and Paid with. Without JavaScript the server works out the litres on save. From a
+    scan, the scanned values are tinted and tagged %>
 <% household = Current.household %>
 <% currency = fill_up.currency.presence || household.default_currency %>
 <% entry = Supplies::Currency[currency] || Supplies::Currency["TWD"] %>
@@ -14,12 +14,26 @@
 <% tag_for = ->(name) { scanned.include?(name) ? tag.span(t("fill_ups.form.scanned"), class: "ml-1 rounded-full border border-green-700 bg-green-50 px-1.5 text-[11px] font-bold text-green-900") : nil } %>
 <% label = "block text-sm font-medium" %>
 <% chip = "flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-gray-400 bg-white px-3 font-bold text-gray-700 has-checked:border-2 has-checked:border-blue-900 has-checked:bg-blue-100 has-checked:text-blue-900 has-focus-visible:outline-2 has-focus-visible:outline-blue-600" %>
+<% src_tag = "rounded-full px-1.5 text-[10px] font-extrabold whitespace-nowrap empty:hidden data-[kind=list]:bg-green-100 data-[kind=list]:text-green-800 data-[kind=scanned]:bg-green-100 data-[kind=scanned]:text-green-800 data-[kind=check]:bg-amber-100 data-[kind=check]:text-amber-900 data-[kind=you]:bg-amber-100 data-[kind=you]:text-amber-900 data-[kind=last]:bg-indigo-100 data-[kind=last]:text-indigo-800 data-[kind=worked]:bg-gray-100 data-[kind=worked]:text-gray-700 data-[kind=imported]:bg-gray-100 data-[kind=imported]:text-gray-700" %>
+<% big = "flex min-w-0 cursor-text flex-col gap-0.5 rounded-2xl border-2 border-blue-900 bg-white px-3 py-2 has-focus:border-blue-600 has-focus:ring-2 has-focus:ring-blue-200" %>
+<% big_input = "w-full min-w-0 bg-transparent p-0 text-3xl font-black text-gray-900 outline-none placeholder:text-gray-300 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" %>
+<% row = "flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 [&::-webkit-details-marker]:hidden" %>
+<% pen = tag.span("✎", class: "rounded-lg border-[1.5px] border-blue-300 bg-blue-50 px-2 text-xs font-extrabold text-blue-800 group-open:hidden", aria: { hidden: true }) %>
+<%# Where each worked-out value came from, for its tag %>
+<% price_kind = if scanned.include?(:unit_price) then "scanned"
+                elsif fill_up.persisted? then { "list" => (fill_up.brand == "cpc" ? "list" : "check"), "scanned" => "scanned", "imported" => "imported" }[fill_up.price_source]
+                else { "list" => "list", "check" => "check", "last" => "last" }[@price_from] end %>
+<% discount_kind = if scanned.include?(:discount_value) then "scanned"
+                   elsif fill_up.new_record? then { "last" => "last", "self_service" => "check" }[@discount_from] end %>
+<% solve = fill_up.new_record? && !scanned.include?(:litres) ? "litres" : "" %>
 <% texts = t("fill_ups.form.js").to_h.merge(last_odometer: t("fill_ups.form.last_odometer"), since_last: t("fill_ups.form.since_last"), price_vs_last: t("fill_ups.form.price_vs_last"),
-                                           from_station: t("fill_ups.form.from_station"), total: t("fill_ups.form.total"), before_discount: t("fill_ups.form.before_discount")) %>
+                                           tags: t("fill_ups.form.tags").to_h, price_notes: t("fill_ups.form.price_notes").to_h, price_line: t("fill_ups.form.price_line"),
+                                           no_discount: t("fill_ups.form.no_discount_short"), self_service_kind: t("fill_ups.form.self_service_kind")) %>
 <%= form_with model: [ household, fill_up ], class: "space-y-4", data: { turbo_frame: "_top", controller: "fuel-form",
       fuel_form_vehicles_value: @vehicle_data.to_json, fuel_form_prices_value: @last_prices.to_json, fuel_form_decimals_value: entry.decimals,
       fuel_form_symbol_value: entry.symbol, fuel_form_texts_value: texts.to_json, fuel_form_fuels_value: Vehicle::FUELS.to_h { [ it, fuel_label(it) ] }.to_json,
-      fuel_form_stations_value: @station_discounts.to_json,
+      fuel_form_list_value: @fuel_prices.to_json, fuel_form_stations_value: @station_info.to_json, fuel_form_solve_value: solve,
+      fuel_form_self_off_value: Vehicle::FUELS.to_h { [ it, FillUp::SELF_SERVICE_OFF[it] ] }.to_json,
       action: "input->fuel-form#update change->fuel-form#update" } do |form| %>
   <% if fill_up.errors.any? %>
     <ul class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"><% fill_up.errors.full_messages.each do |m| %><li><%= m %></li><% end %></ul>
@@ -43,58 +57,6 @@
     <%= form.hidden_field :invoice_no %>
   <% end %>
 
-  <%# The three amounts first: any two typed, the third is worked out (tagged auto) %>
-  <% card = "group flex min-h-24 min-w-0 cursor-text flex-col gap-0.5 rounded-2xl border-2 border-gray-400 bg-white px-2.5 py-2 has-focus:border-blue-600 has-focus:ring-2 has-focus:ring-blue-200 data-auto:border-dashed data-auto:border-indigo-500 data-auto:bg-indigo-50" %>
-  <% amount = "w-full min-w-0 bg-transparent p-0 text-2xl font-black text-gray-900 outline-none placeholder:text-gray-300 [appearance:textfield] group-data-auto:text-indigo-900 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" %>
-  <% auto_tag = tag.span(t("fill_ups.form.auto"), hidden: true, class: "rounded-full bg-indigo-100 px-1.5 text-[10px] font-extrabold text-indigo-800", data: { fuel_form_target: "autoTag" }) %>
-  <div class="grid grid-cols-3 gap-2" data-amounts>
-    <label class="<%= card %> <%= 'border-green-700 bg-green-50' if scanned.include?(:litres) %>" data-fuel-form-target="card" data-amount="litres">
-      <span class="flex items-center justify-between gap-1 text-xs font-bold whitespace-nowrap text-gray-600"><%= FillUp.human_attribute_name(:litres) %><%= tag_for.(:litres) %><%= auto_tag %></span>
-      <span class="flex items-baseline gap-1"><%= form.number_field :litres, min: 0.01, max: 999, step: 0.01, inputmode: "decimal", placeholder: "0", class: amount, autofocus: fill_up.new_record? && scanned.none?,
-            data: { fuel_form_target: "litres", amount: "litres", action: "input->fuel-form#amountTyped" } %><span class="text-xs font-bold text-gray-500">L</span></span>
-      <span class="text-[11px] text-gray-500" data-fuel-form-target="how"></span>
-    </label>
-    <label class="<%= card %> <%= 'border-green-700 bg-green-50' if scanned.include?(:unit_price) %>" data-fuel-form-target="card" data-amount="price">
-      <span class="flex items-center justify-between gap-1 text-xs font-bold whitespace-nowrap text-gray-600"><%= t("fill_ups.form.price_short") %><%= tag_for.(:unit_price) %><%= auto_tag %></span>
-      <span class="flex items-baseline gap-1"><%= form.number_field :unit_price, min: 0, max: 999, step: 0.01, inputmode: "decimal", placeholder: "0", class: amount,
-            data: { fuel_form_target: "price", amount: "price", action: "input->fuel-form#amountTyped" } %><span class="text-xs font-bold text-gray-500"><%= entry.symbol %></span></span>
-      <span class="text-[11px] text-gray-500" data-fuel-form-target="how"></span>
-    </label>
-    <label class="<%= card %> border-blue-900" data-fuel-form-target="card" data-amount="total">
-      <span class="flex items-center justify-between gap-1 text-xs font-bold whitespace-nowrap text-gray-600"><%= t("fill_ups.form.total") %><%= auto_tag %></span>
-      <span class="flex items-baseline gap-1"><%= form.number_field :typed_total, value: fill_up.typed_total || fill_up.pump_total&.then { entry.decimals.zero? ? it.to_i : it }, min: 0, step: (entry.decimals.zero? ? 1 : 0.01), inputmode: "decimal", placeholder: "0", class: amount,
-            data: { fuel_form_target: "total", amount: "total", action: "input->fuel-form#amountTyped" } %><span class="text-xs font-bold text-gray-500"><%= entry.symbol %></span></span>
-      <span class="text-[11px] text-gray-500" data-fuel-form-target="how"><%= t("fill_ups.form.before_discount") %></span>
-    </label>
-  </div>
-  <p class="-mt-2 text-xs text-gray-600"><%= t("fill_ups.form.any_two") %></p>
-  <p hidden class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" data-fuel-form-target="litresWarn" role="status"></p>
-
-  <%# Paid, right below: the pump total, the discount, what was paid; this tank and the price against last time %>
-  <section class="space-y-1.5 rounded-2xl border-2 border-blue-900 bg-blue-50 p-4" aria-live="polite" data-paid-card>
-    <div class="flex justify-between gap-3 text-sm text-gray-700" data-fuel-form-target="pumpRow" hidden><span><%= t("fill_ups.form.total") %></span><span data-fuel-form-target="pumpOut"></span></div>
-    <div class="flex justify-between gap-3 text-sm text-amber-800" data-fuel-form-target="offRow" hidden><span data-fuel-form-target="offLabel"></span><span data-fuel-form-target="offOut"></span></div>
-    <div class="flex items-baseline justify-between gap-3">
-      <span class="font-bold"><%= t("fill_ups.form.paid") %></span>
-      <b class="text-2xl" data-fuel-form-target="paidOut"><%= fill_up.paid ? money(fill_up.paid, currency) : "–" %></b>
-    </div>
-    <div class="grid grid-cols-2 gap-2 border-t border-blue-200 pt-2 text-sm">
-      <div><span class="block text-xs font-bold text-gray-600"><%= t("fill_ups.form.this_tank") %></span><b data-fuel-form-target="kml">–</b></div>
-      <div><span class="block text-xs font-bold text-gray-600"><%= t("fill_ups.form.cost_per_km") %></span><b data-fuel-form-target="costKm">–</b></div>
-    </div>
-    <p class="text-sm" data-fuel-form-target="change"></p>
-    <p hidden class="text-xs text-gray-700" data-fuel-form-target="topUpNote"><%= t("fill_ups.form.top_up_note") %></p>
-    <details class="text-sm" <%= "open" if fill_up.paid_edited %>>
-      <summary class="cursor-pointer text-blue-800"><%= t("fill_ups.form.edit_total") %></summary>
-      <div class="mt-2 flex items-center gap-2">
-        <%= form.hidden_field :paid_edited, value: fill_up.paid_edited ? "1" : "0", data: { fuel_form_target: "paidEdited" } %>
-        <%= form.label :paid, class: "sr-only" %>
-        <div class="relative w-40"><span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-gray-600"><%= entry.symbol %></span>
-          <%= form.number_field :paid, value: (fill_up.paid if fill_up.paid_edited), min: 0, step: (entry.decimals.zero? ? 1 : 0.01), inputmode: "decimal", class: "#{field} pl-12", data: { fuel_form_target: "paid", action: "input->fuel-form#paidTyped" } %></div>
-      </div>
-    </details>
-  </section>
-
   <% if @vehicles_for_form.size > 1 %>
     <fieldset>
       <legend class="<%= label %>"><%= FillUp.human_attribute_name(:vehicle) %></legend>
@@ -108,80 +70,168 @@
     <%= form.hidden_field :vehicle_id, data: { fuel_form_target: "vehicle" } %>
   <% end %>
 
-  <div class="grid grid-cols-2 gap-3">
-    <div>
-      <%= form.label :filled_on, class: label do %><%= FillUp.human_attribute_name(:filled_on) %><%= tag_for.(:filled_on) %><% end %>
-      <%= form.date_field :filled_on, required: true, max: household.today, class: tinted.(:filled_on) %>
-    </div>
-    <div>
-      <%= form.label :odometer, class: label %>
-      <div class="relative"><%= form.number_field :odometer, required: true, min: 0, max: Vehicle::MAX_ODOMETER - 1, step: 1, inputmode: "numeric",
-                                  class: "#{field} pr-11", data: { fuel_form_target: "odometer" } %><span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-gray-600">km</span></div>
-      <p class="mt-1 text-xs text-gray-600" data-fuel-form-target="odometerNote" aria-live="polite"></p>
-    </div>
+  <%# The two you type: what you paid, and the odometer %>
+  <div class="grid grid-cols-2 gap-2" data-two-numbers>
+    <label class="<%= big %> <%= 'border-green-700 bg-green-50' if scanned.include?(:paid) %>">
+      <span class="flex items-center gap-1 text-sm font-bold text-blue-900"><%= t("fill_ups.form.paid") %><%= tag_for.(:paid) %></span>
+      <span class="flex items-baseline gap-1"><%= form.number_field :paid, value: (fill_up.paid&.then { entry.decimals.zero? ? it.to_i : it }), required: true, min: 0, step: (entry.decimals.zero? ? 1 : 0.01),
+            inputmode: "decimal", placeholder: "0", autofocus: fill_up.new_record? && scanned.none?, class: big_input, data: { fuel_form_target: "paid", action: "input->fuel-form#paidTyped" } %><span class="text-sm font-bold text-gray-500"><%= entry.symbol %></span></span>
+      <span class="text-xs text-gray-600"><%= t("fill_ups.form.paid_hint") %></span>
+    </label>
+    <label class="<%= big %>">
+      <span class="text-sm font-bold text-blue-900"><%= FillUp.human_attribute_name(:odometer) %></span>
+      <span class="flex items-baseline gap-1"><%= form.number_field :odometer, required: true, min: 0, max: Vehicle::MAX_ODOMETER - 1, step: 1, inputmode: "numeric", placeholder: "0",
+            class: big_input, data: { fuel_form_target: "odometer" } %><span class="text-sm font-bold text-gray-500">km</span></span>
+      <span class="text-xs text-gray-600" data-fuel-form-target="odometerNote" aria-live="polite"></span>
+    </label>
   </div>
-  <p hidden class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" data-fuel-form-target="odometerWarn" role="status"></p>
-  <%# Every fill-up is a full tank now; an old or imported top-up keeps its own %>
+  <%= form.hidden_field :paid_edited, value: "1" %>
   <%= form.hidden_field :full_tank, data: { fuel_form_target: "full" } %>
+  <p hidden class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" data-fuel-form-target="odometerWarn" role="status"></p>
   <label class="flex min-h-11 cursor-pointer items-start gap-3 px-1 text-sm <%= 'hidden' unless fill_up.missed_before %>" data-fuel-form-target="missedRow">
     <%= form.check_box :missed_before, class: "mt-0.5 h-5 w-5 accent-blue-800", data: { fuel_form_target: "missed" } %>
     <span><%= t("fill_ups.form.missed_before") %><span class="block text-xs text-gray-600"><%= t("fill_ups.form.missed_hint") %></span></span>
   </label>
 
-  <fieldset>
-    <legend class="<%= label %>"><%= FillUp.human_attribute_name(:fuel) %><%= tag_for.(:fuel) %></legend>
-    <div class="mt-1 flex flex-wrap gap-2">
-      <% Vehicle::FUELS.each do |fuel| %>
-        <label class="<%= chip %> min-w-14"><%= form.radio_button :fuel, fuel, class: "sr-only", data: { fuel_form_target: "fuel" } %><%= fuel_label(fuel) %></label>
+  <%# Where: your usual stations, one tap; + Other station… opens 中油's list and the other brands %>
+  <div data-controller="station-sheet" data-station-sheet-url-value="<%= stations_household_fill_ups_path(household) %>"
+       data-action="station-sheet:picked->fuel-form#pickStation">
+    <div class="flex items-center gap-1.5 text-sm font-medium"><%= t("fill_ups.form.where") %><%= tag_for.(:station) %>
+      <% if fill_up.new_record? && fill_up.station && scanned.exclude?(:station) %><span class="rounded-full bg-indigo-100 px-1.5 text-[10px] font-extrabold text-indigo-800"><%= t("fill_ups.form.last_time") %></span><% end %></div>
+    <div class="mt-1 grid grid-cols-2 gap-2" data-where>
+      <% @station_buttons.each do |station| %>
+        <button type="button" aria-pressed="<%= FillUp.station_key(fill_up.station) == station[:key] %>" data-fuel-form-target="stationButton"
+                data-station="<%= { name: station[:name], brand: station[:brand], code: station[:code], self_service: station[:self_service] }.to_json %>" data-action="fuel-form#pickStation"
+                class="flex min-h-12 min-w-0 cursor-pointer items-center gap-2 rounded-xl border-[1.5px] border-gray-400 bg-white px-2 py-1.5 text-left aria-pressed:border-2 aria-pressed:border-blue-900 aria-pressed:bg-blue-50">
+          <%= fuel_brand_badge(station[:brand], size: "h-7 w-7 text-[10px]") %>
+          <span class="min-w-0"><b class="block truncate text-sm"><%= station[:name] %></b><span class="block truncate text-[11px] text-gray-600"><%= station_discount_note(station[:discount], currency) %></span></span>
+        </button>
       <% end %>
+      <button type="button" data-action="station-sheet#open" class="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border-[1.5px] border-dashed border-blue-600 bg-blue-50 px-2 text-sm font-extrabold text-blue-800">
+        <%= t("fill_ups.form.other_station") %>
+      </button>
     </div>
-  </fieldset>
-
-  <div>
-    <%= form.label :station, class: label do %><%= FillUp.human_attribute_name(:station) %><%= tag_for.(:station) %><% end %>
-    <%= form.text_field :station, maxlength: 60, list: "fill-up-stations", placeholder: t("fill_ups.form.station_placeholder"), class: tinted.(:station),
-          data: { fuel_form_target: "station", action: "input->fuel-form#stationChanged" } %>
-    <datalist id="fill-up-stations"><% household.fill_ups.where.not(station: nil).distinct.pluck(:station).first(30).each do |station| %><option value="<%= station %>"></option><% end %></datalist>
+    <%# The station itself: a picked one fills these; without JavaScript, type it here %>
+    <details class="mt-2 text-sm" data-fuel-form-target="stationFields" <%= "open" if fill_up.station.present? && @station_buttons.none? { it[:key] == FillUp.station_key(fill_up.station) } %>>
+      <summary class="cursor-pointer text-gray-700"><span data-fuel-form-target="stationOut" data-none="<%= t("fill_ups.form.no_station") %>"><%= fill_up.station.presence || t("fill_ups.form.no_station") %></span></summary>
+      <div class="mt-2 grid grid-cols-[1fr_auto] gap-2">
+        <%= form.text_field :station, maxlength: 60, list: "fill-up-stations", placeholder: t("fill_ups.form.station_placeholder"), "aria-label": FillUp.human_attribute_name(:station),
+              class: tinted.(:station), data: { fuel_form_target: "station", action: "change->fuel-form#stationTyped" } %>
+        <%= form.select :brand, FillUp::BRANDS.map { [ t("fill_ups.brands.#{it}"), it ] }, { include_blank: t("fill_ups.form.brand") }, "aria-label": t("fill_ups.form.brand"), class: field, data: { fuel_form_target: "brand" } %>
+      </div>
+      <%= form.hidden_field :cpc_station_code, data: { fuel_form_target: "code" } %>
+      <datalist id="fill-up-stations"><% @station_info.each_value do |station| %><option value="<%= station[:name] %>"></option><% end %></datalist>
+    </details>
+    <%= render "fill_ups/station_sheet" %>
   </div>
 
-  <fieldset class="space-y-2 rounded-xl border-[1.5px] border-gray-300 p-3 data-auto:border-amber-600 data-auto:bg-amber-50" data-fuel-form-target="discountBox" <%= "data-auto" if @discount_from_station %>>
-    <legend class="px-1 text-sm font-medium"><%= FillUp.human_attribute_name(:discount_value) %><%= tag_for.(:discount_value) %></legend>
-    <div class="flex flex-wrap items-center justify-between gap-2 text-sm text-amber-900" data-fuel-form-target="stationNote" <%= "hidden" unless @discount_from_station %>>
-      <span data-fuel-form-target="stationNoteText"><%= t("fill_ups.form.from_station", station: fill_up.station) if @discount_from_station %></span>
-      <span class="flex gap-2">
-        <button type="button" class="btn-press min-h-9 cursor-pointer rounded-lg border-[1.5px] border-amber-700 bg-amber-200 px-2.5 text-xs font-bold" data-action="fuel-form#discountRight"><%= t("fill_ups.form.discount_right") %></button>
-        <button type="button" class="btn-press min-h-9 cursor-pointer rounded-lg border-[1.5px] border-amber-700 bg-white px-2.5 text-xs font-bold" data-action="fuel-form#discountNone"><%= t("fill_ups.form.no_discount") %></button>
-      </span>
-    </div>
-    <div class="inline-flex overflow-hidden rounded-xl border-[1.5px] border-gray-400 bg-white">
-      <% FillUp::DISCOUNT_MODES.each do |mode| %>
-        <label class="flex min-h-11 cursor-pointer items-center px-3.5 text-sm font-bold text-gray-700 has-checked:bg-blue-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-blue-600">
-          <%= form.radio_button :discount_mode, mode, class: "sr-only", data: { fuel_form_target: "mode", action: "change->fuel-form#discountTyped" } %><%= t("fill_ups.form.#{mode == 'total' ? 'on_total' : 'per_litre'}") %>
-        </label>
+  <fieldset>
+    <legend class="flex items-center gap-1.5 text-sm font-medium"><%= FillUp.human_attribute_name(:fuel) %><%= tag_for.(:fuel) %>
+      <% if fill_up.new_record? && scanned.exclude?(:fuel) %><span class="rounded-full bg-indigo-100 px-1.5 text-[10px] font-extrabold text-indigo-800" data-fuel-form-target="fuelTag"><%= t("fill_ups.form.last_time") %></span><% end %></legend>
+    <div class="mt-1 flex flex-wrap gap-2">
+      <% Vehicle::FUELS.each do |fuel| %>
+        <label class="<%= chip %> min-w-14"><%= form.radio_button :fuel, fuel, class: "sr-only", data: { fuel_form_target: "fuel", action: "change->fuel-form#fuelChanged" } %><%= fuel_label(fuel) %></label>
       <% end %>
-    </div>
-    <div class="grid grid-cols-[9.5rem_1fr] gap-3">
-      <div>
-        <%= form.label :discount_value, t("fill_ups.form.off_per_litre"), class: "sr-only" %>
-        <div class="relative"><%= form.number_field :discount_value, min: 0, step: 0.01, inputmode: "decimal", placeholder: "0", class: "#{tinted.(:discount_value)} bg-white pr-[4.5rem] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none", data: { fuel_form_target: "discount", action: "input->fuel-form#discountTyped" } %>
-          <span class="pointer-events-none absolute inset-y-0 right-2 flex items-center text-xs text-gray-600" data-fuel-form-target="discountUnit" data-label="<%= FillUp.human_attribute_name(:discount_value) %>" data-per-litre="<%= t("fill_ups.form.off_per_litre") %>" data-total="<%= t("fill_ups.form.off_total") %>"><%= t("fill_ups.form.#{fill_up.discount_mode == 'total' ? 'off_total' : 'off_per_litre'}") %></span></div>
-      </div>
-      <div>
-        <%= form.label :discount_kind, t("fill_ups.form.discount_from"), class: "sr-only" %>
-        <%= form.text_field :discount_kind, maxlength: 40, list: "fill-up-discount-kinds", placeholder: t("fill_ups.form.discount_from_placeholder"), class: "#{field} bg-white", data: { fuel_form_target: "discountKind", action: "input->fuel-form#discountTyped" } %>
-        <datalist id="fill-up-discount-kinds"><% household.fill_ups.where.not(discount_kind: nil).distinct.pluck(:discount_kind).each do |kind| %><option value="<%= kind %>"></option><% end %></datalist>
-      </div>
     </div>
   </fieldset>
 
-  <%= tag.div class: "space-y-3", data: new_payment_method_data do %>
-    <div>
-      <%= form.label :payment_method_id, FillUp.human_attribute_name(:payment_method), class: label %>
-      <%= form.select :payment_method_id, payment_method_options(fill_up, add: true), { include_blank: t("fill_ups.form.none"), selected: payment_method_choice(fill_up) }, class: field,
-            data: { new_payment_method_target: "menu", action: "new-payment-method#toggle" } %>
+  <%# Worked out for you: price, discount, litres; ✎ opens a line %>
+  <section class="overflow-hidden rounded-2xl border-[1.5px] border-indigo-200 bg-white" aria-live="polite" data-worked-out>
+    <h2 class="bg-indigo-50 px-3 py-1.5 text-xs font-black tracking-wide text-indigo-700"><%= t("fill_ups.form.worked_out") %></h2>
+    <%= form.hidden_field :price_source, data: { fuel_form_target: "priceSource" } %>
+
+    <details class="group border-t border-indigo-50 open:bg-amber-50" data-fuel-form-target="priceRow" <%= "open" if fill_up.unit_price.nil? && fill_up.new_record? %>>
+      <summary class="<%= row %>">
+        <span class="min-w-0 flex-1"><b class="flex flex-wrap items-center gap-1 text-sm"><span data-fuel-form-target="priceLabel"><%= t("fill_ups.form.price_line", fuel: fuel_label(fill_up.fuel)) %></span><span class="<%= src_tag %>" data-kind="<%= price_kind %>" data-fuel-form-target="priceTag"><%= t("fill_ups.form.tags.#{price_kind}") if price_kind %></span></b>
+          <span class="block text-[11px] text-gray-600" data-fuel-form-target="priceNote"><%= t("fill_ups.form.price_notes.#{price_kind || (fill_up.unit_price ? 'saved' : 'none')}", default: "") %></span></span>
+        <b class="whitespace-nowrap" data-fuel-form-target="priceOut"><%= fill_up.unit_price ? "#{per_litre(fill_up.unit_price, currency)}/L" : "–" %></b><%= pen %>
+      </summary>
+      <div class="flex items-center gap-2 px-3 pb-3">
+        <%= form.label :unit_price, FillUp.human_attribute_name(:unit_price), class: "sr-only" %>
+        <div class="relative w-40"><span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-gray-600"><%= entry.symbol %></span>
+          <%= form.number_field :unit_price, min: 0, max: 999, step: 0.01, inputmode: "decimal", class: "#{tinted.(:unit_price)} bg-white pl-12", data: { fuel_form_target: "price", action: "input->fuel-form#priceTyped" } %></div>
+        <span class="text-sm text-gray-600">/L</span>
+      </div>
+    </details>
+
+    <details class="group border-t border-indigo-50 open:bg-amber-50" data-fuel-form-target="discountRow">
+      <summary class="<%= row %>">
+        <span class="min-w-0 flex-1"><b class="flex flex-wrap items-center gap-1 text-sm"><%= FillUp.human_attribute_name(:discount_value) %><span class="<%= src_tag %>" data-kind="<%= discount_kind %>" data-fuel-form-target="discountTag"><%= t("fill_ups.form.tags.#{discount_kind}") if discount_kind %></span></b>
+          <span class="block text-[11px] text-gray-600" data-fuel-form-target="discountNote"><%= fill_up.discount_kind %></span></span>
+        <b class="whitespace-nowrap" data-fuel-form-target="discountOut">–</b><%= pen %>
+      </summary>
+      <div class="space-y-2 px-3 pb-3">
+        <% if @past_discounts.any? %>
+          <div class="flex flex-wrap gap-1.5">
+            <% @past_discounts.each do |discount| %>
+              <button type="button" data-action="fuel-form#pickDiscount" data-discount="<%= discount.to_json %>" class="btn-press min-h-9 cursor-pointer rounded-lg border-[1.5px] border-amber-700 bg-white px-2.5 text-xs font-bold"><%= station_discount_note(discount, currency) %></button>
+            <% end %>
+            <button type="button" data-action="fuel-form#discountNone" class="btn-press min-h-9 cursor-pointer rounded-lg border-[1.5px] border-amber-700 bg-white px-2.5 text-xs font-bold"><%= t("fill_ups.form.no_discount") %></button>
+          </div>
+        <% end %>
+        <div class="inline-flex overflow-hidden rounded-xl border-[1.5px] border-gray-400 bg-white">
+          <% FillUp::DISCOUNT_MODES.each do |mode| %>
+            <label class="flex min-h-10 cursor-pointer items-center px-3 text-sm font-bold text-gray-700 has-checked:bg-blue-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-blue-600">
+              <%= form.radio_button :discount_mode, mode, class: "sr-only", data: { fuel_form_target: "mode", action: "change->fuel-form#discountTyped" } %><%= t("fill_ups.form.#{mode == 'total' ? 'on_total' : 'per_litre'}") %>
+            </label>
+          <% end %>
+        </div>
+        <div class="grid grid-cols-[9rem_1fr] gap-2">
+          <div>
+            <%= form.label :discount_value, t("fill_ups.form.off_per_litre"), class: "sr-only" %>
+            <div class="relative"><%= form.number_field :discount_value, min: 0, step: 0.01, inputmode: "decimal", placeholder: "0", class: "#{tinted.(:discount_value)} bg-white pr-[4.5rem] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none", data: { fuel_form_target: "discount", action: "input->fuel-form#discountTyped" } %>
+              <span class="pointer-events-none absolute inset-y-0 right-2 flex items-center text-xs text-gray-600" data-fuel-form-target="discountUnit" data-per-litre="<%= t("fill_ups.form.off_per_litre") %>" data-total="<%= t("fill_ups.form.off_total") %>"><%= t("fill_ups.form.#{fill_up.discount_mode == 'total' ? 'off_total' : 'off_per_litre'}") %></span></div>
+          </div>
+          <div>
+            <%= form.label :discount_kind, t("fill_ups.form.discount_from"), class: "sr-only" %>
+            <%= form.text_field :discount_kind, maxlength: 40, list: "fill-up-discount-kinds", placeholder: t("fill_ups.form.discount_from_placeholder"), class: "#{field} bg-white", data: { fuel_form_target: "discountKind", action: "input->fuel-form#discountTyped" } %>
+            <datalist id="fill-up-discount-kinds"><% household.fill_ups.where.not(discount_kind: nil).distinct.pluck(:discount_kind).each do |kind| %><option value="<%= kind %>"></option><% end %></datalist>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <details class="group border-t border-indigo-50 open:bg-amber-50" data-fuel-form-target="litresRow">
+      <summary class="<%= row %>">
+        <span class="min-w-0 flex-1"><b class="flex flex-wrap items-center gap-1 text-sm"><%= FillUp.human_attribute_name(:litres) %><%= tag_for.(:litres) %><span class="<%= src_tag %>" data-kind="worked" data-fuel-form-target="litresTag" <%= "hidden" unless solve == "litres" %>><%= t("fill_ups.form.tags.worked") %></span></b>
+          <span class="block text-[11px] text-gray-600" data-fuel-form-target="litresHow"></span></span>
+        <b class="whitespace-nowrap text-green-800" data-fuel-form-target="litresOut"><%= fill_up.litres ? "#{number_with_precision(fill_up.litres, precision: 2, strip_insignificant_zeros: true)} L" : "–" %></b><%= pen %>
+      </summary>
+      <div class="flex items-center gap-2 px-3 pb-3">
+        <%= form.label :litres, FillUp.human_attribute_name(:litres), class: "sr-only" %>
+        <div class="relative w-40"><%= form.number_field :litres, min: 0.01, max: 999, step: 0.01, inputmode: "decimal", class: "#{tinted.(:litres)} bg-white pr-9", data: { fuel_form_target: "litres", action: "input->fuel-form#litresTyped" } %><span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-gray-600">L</span></div>
+        <span class="text-xs text-gray-600"><%= t("fill_ups.form.litres_hint") %></span>
+      </div>
+    </details>
+    <p hidden class="mx-3 mb-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" data-fuel-form-target="litresWarn" role="status"></p>
+
+    <div class="grid grid-cols-2 gap-2 border-t border-indigo-100 bg-blue-50 px-3 py-2.5 text-sm">
+      <div><span class="block text-xs font-bold text-gray-600"><%= t("fill_ups.form.this_tank") %></span><b data-fuel-form-target="kml">–</b></div>
+      <div><span class="block text-xs font-bold text-gray-600"><%= t("fill_ups.form.cost_per_km") %></span><b data-fuel-form-target="costKm">–</b></div>
+      <p class="col-span-2 text-sm" data-fuel-form-target="change"></p>
+      <p hidden class="col-span-2 text-xs text-gray-700" data-fuel-form-target="topUpNote"><%= t("fill_ups.form.top_up_note") %></p>
     </div>
-    <%= render "payment_methods/inline_fields", method: @new_payment_method&.new_record? ? @new_payment_method : nil %>
-  <% end %>
+  </section>
+
+  <%# The date and Paid with, on one line until opened %>
+  <details class="text-sm" <%= "open" if fill_up.errors.any? || @new_payment_method&.new_record? %>>
+    <summary class="cursor-pointer text-gray-700"><%= t("fill_ups.form.meta", date: l(fill_up.filled_on || household.today, format: :vehicle_day), method: fill_up.payment_method&.label || t("fill_ups.form.none")) %>
+      — <span class="font-bold text-blue-800"><%= t("fill_ups.form.edit") %></span></summary>
+    <div class="mt-2 space-y-3">
+      <div>
+        <%= form.label :filled_on, class: label do %><%= FillUp.human_attribute_name(:filled_on) %><%= tag_for.(:filled_on) %><% end %>
+        <%= form.date_field :filled_on, required: true, max: household.today, class: tinted.(:filled_on) %>
+      </div>
+      <%= tag.div class: "space-y-3", data: new_payment_method_data do %>
+        <div>
+          <%= form.label :payment_method_id, FillUp.human_attribute_name(:payment_method), class: label %>
+          <%= form.select :payment_method_id, payment_method_options(fill_up, add: true), { include_blank: t("fill_ups.form.none"), selected: payment_method_choice(fill_up) }, class: field,
+                data: { new_payment_method_target: "menu", action: "new-payment-method#toggle" } %>
+        </div>
+        <%= render "payment_methods/inline_fields", method: @new_payment_method&.new_record? ? @new_payment_method : nil %>
+      <% end %>
+    </div>
+  </details>
 
   <div class="flex flex-wrap items-center justify-end gap-3 pt-1">
     <%= cancel_link(household_vehicles_path(household, view: "fill_ups")) %>

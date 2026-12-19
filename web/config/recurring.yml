@@ -34,6 +34,12 @@ production:
   supply_alerts:
     class: SupplyAlertsJob
     schedule: "0 9 * * * Asia/Taipei"
+  fetch_fuel_prices:
+    class: FetchFuelPricesJob
+    schedule: "15 1 * * * Asia/Taipei"
+  fetch_cpc_stations:
+    class: FetchCpcStationsJob
+    schedule: "0 3 * * 1 Asia/Taipei"
   photo_backup_reminder:
     class: PhotoBackupReminderJob
     schedule: "0 9 1 * * Asia/Taipei"

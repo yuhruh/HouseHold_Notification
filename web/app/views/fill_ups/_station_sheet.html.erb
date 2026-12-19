@@ -1,0 +1,40 @@
+<%# + Other station…: search 中油's stations, or the ones near you (the browser sorts them by distance,
+    so where you are stays on the phone), or pick another brand and type the station's name. The pick
+    goes back to the form as station-sheet:picked (station_sheet_controller) %>
+<dialog data-station-sheet-target="dialog" aria-labelledby="station-sheet-title"
+        class="m-0 mt-auto max-h-[85vh] w-full max-w-none rounded-t-2xl bg-white p-0 backdrop:bg-black/40 sm:m-auto sm:max-w-md sm:rounded-2xl">
+  <div class="flex items-center justify-between border-b border-gray-200 px-4 py-3">
+    <h2 id="station-sheet-title" class="text-lg font-bold"><%= t("fill_ups.station_sheet.title") %></h2>
+    <button type="button" data-action="station-sheet#close" class="btn-press inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl bg-gray-100 font-bold" aria-label="<%= t("fill_ups.station_sheet.close") %>">✕</button>
+  </div>
+  <div class="space-y-3 overflow-y-auto px-4 py-3">
+    <input type="search" data-station-sheet-target="query" data-action="input->station-sheet#search keydown.enter->station-sheet#ignore" autocomplete="off"
+           placeholder="<%= t("fill_ups.station_sheet.search") %>" aria-label="<%= t("fill_ups.station_sheet.search") %>"
+           class="block w-full rounded-xl border-[1.5px] border-gray-400 px-3 py-2.5 focus:outline-blue-600">
+    <button type="button" data-action="station-sheet#near" class="btn-press inline-flex min-h-11 cursor-pointer items-center rounded-xl bg-blue-100 px-3 text-sm font-bold text-blue-900"><%= t("fill_ups.station_sheet.near_you") %></button>
+    <p class="text-sm text-gray-600" data-station-sheet-target="status" aria-live="polite"
+       data-loading="<%= t("fill_ups.station_sheet.loading") %>" data-locating="<%= t("fill_ups.station_sheet.locating") %>"
+       data-no-location="<%= t("fill_ups.station_sheet.no_location") %>" data-no-results="<%= t("fill_ups.station_sheet.no_results") %>"></p>
+    <ul class="divide-y divide-gray-100" data-station-sheet-target="list" data-self-service="<%= t("fill_ups.station_sheet.self_service") %>"></ul>
+
+    <div>
+      <h3 class="text-xs font-black tracking-wide text-gray-600"><%= t("fill_ups.station_sheet.other_brands") %></h3>
+      <div class="mt-1.5 flex flex-wrap gap-1.5">
+        <% (FillUp::BRANDS - %w[cpc]).each do |brand| %>
+          <button type="button" data-action="station-sheet#pickBrand" data-station-sheet-brand-param="<%= brand %>"
+                  data-station-sheet-name-param="<%= brand == "other" ? "" : t("fill_ups.brand_short.#{brand}") %>"
+                  class="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border-[1.5px] border-gray-400 bg-white px-2.5 text-sm font-bold aria-pressed:border-2 aria-pressed:border-blue-900 aria-pressed:bg-blue-50"
+                  aria-pressed="false" data-station-sheet-target="brandButton">
+            <%= fuel_brand_badge(brand, size: "h-6 w-7 rounded-md text-[9px]") %><%= t("fill_ups.brands.#{brand}") %>
+          </button>
+        <% end %>
+      </div>
+      <div hidden class="mt-2 flex gap-2" data-station-sheet-target="brandForm">
+        <input type="text" maxlength="50" data-station-sheet-target="brandName" data-action="keydown.enter->station-sheet#useBrand"
+               placeholder="<%= t("fill_ups.station_sheet.brand_name") %>" aria-label="<%= t("fill_ups.station_sheet.brand_name") %>"
+               class="block min-w-0 flex-1 rounded-xl border-[1.5px] border-gray-400 px-3 py-2 focus:outline-blue-600">
+        <button type="button" data-action="station-sheet#useBrand" class="btn-press inline-flex min-h-11 cursor-pointer items-center rounded-xl bg-blue-200 px-4 font-bold text-gray-900"><%= t("fill_ups.station_sheet.use_this") %></button>
+      </div>
+    </div>
+  </div>
+</dialog>

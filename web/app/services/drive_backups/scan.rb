@@ -4,6 +4,9 @@ module DriveBackups
   # What a fresh connection can see of earlier backups. Called when an empty ledger connects, so the
   # owner can restore: after a lost database, Drive is the only record of where the backups are.
   class Scan
+    # The bills file only: My spending and Vehicles have CSVs of their own beside it
+    BILLS_CSV = /bills_\d{8}\.csv\z/
+
     def self.call(client) = new(client).call
 
     def initialize(client)
@@ -19,7 +22,7 @@ module DriveBackups
 
     def found(ledger)
       entries = @client.children(ledger.id)
-      csv = entries.find { !@client.folder?(it) && it.name.end_with?(".csv") } or return
+      csv = entries.find { !@client.folder?(it) && it.name.match?(BILLS_CSV) } or return
       bills = [ CSV.parse(Restore.read_csv(@client, csv.id)).size - 2, 0 ].max
       return if bills.zero?
 

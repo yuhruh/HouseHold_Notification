@@ -1,17 +1,52 @@
 zh-TW:
+  date:
+    formats:
+      drive_backup_next: "%-m月%-d日（%a）"
   household_settings:
     drive_backup:
       title: "Google 雲端硬碟備份"
-      intro: "每週把所有帳單的 CSV 和帳單照片，存到你自己的 Google 雲端硬碟資料夾。"
+      intro: "把帳單和照片、你自己的花費、還有車輛，存到你自己的 Google 雲端硬碟資料夾。連結後可以分別選擇多久備份一次。"
       privacy: "本應用程式只能看到自己建立的檔案，無法讀取雲端硬碟裡的其他內容。"
       connect: "連結 Google 雲端硬碟"
       connect_again: "重新連結"
-      connected_as: "已連結 %{email}"
+      connected_as: "備份到 %{email} 的 Google 雲端硬碟"
       last_backup: "上次備份"
-      last_backup_detail: "%{time} · %{bills} 筆帳單、%{photos} 張照片"
       not_yet: "尚未備份"
-      next_backup: "下次備份"
-      next_backup_detail: "週日清晨 4:30 左右（台灣時間）"
+      what: "備份什麼、多久一次"
+      how_often: "多久備份一次：%{part}"
+      save: "儲存"
+      parts:
+        bills: "帳單"
+        spending: "我的花費"
+        vehicles: "車輛"
+      every:
+        day: "每天"
+        week: "每週（週日）"
+        month: "每月（1 號）"
+        tap: "只在我按的時候"
+        "off": "不備份"
+      bills_count:
+        one: "%{count} 筆帳單"
+        other: "%{count} 筆帳單"
+      photos_count:
+        one: "%{count} 張照片"
+        other: "%{count} 張照片"
+      spending_detail:
+        one: "%{count} 筆花費，只有你的"
+        other: "%{count} 筆花費，只有你的"
+      vehicles_count:
+        one: "%{count} 輛車"
+        other: "%{count} 輛車"
+      fill_ups_count:
+        one: "%{count} 筆加油紀錄"
+        other: "%{count} 筆加油紀錄"
+      next: "下次：%{date}"
+      list: "%{first}、%{second}"
+      today: "今天"
+      tomorrow: "明天"
+      next_tap: "按「立即備份」時才備份"
+      next_off: "不會備份"
+      back_up_now_hint: "自動備份在台灣時間清晨 4:30 左右進行。「立即備份」會馬上備份所有沒設為「不備份」的項目。"
       back_up_now: "立即備份"
       running: "備份中…"
       open_folder: "開啟資料夾"
@@ -25,6 +60,9 @@ zh-TW:
       start_fresh: "重新開始"
       disconnect_hint: "取消連結後會停止備份，已存到雲端硬碟的檔案會保留。"
   drive_backups:
+    update:
+      saved: "已儲存。"
+      keep_one: "至少要備份一項。要停止所有備份，請按「取消連結」。"
     run:
       started: "已開始備份，可能需要幾分鐘。"
     destroy:
@@ -33,8 +71,8 @@ zh-TW:
       title: "%{household}：Google 雲端硬碟備份已停止"
     problems:
       reconnect: "上次備份未完成，因為 Google 存取權已被移除。請重新連結以恢復備份。"
-      storage_full: "上次備份未完成，因為你的 Google 雲端硬碟已滿。週日會再試一次。"
-      failed: "上次備份未完成，因為 Google 雲端硬碟發生問題。週日會再試一次。"
+      storage_full: "上次備份未完成，因為你的 Google 雲端硬碟已滿。下次備份時會再試一次。"
+      failed: "上次備份未完成，因為 Google 雲端硬碟發生問題。下次備份時會再試一次。"
   drive_backup_callbacks:
     show:
       connected: "已連結 Google 雲端硬碟，第一次備份已開始。"

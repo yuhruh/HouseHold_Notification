@@ -1,17 +1,52 @@
 en:
+  date:
+    formats:
+      drive_backup_next: "%a %b %-d"
   household_settings:
     drive_backup:
       title: "Google Drive Backup"
-      intro: "Every week, save a CSV of all bills and every bill photo to a folder in your own Google Drive."
+      intro: "Save your bills and their photos, your own spending, and your vehicles to a folder in your own Google Drive. After connecting, pick how often each one is saved."
       privacy: "The app can only see the files it creates. It can't read anything else in your Drive."
       connect: "Connect Google Drive"
       connect_again: "Connect Again"
-      connected_as: "Connected as %{email}"
+      connected_as: "Saving to %{email}'s Google Drive"
       last_backup: "Last backup"
-      last_backup_detail: "%{time} · %{bills} bills, %{photos} photos"
       not_yet: "Not yet"
-      next_backup: "Next backup"
-      next_backup_detail: "Sunday, around 4:30 AM Taiwan time"
+      what: "What to back up, and how often"
+      how_often: "How often: %{part}"
+      save: "Save"
+      parts:
+        bills: "Bills"
+        spending: "My spending"
+        vehicles: "Vehicles"
+      every:
+        day: "Every day"
+        week: "Every week (Sunday)"
+        month: "Every month (the 1st)"
+        tap: "Only when I tap"
+        "off": "Off"
+      bills_count:
+        one: "1 bill"
+        other: "%{count} bills"
+      photos_count:
+        one: "1 photo"
+        other: "%{count} photos"
+      spending_detail:
+        one: "1 spending, only yours"
+        other: "%{count} spendings, only yours"
+      vehicles_count:
+        one: "1 vehicle"
+        other: "%{count} vehicles"
+      fill_ups_count:
+        one: "1 fill-up"
+        other: "%{count} fill-ups"
+      next: "next: %{date}"
+      list: "%{first}, %{second}"
+      today: "today"
+      tomorrow: "tomorrow"
+      next_tap: "when you tap Back Up Now"
+      next_off: "not backed up"
+      back_up_now_hint: "Scheduled backups run around 4:30 AM Taiwan time. Back Up Now saves everything that isn't Off, right away."
       back_up_now: "Back Up Now"
       running: "Backing Up…"
       open_folder: "Open Folder"
@@ -25,6 +60,9 @@ en:
       start_fresh: "Start Fresh Instead"
       disconnect_hint: "Disconnecting stops the backups. Files already in your Drive stay there."
   drive_backups:
+    update:
+      saved: "Saved."
+      keep_one: "At least one has to be backed up. To stop all backups, use Disconnect."
     run:
       started: "Backup started. It can take a few minutes."
     destroy:
@@ -33,8 +71,8 @@ en:
       title: "%{household}: Google Drive backup stopped"
     problems:
       reconnect: "The last backup didn't finish because Google access was removed. Connect again to restart backups."
-      storage_full: "The last backup didn't finish because your Google Drive is full. It will try again on Sunday."
-      failed: "The last backup didn't finish because of a problem with Google Drive. It will try again on Sunday."
+      storage_full: "The last backup didn't finish because your Google Drive is full. It will try again at the next backup."
+      failed: "The last backup didn't finish because of a problem with Google Drive. It will try again at the next backup."
   drive_backup_callbacks:
     show:
       connected: "Google Drive connected. The first backup has started."

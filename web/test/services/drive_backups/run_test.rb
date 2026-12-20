@@ -96,4 +96,49 @@ class DriveBackups::RunTest < ActiveSupport::TestCase
     run_backup
     assert_not_empty @drive.files
   end
+
+  test "My spending saves only the owner's own spending, in the owner's language, beside the bills" do
+    users(:alex).update!(locale: "en")
+    SpendingKind.seed_for(users(:alex), @home)
+    @home.spendings.create!(user: users(:alex), kind: @home.spending_kinds.find_by!(user: users(:alex), name_zh: "餐飲"),
+                            spent_on: Date.new(2026, 12, 1), amount: 180, note: "Noodles")
+    sam = users(:google_only)
+    SpendingKind.seed_for(sam, @home)
+    @home.spendings.create!(user: sam, kind: @home.spending_kinds.find_by!(user: sam, name_zh: "餐飲"), spent_on: Date.new(2026, 12, 1),
+                            amount: 999, note: "Sam's")
+    run_backup
+    csv = @drive.named(/ spending .*_\d{8}\.csv\z/).sole
+    assert_includes csv[:name], users(:alex).display_name
+    assert csv[:body].start_with?("\uFEFF")
+    assert_includes csv[:body], "Noodles"
+    assert_includes csv[:body], "Date"
+    assert_not_includes csv[:body], "Sam's"
+    assert_equal [ "Household Tracker Backup", @home.name ], @drive.path_of(csv[:parent])
+    assert_equal 1, @backup.reload.spendings_count
+  end
+
+  test "Vehicles saves every vehicle and fill-up, and is replaced by the next run" do
+    car = make_vehicle(@home, nickname: "Family car")
+    fill(car, "2026-12-01", 1_000, 30, 30.0)
+    run_backup
+    csv = @drive.named(/ vehicles_\d{8}\.csv\z/).sole
+    assert_includes csv[:body], "Family car"
+    fill(car, "2026-12-10", 1_400, 32, 31.0)
+    run_backup
+    assert_equal 1, @drive.named(/ vehicles_\d{8}\.csv\z/).size
+    assert_equal 2, @backup.reload.fill_ups_count
+  end
+
+  test "only the parts asked for are saved; Off parts aren't, and nothing is made for an empty part" do
+    car = make_vehicle(@home, nickname: "Family car")
+    fill(car, "2026-12-01", 1_000, 30, 30.0)
+    DriveBackups::Run.call(@backup, parts: %w[vehicles], client: @drive)
+    assert_empty @drive.named(/bills_/)
+    assert_equal 1, @drive.named(/vehicles_/).size
+
+    @backup.update!(vehicles_every: "off")
+    run_backup
+    assert_equal 1, @drive.named(/bills_/).size
+    assert_empty @drive.named(/ spending/), "no spending yet, so no file"
+  end
 end

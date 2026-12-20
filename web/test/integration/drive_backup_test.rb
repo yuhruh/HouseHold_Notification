@@ -124,6 +124,38 @@ class DriveBackupTest < ActionDispatch::IntegrationTest
     assert SecurityEvent.exists?(kind: "drive_backup_disconnected", household_id: @home.id)
   end
 
+  test "each part has its own how-often, saved as soon as it's picked; one must stay on" do
+    travel_to Time.utc(2026, 12, 20, 12) # Sunday evening in Taiwan
+    backup = DriveBackup.create!(household: @home, connected_by: users(:alex), google_email: "alex@example.com", refresh_token: "token", folder_id: "abc")
+    sign_in_as users(:alex)
+    get backup_household_settings_path(@home)
+    assert_select "[data-drive-backup-part]", 3
+    assert_select "[data-drive-backup-part=bills] select[name=?] option[selected][value=week]", "drive_backup[bills_every]"
+    assert_select "[data-drive-backup-part=bills]", /12月27日/
+    assert_select "[data-drive-backup-part=spending]", /只有你的/
+
+    patch household_drive_backup_path(@home), params: { drive_backup: { bills_every: "week", spending_every: "day", vehicles_every: "off" } }
+    assert_redirected_to backup_household_settings_path(@home)
+    assert_equal %w[week day off], backup.reload.values_at(:bills_every, :spending_every, :vehicles_every)
+    follow_redirect!
+    assert_select "[data-drive-backup-part=spending]", /明天/
+    assert_select "[data-drive-backup-part=vehicles]", /不會備份/
+
+    patch household_drive_backup_path(@home), params: { drive_backup: { bills_every: "off", spending_every: "off", vehicles_every: "off" } }
+    assert_equal "week", backup.reload.bills_every
+    assert_equal "至少要備份一項。要停止所有備份，請按「取消連結」。", flash[:alert]
+
+    patch household_drive_backup_path(@home), params: { drive_backup: { bills_every: "hourly" } }
+    assert_equal "week", backup.reload.bills_every
+  end
+
+  test "members who aren't the owner can't change what's backed up" do
+    backup = DriveBackup.create!(household: @home, connected_by: users(:alex), google_email: "alex@example.com", refresh_token: "token")
+    sign_in_as users(:google_only) # a viewer
+    patch household_drive_backup_path(@home), params: { drive_backup: { bills_every: "day" } }
+    assert_equal "week", backup.reload.bills_every
+  end
+
   test "reconnecting with another Google account starts over; the same account carries on" do
     backup = DriveBackup.create!(household: @home, connected_by: users(:alex), google_email: "old@example.com", refresh_token: "old", folder_id: "abc")
     backup.files.create!(blob_id: 1, drive_file_id: "x")

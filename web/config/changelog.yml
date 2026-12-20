@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.70.0"
+  date: 2026-12-20
+  en:
+    - "Ledger Settings › Google Drive Backup can now also save My spending and Vehicles, beside Bills. Each has its own how-often: Every day, Every week (Sunday), Every month (the 1st), Only when I tap, or Off. Each row says how much there is and when it's next saved."
+    - "My spending in the backup is only your own; other members' spending is never saved. Vehicles has every vehicle and fill-up, as in Vehicles › Export. Each goes in its own CSV in the same Drive folder, and Back Up Now saves everything that isn't Off."
+  zh-TW:
+    - "帳本設定 › Google 雲端硬碟備份：除了帳單，現在也能備份「我的花費」和「車輛」。每一項可以分別設定多久備份一次：每天、每週（週日）、每月（1 號）、只在我按的時候，或不備份。每一列都會顯示有多少筆、下次什麼時候備份。"
+    - "備份的「我的花費」只有你自己的，不會存到其他成員的花費。「車輛」包含所有車輛和加油紀錄，和車輛 › 匯出一樣。每一項各自存成一個 CSV，放在同一個雲端硬碟資料夾；「立即備份」會備份所有沒設為「不備份」的項目。"
 - version: "1.69.0"
   date: 2026-12-20
   en:

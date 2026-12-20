@@ -24,10 +24,27 @@
       <p class="text-sm text-gray-600"><%= t(".found_hint") %></p>
       <%= button_to t(".start_fresh"), household_drive_restore_path(Current.household), method: :delete, class: "cursor-pointer text-blue-700 underline" %>
     <% end %>
+    <% unless offer_restore %>
+      <%= form_with model: backup, url: household_drive_backup_path(Current.household), method: :patch, class: "space-y-2", data: { controller: "auto-submit", drive_backup_parts: true } do |form| %>
+        <h3 class="text-sm font-semibold text-gray-700"><%= t(".what") %></h3>
+        <% drive_backup_parts(backup).each do |part| %>
+          <div class="flex items-center gap-3 rounded-xl border px-3 py-2 <%= part[:off] ? "border-gray-200 bg-gray-50" : "border-gray-300 bg-white" %>" data-drive-backup-part="<%= part[:key] %>">
+            <%= image_tag part[:icon], alt: "", class: "h-7 w-7 shrink-0 object-contain #{'opacity-50' if part[:off]}" %>
+            <div class="min-w-0 flex-1">
+              <p class="font-medium <%= 'text-gray-500' if part[:off] %>"><%= part[:name] %></p>
+              <p class="text-xs text-gray-600"><%= part[:detail] %></p>
+            </div>
+            <%= form.select "#{part[:key]}_every", options_for_select(DriveBackup::EVERY.map { [ t(".every.#{it}"), it ] }, part[:every]), {},
+                  class: "max-w-[45%] shrink-0 cursor-pointer rounded-lg border px-2 py-1.5 text-sm font-medium #{part[:off] ? 'border-gray-300 bg-white text-gray-600' : 'border-gray-800 bg-blue-50 text-gray-900'}",
+                  aria: { label: t(".how_often", part: part[:name]) }, data: { action: "auto-submit#submit" } %>
+          </div>
+        <% end %>
+        <noscript><%= form.submit t(".save"), class: "btn-press cursor-pointer rounded-xl bg-blue-200 px-3 py-2 font-medium" %></noscript>
+      <% end %>
+    <% end %>
     <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
       <dt class="text-gray-600"><%= t(".last_backup") %></dt>
-      <dd class="font-medium"><%= backup.last_backup_at ? t(".last_backup_detail", time: l(backup.last_backup_at, format: :short), bills: backup.bills_count, photos: backup.photos_count) : t(".not_yet") %></dd>
-      <% unless backup.needs_reconnect? || offer_restore %><dt class="text-gray-600"><%= t(".next_backup") %></dt><dd><%= t(".next_backup_detail") %></dd><% end %>
+      <dd class="font-medium"><%= backup.last_backup_at ? l(backup.last_backup_at, format: :short) : t(".not_yet") %></dd>
     </dl>
     <div class="flex flex-wrap items-center gap-3">
       <% if backup.needs_reconnect? %>
@@ -37,6 +54,7 @@
       <% end %>
       <% if backup.folder_url %><%= link_to backup.folder_url, target: "_blank", rel: "noopener", class: "btn-press inline-flex items-center gap-1.5 rounded-xl bg-white text-gray-900 px-3 py-2 font-medium" do %><%= image_tag "icons/open_folder.png", alt: "", class: "h-5 w-5 object-contain" %><span><%= t(".open_folder") %></span><% end %><% end %>
     </div>
+    <% unless backup.needs_reconnect? || offer_restore %><p class="text-xs text-gray-600"><%= t(".back_up_now_hint") %></p><% end %>
     <%= button_to household_drive_backup_path(Current.household), method: :delete, class: "inline-flex cursor-pointer items-center gap-1 text-red-700 underline", form: { data: { turbo_confirm: t(".disconnect_confirm") } } do %><%= image_tag "icons/disconnect.png", alt: "", class: "h-5 w-5 object-contain" %><span><%= t(".disconnect") %></span><% end %>
     <p class="text-sm text-gray-600"><%= t(".disconnect_hint") %></p>
   <% end %>

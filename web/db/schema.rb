@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -163,10 +163,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_120000) do
     t.integer "restore_total", default: 0, null: false
     t.integer "restore_done", default: 0, null: false
     t.integer "restore_unmatched", default: 0, null: false
+    t.string "bills_every", default: "week", null: false
+    t.string "spending_every", default: "week", null: false
+    t.string "vehicles_every", default: "week", null: false
+    t.string "spending_file_id"
+    t.string "vehicles_file_id"
+    t.integer "spendings_count", default: 0, null: false
+    t.integer "fill_ups_count", default: 0, null: false
     t.index ["connected_by_id"], name: "index_drive_backups_on_connected_by_id"
     t.index ["household_id"], name: "index_drive_backups_on_household_id", unique: true
+    t.check_constraint "bills_every::text = ANY (ARRAY['day'::character varying, 'week'::character varying, 'month'::character varying, 'tap'::character varying, 'off'::character varying]::text[])", name: "drive_backups_bills_every"
     t.check_constraint "problem::text = ANY (ARRAY['reconnect'::character varying, 'storage_full'::character varying, 'failed'::character varying]::text[])", name: "drive_backups_problem"
     t.check_constraint "restore_state::text = ANY (ARRAY['running'::character varying, 'finished'::character varying, 'failed'::character varying]::text[])", name: "drive_backups_restore_state"
+    t.check_constraint "spending_every::text = ANY (ARRAY['day'::character varying, 'week'::character varying, 'month'::character varying, 'tap'::character varying, 'off'::character varying]::text[])", name: "drive_backups_spending_every"
+    t.check_constraint "vehicles_every::text = ANY (ARRAY['day'::character varying, 'week'::character varying, 'month'::character varying, 'tap'::character varying, 'off'::character varying]::text[])", name: "drive_backups_vehicles_every"
   end
 
   create_table "exchange_rates", force: :cascade do |t|

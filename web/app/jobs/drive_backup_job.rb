@@ -21,8 +21,9 @@ class DriveBackupJob < ApplicationJob
     report(DriveBackup.find_by(id: arguments.first), "storage_full")
   end
 
-  def perform(backup_id)
-    DriveBackups::Run.call(DriveBackup.find(backup_id))
+  # parts: what's due this morning; nil (Back Up Now, a first backup) is everything not Off
+  def perform(backup_id, parts = nil)
+    DriveBackups::Run.call(DriveBackup.find(backup_id), parts:)
   end
 
   private

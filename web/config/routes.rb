@@ -50,7 +50,7 @@ Rails.application.routes.draw do
       post :forwarder, action: :add_forwarder
       delete :forwarder, action: :remove_forwarder
     end
-    resource :drive_backup, only: %i[create destroy] do
+    resource :drive_backup, only: %i[create update destroy] do
       post :run
     end
     resource :drive_restore, only: %i[show create destroy] do

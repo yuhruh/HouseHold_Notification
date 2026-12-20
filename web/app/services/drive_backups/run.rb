@@ -1,26 +1,30 @@
 module DriveBackups
-  # One backup: the CSV of every bill, replaced and renamed to the day's date each time, then the photos Drive doesn't have yet.
-  # Files are never deleted from Drive. Each uploaded photo is remembered as it goes, so a run that
-  # stops part way carries on from there next time.
+  # One backup of the parts asked for (DriveBackup::PARTS; Back Up Now asks for all that aren't Off):
+  # bills: the CSV of every bill, then the photos Drive doesn't have yet; spending: the owner's own
+  # spending (nobody else's); vehicles: Vehicles › Export's file of every vehicle, all dates. Each CSV
+  # is replaced and renamed to the day's date each time. Files are never deleted from Drive. Each
+  # uploaded photo is remembered as it goes, so a run that stops part way carries on from there next time.
   class Run
     TOP_FOLDER = "Household Tracker Backup".freeze
     BOM = "﻿".freeze # Excel reads the CSV as UTF-8 only with this
 
-    def self.call(backup, client: Client.new(backup.refresh_token)) = new(backup, client).call
+    def self.call(backup, parts: nil, client: Client.new(backup.refresh_token)) = new(backup, client, parts).call
 
-    def initialize(backup, client)
+    def initialize(backup, client, parts)
       @backup, @client = backup, client
       @household = backup.household
+      @parts = (parts || backup.parts_on) & DriveBackup::PARTS
     end
 
     def call
-      return if nothing_yet? || !claim
+      return if @parts.empty? || nothing_yet? || !claim
 
       begin
         prepare_folders
-        upload_csv
-        upload_photos
-        @backup.update!(last_backup_at: Time.current, bills_count: records.size, photos_count: @backup.files.count, problem: nil)
+        back_up_bills if @parts.include?("bills")
+        back_up_spending if @parts.include?("spending")
+        back_up_vehicles if @parts.include?("vehicles")
+        @backup.update!(last_backup_at: Time.current, problem: nil)
       ensure
         DriveBackup.where(id: @backup.id).update_all(running_since: nil)
       end
@@ -29,7 +33,7 @@ module DriveBackups
     private
 
     # An empty ledger that hasn't backed up has nothing to save, and may be about to be restored
-    def nothing_yet? = @backup.folder_id.nil? && @household.records.none?
+    def nothing_yet? = @backup.folder_id.nil? && @household.records.none? && @backup.spendings.none? && @household.vehicles.none?
 
     def claim
       @backup.with_lock do
@@ -48,16 +52,45 @@ module DriveBackups
 
       @backup.files.delete_all
       top = @client.find_folder(TOP_FOLDER) || @client.create_folder(TOP_FOLDER)
-      @backup.update!(folder_id: @client.create_folder(@household.name, parent: top), csv_file_id: nil, folders: {})
+      @backup.update!(folder_id: @client.create_folder(@household.name, parent: top), csv_file_id: nil, spending_file_id: nil,
+                      vehicles_file_id: nil, folders: {})
     end
 
-    def upload_csv
-      io = StringIO.new(BOM + Records::CsvExport.new(records).to_csv)
-      name = "#{@household.name} bills_#{Time.current.in_time_zone(@household.time_zone).strftime("%Y%m%d")}.csv"
-      if @backup.csv_file_id && @client.exists?(@backup.csv_file_id)
-        @client.replace_file(@backup.csv_file_id, name, io, content_type: "text/csv")
+    def back_up_bills
+      upload_csv(:csv_file_id, "bills", BOM + Records::CsvExport.new(records).to_csv)
+      upload_photos
+      @backup.update!(bills_count: records.size, photos_count: @backup.files.count)
+    end
+
+    # Headings in the owner's language, as their own Export would give them. None yet, no file.
+    def back_up_spending
+      spendings = @backup.spendings
+      return if spendings.none? && @backup.spending_file_id.nil?
+
+      csv = in_owners_language { Spendings::CsvExport.new(spendings, name: "backup").to_csv }
+      upload_csv(:spending_file_id, "spending #{@backup.connected_by.display_name}".strip, csv)
+      @backup.update!(spendings_count: spendings.count)
+    end
+
+    def back_up_vehicles
+      return if @household.vehicles.none? && @backup.vehicles_file_id.nil?
+
+      csv = in_owners_language { Vehicles::ExportChoice.new(@household, { dates: "all" }).export.to_csv }
+      upload_csv(:vehicles_file_id, "vehicles", csv)
+      @backup.update!(fill_ups_count: @household.fill_ups.count)
+    end
+
+    def in_owners_language(&) = I18n.with_locale(@backup.connected_by.locale.presence || I18n.default_locale, &)
+
+    # "Our Home bills_20261220.csv": one file per part, replaced each time and renamed to the day's date
+    def upload_csv(column, what, csv)
+      io = StringIO.new(csv)
+      name = "#{@household.name} #{what}_#{Time.current.in_time_zone(@household.time_zone).strftime("%Y%m%d")}.csv"
+      id = @backup.public_send(column)
+      if id && @client.exists?(id)
+        @client.replace_file(id, name, io, content_type: "text/csv")
       else
-        @backup.update!(csv_file_id: @client.create_file(name, io, content_type: "text/csv", parent: @backup.folder_id))
+        @backup.update!(column => @client.create_file(name, io, content_type: "text/csv", parent: @backup.folder_id))
       end
     end
 

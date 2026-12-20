@@ -20,6 +20,17 @@ class DriveBackupsController < ApplicationController
     redirect_to backup_household_settings_path(Current.household), notice: t(".started")
   end
 
+  # What to back up, and how often: each part's menu sends the form as soon as it changes
+  def update
+    backup = Current.household.drive_backup or return head(:not_found)
+    settings = backup_household_settings_path(Current.household)
+    if backup.update(params.expect(drive_backup: DriveBackup::PARTS.map { "#{it}_every" }))
+      redirect_to settings, notice: t(".saved")
+    else
+      redirect_to settings, alert: t(".keep_one")
+    end
+  end
+
   def destroy
     DriveBackups::Disconnect.call(Current.household, actor: Current.user)
     redirect_to backup_household_settings_path(Current.household), notice: t(".disconnected")

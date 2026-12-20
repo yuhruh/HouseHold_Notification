@@ -8,7 +8,8 @@ module DriveBackups
       backup.transaction do
         if backup.persisted? && backup.google_email != email
           backup.files.delete_all
-          backup.assign_attributes(folder_id: nil, csv_file_id: nil, folders: {}, bills_count: 0, photos_count: 0, last_backup_at: nil)
+          backup.assign_attributes(folder_id: nil, csv_file_id: nil, spending_file_id: nil, vehicles_file_id: nil, folders: {}, bills_count: 0,
+                                   photos_count: 0, spendings_count: 0, fill_ups_count: 0, last_backup_at: nil)
         end
         backup.update!(connected_by: user, google_email: email, refresh_token:, problem: nil)
         SecurityEvent.record!("drive_backup_connected", actor: user, household:)

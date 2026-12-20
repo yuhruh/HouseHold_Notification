@@ -1,0 +1,10 @@
+<%# A spending that's already here, as a small card: day and kind, what for, how much, paid with, and
+    a link to open it %>
+<div class="rounded-xl border-[1.5px] border-gray-400 bg-white px-3 py-2 text-sm" data-existing-spending="<%= spending.id %>">
+  <p class="flex justify-between gap-2"><b><%= l(spending.spent_on, format: :vehicle_day_year) %> · <%= spending.kind.name %></b><b><%= money(spending.amount, spending.currency) %></b></p>
+  <% if spending.note %><p class="text-gray-800"><%= spending.note %></p><% end %>
+  <p class="flex justify-between gap-2 text-gray-600">
+    <span><%= t("spending_imports.paid_with", method: spending.payment_method&.label || t("spendings.form.none")) %></span>
+    <%= link_to t("spending_imports.open"), edit_household_spending_path(Current.household, spending), class: "font-bold text-blue-800 underline" %>
+  </p>
+</div>

@@ -10,6 +10,7 @@ class Spending < ApplicationRecord
   belongs_to :user
   belongs_to :kind, class_name: "SpendingKind", foreign_key: :spending_kind_id, inverse_of: :spendings
   belongs_to :payment_method, optional: true
+  belongs_to :spending_import, optional: true # brought in from another app's backup (source_key: its own record key)
 
   normalizes :note, with: ->(text) { text.to_s.squish.presence }
   normalizes :memo, with: ->(text) { text.to_s.gsub("\r\n", "\n").strip.presence } # a form sends line ends as \r\n

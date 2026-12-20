@@ -18,6 +18,9 @@ class SpendingsController < ApplicationController
     @day = date_param(:day).then { it if it && @month.range.cover?(it) }
     @day ||= today if @month.range.cover?(today)
     @today = today
+    # Right after Import from another app: its ✓ line, with Undo
+    @imported = Current.household.spending_imports.where(user: Current.user).imported.find_by(id: params[:imported]) if params[:imported].present?
+    @none_yet = !mine.exists?
   end
 
   def new

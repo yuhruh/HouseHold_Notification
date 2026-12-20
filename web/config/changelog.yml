@@ -3,6 +3,16 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.66.0"
+  date: 2026-12-20
+  en:
+    - "My spending › Import from another app: bring in the spending you kept in CWMoney (記帳城市) from its backup file (.iDB). Match its categories to your kinds and its accounts to Paid with, check what comes in, then Import. The sub-category and remark go in What for, the e-invoice number in Note. Income and entries of 0 are left out."
+    - "The same file can't come in twice: choosing it again says when it was imported and shows the first spending it brought. A newer backup brings only what's new, and a spending you already typed on the same day for the same amount is shown side by side and left out unless you tick it."
+    - "Right after an import, My spending opens on its first month with Undo this import, which takes back the spendings and the kinds and payment methods it added."
+  zh-TW:
+    - "我的花費 › 從其他 App 匯入：用記帳城市（CWMoney）的備份檔（.iDB）把以前記的花費帶進來。把它的分類對到你的類別、帳戶對到付款方式，確認會匯入什麼，再按匯入。子分類和備註寫在「買了什麼」，電子發票號碼寫在備註裡。收入和金額 0 的不會匯入。"
+    - "同一個檔案不會匯入兩次：再選一次會說明什麼時候匯入過，並顯示它帶進來的第一筆。較新的備份只會帶進新的，而你自己記過、同一天同金額的花費會並排顯示，除非打勾否則不匯入。"
+    - "匯入後，我的花費會打開匯入的第一個月，並有「復原這次匯入」，會拿掉匯入的花費，以及它新增的類別和付款方式。"
 - version: "1.65.2"
   date: 2026-12-20
   en:

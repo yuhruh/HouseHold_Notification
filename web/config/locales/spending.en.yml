@@ -37,6 +37,12 @@ en:
               memo_too_long: "Note can be up to 500 characters"
   spendings:
     index:
+      import: "Import from another app"
+      imported:
+        one: "1 spending imported from %{app}"
+        other: "%{count} spendings imported from %{app}"
+      undo_import: "Undo this import"
+      undo_confirm: "Take back all %{count} imported spendings?"
       title: "Spending"
       purpose: "What you spend day to day: lunch, a haircut. Only you see it."
       add: "Add"
@@ -77,3 +83,116 @@ en:
       saved: "Saved."
     destroy:
       deleted: "Deleted."
+  spending_imports:
+    expired: "That import was left over an hour, so it was cleared. Choose the file again."
+    paid_with: "Paid with %{method}"
+    open: "Open ›"
+    memo:
+      invoice: "E-invoice %{number}"
+      converted: "%{amount} at CWMoney's rate %{rate}"
+    new:
+      title: "Import from another app"
+      intro: "Bring in the spending you kept in another app, so My spending and Analysis go back that far. It all comes in as yours."
+      step_backup_html: "In CWMoney, make a <b>backup</b>. It saves a file named like <b>cwmoney_ex2_db_en_20261220.iDB</b>."
+      step_phone_html: "On the same phone, it's in <b>Downloads</b>: choose it below."
+      step_computer_html: "On a computer, send the file to yourself first (by email or Drive), then choose it here."
+      file: "Backup file"
+      choose: "Choose backup file"
+      nothing_yet: "Nothing is saved yet: next you'll match its categories and accounts to yours, then see what will come in."
+      back: "‹ Back to My spending"
+    failed:
+      title: "This isn't a CWMoney backup"
+      no_file: "No file was chosen."
+      too_large: "The file is bigger than %{size}; a CWMoney backup is much smaller."
+      not_sqlite: "The file isn't a backup from the app. Make a backup in CWMoney, and choose the file it saves."
+      not_backup: "The file isn't laid out like a CWMoney backup (no entries, categories or accounts in it)."
+      too_many: "The file has more than %{rows} entries, more than one import can take."
+      no_spending: "The backup has no spending in it."
+      nothing_saved: "Nothing was saved."
+      again: "Choose another file"
+    already:
+      title: "This file was already imported"
+      body_html: "<b>%{name}</b> came in on <b>%{date}</b>: %{count} spendings. Importing it again would add every one twice, so there's nothing new to bring in."
+      that_import: "That import"
+      spendings: "Spendings"
+      from_app: "From"
+      first_one: "First one"
+      see_them: "See them in My spending"
+      another: "Choose another file"
+      undo_hint: "The file is known by what's in it, whatever its name. After Undo this import, it can be imported again."
+    show:
+      steps: "Steps"
+      step_kinds: "Kinds"
+      step_accounts: "Paid with"
+      step_check: "Check"
+      file_line: "%{name}, from %{app}: %{count} spendings"
+    kinds:
+      intro: "Each category in the file becomes one of your kinds. One with the same name is picked for you; otherwise it becomes a new kind of its name."
+      count:
+        one: "1 spending"
+        other: "%{count} spendings"
+      new: "+ New kind: %{name}"
+      note_hint: "The sub-category (午餐, 晚餐…) goes first in each spending's What for, then the remark you typed there."
+      next: "Next: Paid with"
+    accounts:
+      intro: "Each account in the file becomes one of the ledger's payment methods, so Paid with shows on every spending."
+      count:
+        one: "1 spending"
+        other: "%{count} spendings"
+      new: "+ New: %{name}"
+      none: "None"
+      foreign_html: "<b>%{name} has its own rate (%{rate}).</b> CWMoney keeps the rate, not the currency, so its %{count} spendings come in converted to %{currency} at that rate; each one's original amount goes in its Note."
+      settings_hint: "New ones join Settings › Payment Methods, where you can rename them or add their last 4 digits."
+      next: "Next: Check"
+      back: "‹ Back to 1 · Kinds"
+    check:
+      count_to_import: "Comes in"
+      count_already: "Already imported"
+      count_maybe: "May be here"
+      count_left_out: "Not brought in"
+      already:
+        one: "1 already imported"
+        other: "%{count} already imported"
+      already_body: "The same CWMoney record came in before, so it's left out. These are the spendings it brought, newest first."
+      see_them: "See them"
+      more:
+        one: "… 1 more"
+        other: "… %{count} more"
+      nothing_new: "Nothing new in this file"
+      nothing_new_body: "Every spending in it came in already."
+      maybe:
+        one: "1 may already be here"
+        other: "%{count} may already be here"
+      maybe_body: "Same day and amount as a spending you have. Left out unless you tick it: tick the ones that are a different spending."
+      bring_anyway: "Bring it in anyway"
+      in_file: "IN THE FILE"
+      already_here: "ALREADY HERE"
+      comes_in: "What comes in"
+      dates: "From %{from} to %{to}"
+      new_kinds: "New kinds: %{names}"
+      new_methods: "New payment methods: %{names}"
+      yours: "Each one is yours (My spending), with its kind, Paid with and What for. The e-invoice number goes in its Note."
+      left_out: "Not brought in"
+      skipped_income:
+        one: "1 income (only spending is kept here)"
+        other: "%{count} incomes (only spending is kept here)"
+      skipped_zero:
+        one: "1 with nothing paid"
+        other: "%{count} with nothing paid"
+      skipped_no_date:
+        one: "1 with no day"
+        other: "%{count} with no day"
+      skipped_too_large:
+        one: "1 over the most one spending can be"
+        other: "%{count} over the most one spending can be"
+      import:
+        one: "Import 1 spending"
+        other: "Import %{count} spendings"
+      plus_ticked: "Plus the ones you ticked above."
+      back: "‹ Back to 2 · Paid with"
+    undo:
+      not_latest: "Only your latest import can be undone."
+      blocked: "One of its spendings was changed or deleted since, so it can't be undone as a whole."
+      done:
+        one: "The 1 imported spending was taken back."
+        other: "The %{count} imported spendings were taken back."

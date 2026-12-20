@@ -1,0 +1,20 @@
+<%# Import from another app: 1 Kinds, 2 Paid with, 3 Check, then Import. The preview lasts an hour;
+    nothing is saved until Import %>
+<% content_for :title, t("spending_imports.new.title") %>
+<% steps = SpendingImportsController::STEPS %>
+<div class="mx-auto w-full max-w-2xl space-y-5 py-4" data-spending-import data-step="<%= @step %>">
+  <%= page_title("import.png", t("spending_imports.new.title")) %>
+  <%= render "shared/flash" %>
+  <ol class="flex items-center gap-2 text-sm font-bold" aria-label="<%= t(".steps") %>">
+    <% steps.each_with_index do |step, index| %>
+      <% now = step == @step %>
+      <li class="flex items-center gap-1.5 <%= now ? 'text-gray-900' : 'text-gray-500' %>" <%= 'aria-current="step"'.html_safe if now %>>
+        <span class="flex h-6 w-6 items-center justify-center rounded-full border-[1.5px] <%= now ? 'border-gray-900 bg-blue-200' : 'border-gray-400 bg-white' %>"><%= index + 1 %></span>
+        <%= t(".step_#{step}") %>
+      </li>
+      <% if index < steps.size - 1 %><li aria-hidden="true" class="h-px flex-1 bg-gray-300"></li><% end %>
+    <% end %>
+  </ol>
+  <p class="text-sm text-gray-700"><%= t(".file_line", name: @import.filename, app: @import.source_name, count: number_with_delimiter(@import.rows.size)) %></p>
+  <%= render @step, plan: @plan %>
+</div>

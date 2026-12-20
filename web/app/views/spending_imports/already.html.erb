@@ -1,0 +1,27 @@
+<%# The chosen file came in already (the same file, by its fingerprint, whatever its name) and that
+    import stands: when, how many, the first spending it brought, and where to go. After Undo this
+    import, the file can be imported again %>
+<% content_for :title, t(".title") %>
+<% household = Current.household %>
+<% first = @earlier.spendings.order(:spent_on, :id).includes(:kind, :payment_method).first %>
+<div class="mx-auto w-full max-w-xl space-y-5 py-4" data-spending-import-already>
+  <%= page_title("import.png", t("spending_imports.new.title")) %>
+  <section class="card-raised space-y-2 rounded-2xl border-red-700 bg-red-50 p-4" role="alert">
+    <h2 class="text-lg font-bold text-red-950">⚠ <%= t(".title") %></h2>
+    <p class="text-gray-900"><%= t(".body_html", name: @earlier.filename, date: l(@earlier.imported_at.to_date, format: :vehicle_day_year), count: number_with_delimiter(@earlier.imported_count)) %></p>
+  </section>
+  <section class="card-raised space-y-2 rounded-2xl bg-white p-4" data-earlier-import>
+    <h2 class="font-bold"><%= t(".that_import") %></h2>
+    <dl class="divide-y divide-gray-200 text-sm">
+      <div class="flex justify-between py-1.5"><dt><%= t(".spendings") %></dt><dd class="font-bold"><%= number_with_delimiter(@earlier.imported_count) %></dd></div>
+      <div class="flex justify-between py-1.5"><dt><%= t(".from_app") %></dt><dd class="font-bold"><%= @earlier.source_name %></dd></div>
+      <% if first %><div class="flex justify-between py-1.5"><dt><%= t(".first_one") %></dt><dd class="font-bold"><%= l(first.spent_on, format: :vehicle_day_year) %></dd></div><% end %>
+    </dl>
+    <% if first %><%= render "spending_imports/existing", spending: first %><% end %>
+  </section>
+  <% if first %>
+    <%= link_to t(".see_them"), household_spendings_path(household, month: first.spent_on.strftime("%Y-%m"), day: first.spent_on.iso8601), class: "btn-press flex min-h-12 items-center justify-center rounded-xl bg-white px-4 py-2.5 font-bold text-gray-900" %>
+  <% end %>
+  <%= link_to t(".another"), new_household_spending_import_path(household), class: "btn-press flex min-h-12 items-center justify-center rounded-xl bg-blue-200 px-4 py-2.5 text-lg font-bold text-gray-900" %>
+  <p class="text-sm text-gray-600"><%= t(".undo_hint") %></p>
+</div>

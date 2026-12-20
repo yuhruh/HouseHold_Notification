@@ -332,6 +332,7 @@ en:
     back: "‹ Back to Dashboard"
     back_supplies: "‹ Back to Supplies"
     back_vehicles: "‹ Back to Vehicles"
+    back_spending: "‹ Back to Spending"
     back_previous: "‹ Back to Previous Page"
     header:
       records: "Records"

@@ -10,6 +10,7 @@ require_relative "test_helpers/bill_pdf_sample"
 require_relative "test_helpers/vehicle_test_helper"
 require_relative "test_helpers/real_bills_helper"
 require_relative "test_helpers/scooter_helper_file"
+require_relative "test_helpers/cwmoney_file"
 require_relative "test_helpers/chrome_storage_reset"
 require_relative "test_helpers/system_test_browser"
 
@@ -27,6 +28,7 @@ module ActiveSupport
     include VehicleTestHelper
     include RealBillsHelper
     include ScooterHelperFile
+    include CwmoneyFile
 
     # rate_limit counters live in the controllers' memory store; start each test from zero
     setup { ActionController::Base.cache_store.clear }

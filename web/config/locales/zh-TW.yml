@@ -332,6 +332,7 @@ zh-TW:
     back: "‹ 回到首頁"
     back_supplies: "‹ 回到日用品"
     back_vehicles: "‹ 回到車輛"
+    back_spending: "‹ 回到花費"
     back_previous: "‹ 回到上一頁"
     header:
       records: "記錄"

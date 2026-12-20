@@ -30,6 +30,7 @@ class Household < ApplicationRecord
   has_many :vehicles
   has_many :fill_ups
   has_many :fill_up_imports
+  has_many :spending_imports
   has_many :spendings
   has_many :spending_kinds
   has_one :drive_backup

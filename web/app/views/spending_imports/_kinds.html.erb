@@ -1,0 +1,24 @@
+<%# Step 1: each CWMoney category (the most used first) and the kind of yours it becomes. A kind with the
+    same name is picked already; otherwise a new kind of its name. The sub-category goes in the note %>
+<% household = Current.household %>
+<p class="text-sm text-gray-700"><%= t(".intro") %></p>
+<%= form_with url: household_spending_import_path(household, plan.import, step: "kinds"), method: :patch, class: "space-y-4", data: { turbo: false } do |f| %>
+  <ul class="card-raised divide-y divide-gray-200 rounded-2xl bg-white px-4" data-import-kinds>
+    <% plan.kinds.each do |kind| %>
+      <li class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_1.5rem_14rem]" data-import-kind="<%= kind.id %>">
+        <div class="min-w-0">
+          <%= label_tag "choices_kinds_#{kind.id}", kind.name, class: "font-bold" %>
+          <p class="text-sm text-gray-600"><%= safe_join([ t(".count", count: number_with_delimiter(kind.count)), kind.subs.join("、").presence ].compact, " · ") %></p>
+        </div>
+        <span class="hidden text-gray-500 sm:block" aria-hidden="true">→</span>
+        <%= select_tag "choices[kinds][#{kind.id}]",
+              options_for_select([ [ t(".new", name: kind.name), Spendings::Cwmoney::Planner::NEW ] ] + plan.my_kinds.map { [ it.name, it.id.to_s ] }, kind.target),
+              id: "choices_kinds_#{kind.id}",
+              class: "col-span-2 min-h-11 w-full rounded-xl border-[1.5px] border-gray-400 bg-white px-3 font-semibold sm:col-span-1 #{'border-green-700 bg-green-50 text-green-900' if kind.target == Spendings::Cwmoney::Planner::NEW}" %>
+      </li>
+    <% end %>
+  </ul>
+  <p class="text-sm text-gray-600"><%= t(".note_hint") %></p>
+  <%= f.button t(".next"), class: "btn-press flex min-h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-blue-200 px-4 py-2.5 text-lg font-bold text-gray-900" %>
+<% end %>
+<%= link_to t("spending_imports.new.back"), household_spendings_path(household), class: "inline-flex min-h-11 items-center font-bold text-blue-800" %>

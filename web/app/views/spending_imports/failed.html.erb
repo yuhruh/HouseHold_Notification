@@ -1,0 +1,12 @@
+<%# The chosen file couldn't be read as a CWMoney backup: why, and choose another %>
+<% content_for :title, t(".title") %>
+<div class="mx-auto w-full max-w-xl space-y-5 py-4" data-spending-import-failed>
+  <%= page_title("import.png", t("spending_imports.new.title")) %>
+  <section class="card-raised space-y-2 rounded-2xl border-orange-700 bg-orange-50 p-4">
+    <h2 class="text-lg font-bold text-orange-950">⚠ <%= t(".title") %></h2>
+    <p class="text-gray-800"><%= t(".#{@reason}", size: number_to_human_size(Spendings::Cwmoney::Reader::MAX_BYTES), rows: number_with_delimiter(Spendings::Cwmoney::Reader::MAX_ROWS)) %></p>
+    <p class="text-sm text-gray-700"><%= t(".nothing_saved") %></p>
+  </section>
+  <%= link_to t(".again"), new_household_spending_import_path(Current.household), class: "btn-press flex min-h-12 items-center justify-center rounded-xl bg-blue-200 px-4 py-2.5 text-lg font-bold text-gray-900" %>
+  <%= link_to t("spending_imports.new.back"), household_spendings_path(Current.household), class: "inline-flex min-h-11 items-center font-bold text-blue-800" %>
+</div>

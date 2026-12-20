@@ -1,0 +1,9 @@
+<%# A spending as it is in the file: day and CWMoney category, what for, how much, the account %>
+<% kind = plan.kind_for(row.data["kind"]) %>
+<% account = plan.account_for(row.data["account"]) %>
+<% note = [ row.data["sub"], row.data["remark"] ].compact.join(" · ") %>
+<div class="rounded-xl border-[1.5px] border-gray-400 bg-white px-3 py-2 text-sm">
+  <p class="flex justify-between gap-2"><b><%= l(row.date, format: :vehicle_day_year) %> · <%= kind&.name %></b><b><%= money(row.amount, currency) %></b></p>
+  <% if note.present? %><p class="text-gray-800"><%= note.truncate(60) %></p><% end %>
+  <p class="text-gray-600"><%= t("spending_imports.paid_with", method: account&.name || t("spendings.form.none")) %></p>
+</div>

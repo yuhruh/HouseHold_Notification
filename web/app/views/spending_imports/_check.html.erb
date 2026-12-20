@@ -1,0 +1,84 @@
+<%# Step 3: what comes in (how many, from when to when, the kinds and payment methods it adds), what's
+    already here, and what isn't brought in. Red: already imported (the same CWMoney record came in
+    before), skipped with no question; the list shows those spendings. Amber: may already be here (same
+    day and amount as one of yours), shown side by side and left out unless ticked %>
+<% household = Current.household %>
+<% currency = household.default_currency.presence || "TWD" %>
+<% to_import = plan.to_import %>
+<% dates = plan.rows.reject { it.status == :already }.map(&:date).minmax %>
+<% skipped = plan.import.skipped %>
+
+<dl class="grid grid-cols-2 gap-2 sm:grid-cols-4" data-import-counts>
+  <% [ [ :to_import, to_import.size ], [ :already, plan.already.size ], [ :maybe, plan.maybe.size ], [ :left_out, skipped.values.sum ] ].each do |key, number| %>
+    <div class="card-raised rounded-2xl p-3 text-center <%= number.positive? ? { already: 'bg-red-50', maybe: 'bg-amber-50' }.fetch(key, 'bg-white') : 'bg-white' %>" data-count="<%= key %>">
+      <dt class="text-xs font-bold text-gray-700"><%= t(".count_#{key}") %></dt>
+      <dd class="text-2xl font-extrabold"><%= number_with_delimiter(number) %></dd>
+    </div>
+  <% end %>
+</dl>
+
+<% if plan.already.any? %>
+  <details class="card-raised rounded-2xl border-red-700 bg-red-50 p-4" data-import-already>
+    <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-bold text-red-950"><span><%= t(".already", count: number_with_delimiter(plan.already.size)) %></span><span class="text-sm underline"><%= t(".see_them") %> ›</span></summary>
+    <p class="text-sm text-gray-800"><%= t(".already_body") %></p>
+    <% earlier = plan.mine.where(source_key: plan.already.map(&:key)).includes(:kind, :payment_method).newest_first.limit(50).to_a %>
+    <ul class="mt-2 divide-y divide-red-200 text-sm">
+      <% earlier.each do |spending| %>
+        <li class="flex justify-between gap-2 py-1.5" data-already-spending="<%= spending.id %>">
+          <span class="min-w-0 truncate"><%= l(spending.spent_on, format: :vehicle_day_year) %> · <%= spending.kind.name %><%= " · #{spending.note}" if spending.note %></span>
+          <b class="shrink-0"><%= money(spending.amount, spending.currency) %></b>
+        </li>
+      <% end %>
+    </ul>
+    <% if plan.already.size > earlier.size %><p class="pt-1 text-sm text-gray-700"><%= t(".more", count: number_with_delimiter(plan.already.size - earlier.size)) %></p><% end %>
+  </details>
+<% end %>
+
+<% if to_import.empty? && plan.maybe.empty? %>
+  <section class="card-raised space-y-2 rounded-2xl bg-white p-4" data-nothing-new>
+    <h2 class="text-lg font-bold"><%= t(".nothing_new") %></h2>
+    <p class="text-gray-700"><%= t(".nothing_new_body") %></p>
+  </section>
+  <%= link_to t("spending_imports.new.back"), household_spendings_path(household), class: "inline-flex min-h-11 items-center font-bold text-blue-800" %>
+<% else %>
+<%= form_with url: commit_household_spending_import_path(household, plan.import), class: "space-y-4", data: { turbo: false } do |f| %>
+  <% if plan.maybe.any? %>
+    <details class="card-raised space-y-2 rounded-2xl border-amber-700 bg-amber-50 p-4" data-import-maybe <%= "open" if plan.maybe.size <= 10 %>>
+      <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-bold text-amber-950"><span>⚠ <%= t(".maybe", count: number_with_delimiter(plan.maybe.size)) %></span><span class="text-sm underline"><%= t(".see_them") %> ›</span></summary>
+      <p class="text-sm text-gray-800"><%= t(".maybe_body") %></p>
+      <%= hidden_field_tag "choices[maybe][]", "", id: nil %>
+      <ul class="divide-y divide-amber-200">
+        <% plan.maybe.first(200).each do |row| %>
+          <li class="flex items-start gap-3 py-3" data-maybe="<%= row.key %>">
+            <%= check_box_tag "choices[maybe][]", row.key, plan.brought?(row), id: "maybe_#{row.key.parameterize}", class: "mt-6 h-5 w-5 shrink-0", "aria-label": t(".bring_anyway") %>
+            <div class="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
+              <div><p class="mb-1 text-xs font-bold text-gray-600"><%= t(".in_file") %></p><%= render "spending_imports/file_row", row:, plan:, currency: %></div>
+              <div><p class="mb-1 text-xs font-bold text-gray-600"><%= t(".already_here") %></p><%= render "spending_imports/existing", spending: row.existing %></div>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+      <% if plan.maybe.size > 200 %><p class="text-sm text-gray-700"><%= t(".more", count: number_with_delimiter(plan.maybe.size - 200)) %></p><% end %>
+    </details>
+  <% end %>
+
+  <section class="card-raised space-y-1 rounded-2xl bg-white p-4 text-sm" data-import-summary>
+    <h2 class="text-base font-bold"><%= t(".comes_in") %></h2>
+    <% if dates.compact.any? %><p><%= t(".dates", from: l(dates.first, format: :vehicle_day_year), to: l(dates.last, format: :vehicle_day_year)) %></p><% end %>
+    <% if plan.new_kinds.any? %><p><%= t(".new_kinds", names: plan.new_kinds.map(&:name).join("、")) %></p><% end %>
+    <% if plan.new_methods.any? %><p><%= t(".new_methods", names: plan.new_methods.map(&:name).join("、")) %></p><% end %>
+    <p class="text-gray-600"><%= t(".yours") %></p>
+  </section>
+
+  <% if skipped.any? %>
+    <section class="card-raised rounded-2xl bg-white p-4 text-sm" data-import-left-out>
+      <h2 class="font-bold"><%= t(".left_out") %></h2>
+      <p class="text-gray-700"><%= safe_join(skipped.map { |reason, count| t(".skipped_#{reason}", count:) }, " · ") %></p>
+    </section>
+  <% end %>
+
+  <%= f.button t(".import", count: number_with_delimiter(to_import.size)), class: "btn-press flex min-h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-blue-200 px-4 py-2.5 text-lg font-bold text-gray-900", data: { import_commit: true } %>
+  <% if plan.maybe.any? %><p class="text-sm text-gray-600"><%= t(".plus_ticked") %></p><% end %>
+<% end %>
+<%= link_to t(".back"), household_spending_import_path(household, plan.import, step: "accounts"), class: "inline-flex min-h-11 items-center font-bold text-blue-800" %>
+<% end %>

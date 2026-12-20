@@ -81,6 +81,13 @@ Rails.application.routes.draw do
       end
     end
     # Spending: each person's own everyday spending (lunch, a haircut), a month calendar and its kinds
+    # Import from another app (a CWMoney backup): file, kinds, paid with, check, then Import; Undo after
+    resources :spending_imports, path: "spending/import", only: %i[new create show update] do
+      member do
+        post :commit
+        post :undo
+      end
+    end
     resources :spendings, path: "spending", only: %i[index new create edit update destroy]
     resources :fill_ups, only: %i[new create edit update destroy] do
       collection do

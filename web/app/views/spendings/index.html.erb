@@ -10,6 +10,15 @@
   <%= page_title("spending.png", t(".title")) %>
   <p class="text-center text-gray-700"><%= t(".purpose") %></p>
   <%= render "shared/flash" %>
+  <% if @imported && !@imported.undone? %>
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border-[1.5px] border-green-700 bg-green-50 px-3 py-2 text-sm text-green-950" data-spending-imported>
+      <b>✓ <%= t(".imported", count: number_with_delimiter(@imported.imported_count), app: @imported.source_name) %></b>
+      <% if @imported.undoable? %>
+        <%= button_to t(".undo_import"), undo_household_spending_import_path(household, @imported), form: { class: "inline", data: { turbo_confirm: t(".undo_confirm", count: number_with_delimiter(@imported.imported_count)) } },
+              class: "btn-press min-h-11 cursor-pointer rounded-xl bg-white px-3 font-bold text-gray-900" %>
+      <% end %>
+    </div>
+  <% end %>
   <%= turbo_frame_tag "spending_month", data: { turbo_action: "advance" } do %>
     <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-6">
       <section class="min-w-0 space-y-3" aria-label="<%= t(".calendar", month: month_name) %>">
@@ -46,4 +55,11 @@
       </aside>
     </div>
   <% end %>
+  <%# Import from another app: once, so it stays at the bottom; a button while there's no spending yet %>
+  <p class="<%= @none_yet ? '' : 'text-sm' %>">
+    <%= link_to new_household_spending_import_path(household), data: { spending_import_link: true, turbo_frame: "_top" },
+          class: @none_yet ? "btn-press inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 font-bold text-gray-900" : "inline-flex min-h-11 items-center gap-2 font-bold text-blue-800 underline" do %>
+      <%= image_tag "icons/import.png", alt: "", class: "h-5 w-5 object-contain" %><%= t(".import") %>
+    <% end %>
+  </p>
 </div>

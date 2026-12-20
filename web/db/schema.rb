@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_110100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -870,6 +870,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110100) do
     t.index ["key"], name: "index_solid_queue_semaphores_on_key", unique: true
   end
 
+  create_table "spending_imports", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.bigint "household_id", null: false
+    t.bigint "user_id", null: false
+    t.string "source", default: "cwmoney", null: false
+    t.string "filename", null: false
+    t.string "sha256", null: false
+    t.jsonb "kinds", default: [], null: false
+    t.jsonb "accounts", default: [], null: false
+    t.jsonb "rows", default: [], null: false
+    t.jsonb "skipped", default: {}, null: false
+    t.jsonb "choices", default: {}, null: false
+    t.jsonb "made", default: {}, null: false
+    t.integer "imported_count", default: 0, null: false
+    t.datetime "expires_at", null: false
+    t.datetime "imported_at"
+    t.datetime "undone_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["household_id", "user_id", "sha256"], name: "index_spending_imports_on_household_id_and_user_id_and_sha256"
+    t.index ["household_id"], name: "index_spending_imports_on_household_id"
+    t.index ["user_id"], name: "index_spending_imports_on_user_id"
+  end
+
   create_table "spending_kinds", force: :cascade do |t|
     t.bigint "household_id", null: false
     t.bigint "user_id", null: false
@@ -898,9 +921,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110100) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.text "memo"
+    t.uuid "spending_import_id"
+    t.string "source_key"
     t.index ["household_id"], name: "index_spendings_on_household_id"
     t.index ["payment_method_id"], name: "index_spendings_on_payment_method_id"
+    t.index ["spending_import_id"], name: "index_spendings_on_spending_import_id"
     t.index ["spending_kind_id"], name: "index_spendings_on_spending_kind_id"
+    t.index ["user_id", "household_id", "source_key"], name: "index_spendings_on_source_key", where: "(source_key IS NOT NULL)"
     t.index ["user_id", "household_id", "spent_on"], name: "index_spendings_on_user_id_and_household_id_and_spent_on"
     t.check_constraint "amount > 0::numeric AND amount < 1000000::numeric", name: "spendings_amount_positive"
   end
@@ -1249,10 +1276,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_110100) do
   add_foreign_key "solid_queue_ready_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "spending_imports", "households"
+  add_foreign_key "spending_imports", "users"
   add_foreign_key "spending_kinds", "households"
   add_foreign_key "spending_kinds", "users"
   add_foreign_key "spendings", "households"
   add_foreign_key "spendings", "payment_methods", on_delete: :nullify
+  add_foreign_key "spendings", "spending_imports"
   add_foreign_key "spendings", "spending_kinds"
   add_foreign_key "spendings", "users"
   add_foreign_key "spike_push_sends", "spike_push_subscriptions", on_delete: :cascade

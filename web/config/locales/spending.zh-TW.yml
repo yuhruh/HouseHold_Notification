@@ -37,6 +37,12 @@ zh-TW:
               memo_too_long: "備註最多 500 個字"
   spendings:
     index:
+      import: "從其他 App 匯入"
+      imported:
+        one: "已從 %{app} 匯入 1 筆花費"
+        other: "已從 %{app} 匯入 %{count} 筆花費"
+      undo_import: "復原這次匯入"
+      undo_confirm: "要拿掉匯入的 %{count} 筆花費嗎？"
       title: "花費"
       purpose: "你每天花的錢：午餐、剪頭髮。只有你看得到。"
       add: "新增"
@@ -77,3 +83,116 @@ zh-TW:
       saved: "已儲存。"
     destroy:
       deleted: "已刪除。"
+  spending_imports:
+    expired: "這次匯入放超過一小時，已經清掉了。請重新選擇檔案。"
+    paid_with: "付款方式：%{method}"
+    open: "打開 ›"
+    memo:
+      invoice: "電子發票 %{number}"
+      converted: "%{amount}，記帳城市匯率 %{rate}"
+    new:
+      title: "從其他 App 匯入"
+      intro: "把在其他 App 記的花費帶進來，「我的花費」和分析就能看到那麼久以前。全部都會算是你的。"
+      step_backup_html: "在記帳城市（CWMoney）做一次<b>備份</b>，會存成像 <b>cwmoney_ex2_db_en_20261220.iDB</b> 的檔案。"
+      step_phone_html: "在同一支手機上，它在<b>下載</b>裡：在下面選它。"
+      step_computer_html: "用電腦的話，先把檔案寄給自己（email 或雲端硬碟），再在這裡選。"
+      file: "備份檔"
+      choose: "選擇備份檔"
+      nothing_yet: "還不會存任何東西：接下來先把它的分類和帳戶對到你的，再看會匯入什麼。"
+      back: "‹ 回到我的花費"
+    failed:
+      title: "這不是記帳城市的備份"
+      no_file: "沒有選擇檔案。"
+      too_large: "檔案超過 %{size}；記帳城市的備份小得多。"
+      not_sqlite: "這不是 App 的備份檔。請在記帳城市做一次備份，選它存下的檔案。"
+      not_backup: "檔案的格式不像記帳城市的備份（裡面沒有記錄、分類或帳戶）。"
+      too_many: "檔案超過 %{rows} 筆記錄，一次匯入放不下。"
+      no_spending: "這個備份裡沒有花費。"
+      nothing_saved: "沒有存任何東西。"
+      again: "選擇其他檔案"
+    already:
+      title: "這個檔案已經匯入過了"
+      body_html: "<b>%{name}</b> 在 <b>%{date}</b> 匯入過：%{count} 筆花費。再匯入一次每筆都會變兩筆，所以沒有新的可以帶進來。"
+      that_import: "那次匯入"
+      spendings: "花費"
+      from_app: "來自"
+      first_one: "第一筆"
+      see_them: "到我的花費看看"
+      another: "選擇其他檔案"
+      undo_hint: "認的是檔案內容，不管檔名。按「復原這次匯入」之後，就能再匯入一次。"
+    show:
+      steps: "步驟"
+      step_kinds: "類別"
+      step_accounts: "付款方式"
+      step_check: "確認"
+      file_line: "%{name}，來自 %{app}：%{count} 筆花費"
+    kinds:
+      intro: "檔案裡的每個分類會變成你的一個類別。同名的會先幫你選好；沒有的就新增一個同名的類別。"
+      count:
+        one: "1 筆花費"
+        other: "%{count} 筆花費"
+      new: "＋ 新類別：%{name}"
+      note_hint: "子分類（午餐、晚餐…）會放在每筆花費的「買了什麼」最前面，後面接你原本打的備註。"
+      next: "下一步：付款方式"
+    accounts:
+      intro: "檔案裡的每個帳戶會變成帳本的一個付款方式，每筆花費都會顯示用什麼付的。"
+      count:
+        one: "1 筆花費"
+        other: "%{count} 筆花費"
+      new: "＋ 新增：%{name}"
+      none: "無"
+      foreign_html: "<b>%{name} 有自己的匯率（%{rate}）。</b>記帳城市只記匯率、沒記幣別，所以它的 %{count} 筆花費會用這個匯率換成 %{currency} 匯入；原本的金額會寫在每筆的備註裡。"
+      settings_hint: "新增的會加到「設定 › 付款方式」，之後可以改名或加上末四碼。"
+      next: "下一步：確認"
+      back: "‹ 回到 1 · 類別"
+    check:
+      count_to_import: "會匯入"
+      count_already: "已經匯入過"
+      count_maybe: "可能已經有了"
+      count_left_out: "不會匯入"
+      already:
+        one: "1 筆已經匯入過"
+        other: "%{count} 筆已經匯入過"
+      already_body: "同一筆記帳城市的記錄之前已經匯入，所以略過。以下是當時匯入的花費，新的在前。"
+      see_them: "看看"
+      more:
+        one: "…還有 1 筆"
+        other: "…還有 %{count} 筆"
+      nothing_new: "這個檔案沒有新的花費"
+      nothing_new_body: "裡面每一筆都已經匯入過了。"
+      maybe:
+        one: "1 筆可能已經有了"
+        other: "%{count} 筆可能已經有了"
+      maybe_body: "跟你已有的某筆花費同一天、同金額。除非打勾，否則不會匯入：是不同花費的才打勾。"
+      bring_anyway: "還是要匯入"
+      in_file: "檔案裡"
+      already_here: "已經有的"
+      comes_in: "會匯入的"
+      dates: "從 %{from} 到 %{to}"
+      new_kinds: "新類別：%{names}"
+      new_methods: "新付款方式：%{names}"
+      yours: "每一筆都是你的（我的花費），帶著類別、付款方式和「買了什麼」。電子發票號碼會寫在備註裡。"
+      left_out: "不會匯入"
+      skipped_income:
+        one: "1 筆收入（這裡只記花費）"
+        other: "%{count} 筆收入（這裡只記花費）"
+      skipped_zero:
+        one: "1 筆金額是 0"
+        other: "%{count} 筆金額是 0"
+      skipped_no_date:
+        one: "1 筆沒有日期"
+        other: "%{count} 筆沒有日期"
+      skipped_too_large:
+        one: "1 筆超過單筆上限"
+        other: "%{count} 筆超過單筆上限"
+      import:
+        one: "匯入 1 筆花費"
+        other: "匯入 %{count} 筆花費"
+      plus_ticked: "加上你在上面打勾的。"
+      back: "‹ 回到 2 · 付款方式"
+    undo:
+      not_latest: "只能復原你最近一次的匯入。"
+      blocked: "其中有花費之後被改過或刪掉，所以不能整批復原。"
+      done:
+        one: "匯入的 1 筆花費已經拿掉了。"
+        other: "匯入的 %{count} 筆花費已經拿掉了。"

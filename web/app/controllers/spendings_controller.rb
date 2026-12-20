@@ -20,7 +20,6 @@ class SpendingsController < ApplicationController
     @today = today
     # Right after Import from another app: its ✓ line, with Undo
     @imported = Current.household.spending_imports.where(user: Current.user).imported.find_by(id: params[:imported]) if params[:imported].present?
-    @none_yet = !mine.exists?
   end
 
   def new

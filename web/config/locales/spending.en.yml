@@ -38,6 +38,7 @@ en:
   spendings:
     index:
       import: "Import from another app"
+      import_short: "Import"
       imported:
         one: "1 spending imported from %{app}"
         other: "%{count} spendings imported from %{app}"

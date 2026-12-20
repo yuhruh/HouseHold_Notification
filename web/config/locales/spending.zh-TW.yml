@@ -38,6 +38,7 @@ zh-TW:
   spendings:
     index:
       import: "從其他 App 匯入"
+      import_short: "匯入"
       imported:
         one: "已從 %{app} 匯入 1 筆花費"
         other: "已從 %{app} 匯入 %{count} 筆花費"

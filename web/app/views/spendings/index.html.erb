@@ -28,10 +28,18 @@
             <h2 class="min-w-32 text-center text-lg font-extrabold" data-spending-month><%= month_name %></h2>
             <%= link_to "›", link_for.(month: @month_start.next_month.strftime("%Y-%m"), day: nil), class: "inline-flex h-11 w-11 items-center justify-center rounded-xl text-xl text-gray-700 hover:bg-gray-100", "aria-label": l(@month_start.next_month, format: :spending_month), data: { spending_next: true } %>
           </nav>
-          <%= link_to new_household_spending_path(household, day: (@day.iso8601 if @day && @day <= @today)), data: modal_link_data.merge(spending_add: true),
-                class: "btn-press inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-green-200 px-4 font-bold text-gray-900" do %>
-            <%= image_tag "icons/add.png", alt: "", class: "h-5 w-5 object-contain" %><%= t(".add") %>
-          <% end %>
+          <%# Import from another app sits beside Add, in the same place whether the month is empty or not;
+              on a phone it's the icon alone, so the row fits %>
+          <div class="flex shrink-0 items-center gap-2">
+            <%= link_to new_household_spending_import_path(household), data: { spending_import_link: true, turbo_frame: "_top" }, title: t(".import"), "aria-label": t(".import"),
+                  class: "btn-press inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl bg-white px-2.5 font-bold text-gray-900 sm:px-4" do %>
+              <%= image_tag "icons/import.png", alt: "", class: "h-5 w-5 object-contain" %><span class="max-sm:hidden"><%= t(".import_short") %></span>
+            <% end %>
+            <%= link_to new_household_spending_path(household, day: (@day.iso8601 if @day && @day <= @today)), data: modal_link_data.merge(spending_add: true),
+                  class: "btn-press inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-green-200 px-4 font-bold text-gray-900" do %>
+              <%= image_tag "icons/add.png", alt: "", class: "h-5 w-5 object-contain" %><%= t(".add") %>
+            <% end %>
+          </div>
         </div>
         <div class="lg:hidden"><%= render "summary", month_name: %></div>
         <% if @kind %>
@@ -55,11 +63,4 @@
       </aside>
     </div>
   <% end %>
-  <%# Import from another app: once, so it stays at the bottom; a button while there's no spending yet %>
-  <p class="<%= @none_yet ? '' : 'text-sm' %>">
-    <%= link_to new_household_spending_import_path(household), data: { spending_import_link: true, turbo_frame: "_top" },
-          class: @none_yet ? "btn-press inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 font-bold text-gray-900" : "inline-flex min-h-11 items-center gap-2 font-bold text-blue-800 underline" do %>
-      <%= image_tag "icons/import.png", alt: "", class: "h-5 w-5 object-contain" %><%= t(".import") %>
-    <% end %>
-  </p>
 </div>

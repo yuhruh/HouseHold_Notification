@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.66.1"
+  date: 2026-12-20
+  en:
+    - "My spending: Import sits beside Add at the top, empty month or not, instead of under the calendar. On a phone it's the import icon next to Add."
+  zh-TW:
+    - "我的花費：「匯入」移到上方「新增」旁邊，不管這個月有沒有花費都在同一個地方，不再放在月曆下面。手機上是「新增」旁邊的匯入圖示。"
 - version: "1.66.0"
   date: 2026-12-20
   en:

@@ -1,6 +1,6 @@
 require "test_helper"
 
-# Import from another app on a phone: My spending's link → how to make the backup → choose it → 1 Kinds
+# Import from another app on a phone: My spending's Import (beside Add) → how to make the backup → choose it → 1 Kinds
 # → 2 Paid with → 3 Check (tick a possible repeat) → Import → My spending with the ✓ line → the same file
 # again is stopped (a made-up CWMoney backup)
 class SpendingImportTest < ActionDispatch::SystemTestCase
@@ -27,6 +27,8 @@ class SpendingImportTest < ActionDispatch::SystemTestCase
     assert_no_selector "input[type=password]", wait: 10
 
     visit household_spendings_path(home)
+    assert_selector "a[data-spending-import-link] + a[data-spending-add]"
+    shot "0-spending"
     find("a[data-spending-import-link]").click
     assert_text "make a backup"
     attach_file "file", path

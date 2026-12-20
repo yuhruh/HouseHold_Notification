@@ -26,19 +26,21 @@ class VehicleExportTest < ActionDispatch::SystemTestCase
     yellow = make_vehicle(home, kind: "scooter", nickname: "Yellow scooter", start_odometer: 15_500)
     fill(yellow, "2026-11-18", 15_744, 3.8, 29.4, discount: nil)
     fill(yellow, "#{Date.current.year - 1}-06-01", 15_600, 3.0, 28.0, discount: nil)
-    this_year = home.fill_ups.where(filled_on: Date.current.beginning_of_year..).count
+    all = home.fill_ups.count
     sign_in
 
     visit household_vehicles_path(home, view: "fill_ups", locale: "en")
     shot "1-fill-ups"
-    find("a[data-export-button]").click
+    find("a[data-export-button]", text: "Export These #{all} (CSV)…").click
     sheet = find("dialog[data-vehicle-export-sheet][open]")
     line = sheet.find("[data-vehicle-export-target=line]")
-    assert_equal "Analysis + #{this_year} fill-ups · 3 vehicles · #{Date.current.year} · CSV", line.text
+    assert_equal "#{all} fill-ups · 3 vehicles · all dates · CSV", line.text
     shot "2-sheet"
 
+    sheet.find("label[data-export-part=analysis]").click
+    assert_equal "Analysis + #{all} fill-ups · 3 vehicles · all dates · CSV", line.text
     sheet.find("label[data-export-part=fill_ups]").click
-    assert_equal "Analysis · 3 vehicles · #{Date.current.year} · CSV", line.text
+    assert_equal "Analysis · 3 vehicles · all dates · CSV", line.text
     sheet.find("label[data-export-part=analysis]").click
     assert_equal "Tick Fill-ups or Analysis", line.text
     assert sheet.find("button[type=submit]").disabled?
@@ -47,6 +49,7 @@ class VehicleExportTest < ActionDispatch::SystemTestCase
     sheet.find("label[data-export-part=fill_ups]").click
     sheet.find("label", text: "Blue scooter").click
     sheet.find("label", text: "Yellow scooter").click
+    sheet.find("label", text: "This year").click
     assert_equal "#{home.fill_ups.where(vehicle: car, filled_on: Date.current.beginning_of_year..).count} fill-ups · Family car · #{Date.current.year} · CSV", line.text
     sheet.find("label", text: "Yellow scooter").click
     sheet.find("label", text: "All").click

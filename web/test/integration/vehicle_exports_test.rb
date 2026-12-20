@@ -71,11 +71,17 @@ class VehicleExportsTest < ActionDispatch::IntegrationTest
   test "Export… on Fill-ups and Analysis, with the sheet; not on Overview, nor without fill-ups" do
     sign_in_as users(:alex)
     get household_vehicles_path(@home, view: "fill_ups")
-    assert_select "a[data-export-button][href=?]", household_vehicle_export_path(@home), text: /匯出…/
+    assert_select "a[data-export-button][href=?]", household_vehicle_export_path(@home, what: [ "fill_ups" ], dates: "all"), text: "匯出這 7 筆 (CSV)…"
     assert_select "dialog[data-vehicle-export-sheet] form input[name='what[]']", 2
+    assert_select "dialog[data-vehicle-export-sheet] form input[name='what[]'][value=fill_ups][checked]"
+    assert_select "dialog[data-vehicle-export-sheet] form input[name='what[]'][value=analysis]:not([checked])"
+    assert_select "dialog[data-vehicle-export-sheet] form input[name=dates][value=all][checked]"
     assert_select "[data-controller~=vehicle-export][data-vehicle-export-counts-value]"
+    get household_vehicles_path(@home, view: "fill_ups", vehicle: @scooter.id)
+    assert_select "a[data-export-button]", text: "匯出這 2 筆 (CSV)…"
     get household_vehicles_path(@home, view: "analysis", vehicle: @car.id)
-    assert_select "a[data-export-button][href=?]", household_vehicle_export_path(@home, vehicle: @car.id)
+    assert_select "a[data-export-button][href=?]", household_vehicle_export_path(@home, vehicle: @car.id), text: /\A\s*匯出…\s*\z/
+    assert_select "dialog[data-vehicle-export-sheet] form input[name='what[]'][checked]", 2
     get household_vehicles_path(@home)
     assert_select "a[data-export-button]", 0
     assert_select "dialog[data-vehicle-export-sheet]", 0
@@ -83,5 +89,15 @@ class VehicleExportsTest < ActionDispatch::IntegrationTest
     FillUp.delete_all
     get household_vehicles_path(@home, view: "fill_ups")
     assert_select "a[data-export-button]", 0
+  end
+
+  test "Fill-ups: Import old fill-ups beside Export, as Import CSV is in Bills; owners only" do
+    sign_in_as users(:alex)
+    get household_vehicles_path(@home, view: "fill_ups")
+    assert_select "a[data-import-old-fill-ups][href=?]", new_household_fill_up_import_path(@home), text: "匯入舊加油紀錄"
+    sign_in_as users(:google_only)
+    get household_vehicles_path(@home, view: "fill_ups")
+    assert_select "a[data-export-button]"
+    assert_select "a[data-import-old-fill-ups]", 0
   end
 end

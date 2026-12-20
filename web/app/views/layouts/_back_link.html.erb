@@ -3,12 +3,16 @@
     browser history, so it never lands on a form already sent; after Past Records → See All it is
     ‹ Back to Previous Page, to that record; on a supply page (item, new, edit, scan, receipt, purchase)
     it is ‹ Back to Supplies, to the Supplies view the item was opened from (the tab, filter, category and
-    search: supplies-view on <body> points the link there), or Supplies as it opens when it wasn't %>
+    search: supplies-view on <body> points the link there), or Supplies as it opens when it wasn't; on
+    Vehicles' Fill-ups and Analysis tabs and the pages they open (a fill-up, import, export, a vehicle)
+    it is ‹ Back to Vehicles, to Overview with the vehicle picked kept %>
 <% unless (controller_name == "households" && action_name == "show") || (controller_name == "pages" && action_name.in?(%w[home guide features])) %>
   <% home = Current.household || Current.user.home_household %>
   <%# Records opened from a record page (Past Records → See All) lead back to that record instead %>
   <% from = Current.household.records.find_by(id: params[:from]) if controller_name == "records" && action_name == "index" && params[:from].present? %>
   <% supplies = Current.household && controller_path.start_with?("supplies") && !(controller_path == "supplies" && action_name == "index") %>
+  <% vehicles = Current.household && (controller_path.in?(%w[fill_ups fill_up_imports vehicles/exports]) ||
+                                     (controller_path == "vehicles" && (action_name != "index" || params[:view].in?(%w[fill_ups analysis])))) %>
   <%# A page can put its own buttons at the end of this line (an item page on a phone: star and Edit) %>
   <% actions = content_for(:back_actions) %>
   <div class="container mx-auto px-4 pt-4 text-sm<%= " flex items-center justify-between gap-3" if actions %>">
@@ -16,6 +20,8 @@
       <%= link_to t("layouts.back_previous"), household_record_path(Current.household, from), class: "text-blue-700 hover:underline" %>
     <% elsif supplies %>
       <%= link_to t("layouts.back_supplies"), household_supplies_path(Current.household), class: "text-blue-700 hover:underline", data: { supplies_view_target: "link" } %>
+    <% elsif vehicles %>
+      <%= link_to t("layouts.back_vehicles"), household_vehicles_path(Current.household, vehicle: (params[:vehicle].presence if params[:vehicle].is_a?(String))), class: "text-blue-700 hover:underline" %>
     <% else %>
       <%= link_to t("layouts.back"), home ? household_path(home) : root_path, class: "text-blue-700 hover:underline" %>
     <% end %>

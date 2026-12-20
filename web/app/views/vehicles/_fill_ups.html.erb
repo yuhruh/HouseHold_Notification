@@ -1,6 +1,6 @@
 <%# Fill-ups, as wide as the page: the spend bars (a bar per vehicle per month; tapping one opens that
-    month), with the fill-ups right below, a year a page, each month folded but one; Open all / Fold all sits
-    next to Export…, and the years above and under the list. Right after an import, a ✓ line says how many came in, with Undo and
+    month), with the fill-ups right below, a year a page, each month folded but one; Open all / Fold all, Export These N (CSV)… and
+    Import old fill-ups (owners) sit in Bills' row, and the years above and under the list. Right after an import, a ✓ line says how many came in, with Undo and
     the top-ups it guessed %>
 <% household = Current.household %>
 <div class="mx-auto w-full space-y-4" data-controller="fold-all" data-fold-all-open-value="<%= t("vehicles.fill_ups.open_all") %>" data-fold-all-fold-value="<%= t("vehicles.fill_ups.fold_all") %>">
@@ -20,7 +20,9 @@
     </div>
   <% end %>
   <%= render "export_button", choice: local_assigns[:export], count: true, between: (tag.button(t("vehicles.fill_ups.open_all"), type: "button", hidden: true, data: { fold_all_target: "button", action: "fold-all#toggle" },
-                                                                                      class: "btn-press press-sm min-h-11 cursor-pointer rounded-xl bg-blue-100 px-3 text-sm font-medium text-gray-900") if @fill_ups.size > 1) %>
+                                                                                      class: "btn-press press-sm min-h-11 cursor-pointer rounded-xl bg-blue-100 px-3 text-sm font-medium text-gray-900") if @fill_ups.size > 1),
+                              after: (link_to(nav_label("import.png", t("vehicles.overview.import")), new_household_fill_up_import_path(household), data: { import_old_fill_ups: true },
+                                              class: "btn-press press-sm inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-sm font-medium text-gray-900") if writer) %>
   <%= render "spend_chart" unless params[:top_ups] == "1" && @imported %>
   <%= render "fill_up_pages", top: true %>
   <%= render "fill_up_rows", fill_ups: @fill_ups %>

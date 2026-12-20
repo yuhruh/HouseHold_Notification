@@ -213,6 +213,9 @@ en:
       none: "Nothing to show yet."
     export:
       button: "Export…"
+      button_count:
+        one: "Export This 1 (CSV)…"
+        other: "Export These %{count} (CSV)…"
       title: "Export"
       what: "What to download"
       fill_ups: "Fill-ups"

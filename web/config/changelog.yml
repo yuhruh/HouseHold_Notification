@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.65.1"
+  date: 2026-12-20
+  en:
+    - "Vehicles › Fill-ups and Analysis, and the pages they open (a fill-up, Import, Export, a vehicle): the link at the top is now ‹ Back to Vehicles, to Vehicles instead of the Dashboard."
+    - "Vehicles › Fill-ups: the row above the list reads like Bills. Export These 280 (CSV)… opens Export with the fill-ups and All dates already picked, and Import old fill-ups sits next to it."
+  zh-TW:
+    - "車輛 › 加油紀錄、分析，以及從那裡打開的頁面（一筆加油、匯入、匯出、一台車）：上方的連結改成「‹ 回到車輛」，回到車輛，不再回首頁。"
+    - "車輛 › 加油紀錄：列表上方那一列跟帳單一樣。「匯出這 280 筆 (CSV)…」打開匯出時已選好加油紀錄和全部日期，旁邊多了「匯入舊加油紀錄」。"
 - version: "1.65.0"
   date: 2026-12-19
   en:

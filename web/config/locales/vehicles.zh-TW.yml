@@ -213,6 +213,9 @@ zh-TW:
       none: "還沒有資料。"
     export:
       button: "匯出…"
+      button_count:
+        one: "匯出這 1 筆 (CSV)…"
+        other: "匯出這 %{count} 筆 (CSV)…"
       title: "匯出"
       what: "要下載什麼"
       fill_ups: "加油紀錄"

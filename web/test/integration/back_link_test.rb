@@ -36,6 +36,27 @@ class BackLinkTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", household_path(home), text: "‹ 回到首頁"
   end
 
+  test "Vehicles' Fill-ups, Analysis and the pages they open lead back to Vehicles; Overview to the household home" do
+    home = households(:home)
+    car = make_vehicle(home)
+    fill_up = fill(car, "2026-12-01", 41_500, 30.0, 31.9)
+    [ household_vehicles_path(home, view: "fill_ups"), household_vehicles_path(home, view: "analysis"),
+      new_household_fill_up_path(home), edit_household_fill_up_path(home, fill_up), new_household_fill_up_import_path(home),
+      household_vehicle_export_path(home), new_household_vehicle_path(home), edit_household_vehicle_path(home, car) ].each do |path|
+      get path
+      assert_select "a[href=?]", household_vehicles_path(home), { text: "‹ 回到車輛" }, path
+      assert_select "a", { text: "‹ 回到首頁", count: 0 }, path
+    end
+    get household_vehicles_path(home, view: "fill_ups", vehicle: car.id)
+    assert_select "a[href=?]", household_vehicles_path(home, vehicle: car.id), text: "‹ 回到車輛"
+    # A form sent back with a mistake: vehicle is the form there, not a vehicle to keep
+    post household_vehicles_path(home), params: { vehicle: { kind: "car", fuel: "95" } }
+    assert_response :unprocessable_content
+    assert_select "a[href=?]", household_vehicles_path(home), text: "‹ 回到車輛"
+    get household_vehicles_path(home)
+    assert_select "a[href=?]", household_path(home), text: "‹ 回到首頁"
+  end
+
   test "the household home itself has none" do
     get household_path(households(:home))
     assert_select "a", text: "‹ 回到首頁", count: 0

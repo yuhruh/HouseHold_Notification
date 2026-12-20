@@ -331,6 +331,7 @@ en:
   layouts:
     back: "‹ Back to Dashboard"
     back_supplies: "‹ Back to Supplies"
+    back_vehicles: "‹ Back to Vehicles"
     back_previous: "‹ Back to Previous Page"
     header:
       records: "Records"

@@ -1,0 +1,66 @@
+<%# Find: in the calendar's place. A search box, Filters folded under it (year, month, kind, paid with,
+    amount), and the results in their own frame, so the box keeps its place as you type (find_search
+    controller: a short pause, then the results). Words alone look in all your spending. Phone: full screen,
+    ✕ goes back to the calendar %>
+<% household = Current.household %>
+<% search = @search %>
+<% filters = search.filters %>
+<% close = link_for.() %>
+<section class="space-y-3 bg-white p-4 max-lg:fixed max-lg:inset-0 max-lg:z-[60] max-lg:overflow-y-auto max-lg:pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:card-raised lg:rounded-2xl"
+         aria-labelledby="spending-find-title" data-spending-find>
+  <div class="flex items-center gap-2 lg:hidden">
+    <%= link_to "×", close, class: "-ml-2 inline-flex h-11 w-11 items-center justify-center text-2xl text-gray-600", "aria-label": t("spendings.index.find_close"), data: { spending_find_close: true } %>
+    <h2 id="spending-find-title" class="flex-1 pr-9 text-center text-lg font-extrabold"><%= t("spendings.index.find") %></h2>
+  </div>
+  <%= form_with url: household_spendings_path(household), method: :get, class: "space-y-2",
+        data: { controller: "find-search", turbo_frame: "spending_find", turbo_action: "replace", spending_find_form: true } do %>
+    <%= hidden_field_tag :find, 1, id: nil %>
+    <%= hidden_field_tag :month, @month_start.strftime("%Y-%m"), id: nil %>
+    <label class="flex min-h-12 items-center gap-2 rounded-xl border-2 border-gray-900 bg-white px-3 shadow-[1.5px_2px_0_#1f2937] focus-within:outline-2 focus-within:outline-blue-600">
+      <svg class="h-5 w-5 shrink-0 text-gray-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <span class="sr-only"><%= t("spendings.index.find_words") %></span>
+      <%= search_field_tag :q, params[:q], id: "spending_find_q", autofocus: true, autocomplete: "off", enterkeyhint: "search", maxlength: 100,
+            placeholder: t("spendings.index.find_placeholder"), class: "min-w-0 flex-1 border-0 bg-transparent py-2 text-base outline-none focus:ring-0",
+            data: { action: "input->find-search#typed compositionend->find-search#typed", find_search_target: "words" } %>
+    </label>
+    <details class="group" <%= "open" if filters.any? %> data-spending-find-filters>
+      <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-bold text-blue-800 [&::-webkit-details-marker]:hidden">
+        <span><%= t("spendings.index.filters") %> <span class="inline-block transition group-open:rotate-90" aria-hidden="true">▸</span></span>
+        <span class="truncate text-sm font-semibold text-gray-600 group-open:hidden"><%= t("spendings.index.filters_hint") %></span>
+      </summary>
+      <% chip = "flex min-h-10 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-gray-400 bg-white px-3 text-sm font-bold text-gray-700 has-checked:border-2 has-checked:border-gray-900 has-checked:bg-blue-200 has-checked:text-gray-900 has-focus-visible:outline-2 has-focus-visible:outline-blue-600" %>
+      <% select = "min-h-10 cursor-pointer rounded-xl border-[1.5px] border-gray-400 bg-white py-1 pl-2.5 pr-8 text-sm font-bold text-gray-900" %>
+      <div class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 pt-1 text-sm font-bold">
+        <span id="spending_find_year"><%= t("spendings.index.find_year") %></span>
+        <div class="flex flex-wrap gap-1.5" role="radiogroup" aria-labelledby="spending_find_year">
+          <% [ nil, *@find_years ].each do |year| %>
+            <label class="<%= chip %>"><%= radio_button_tag :in_year, year.to_s, filters.year == year, id: "spending_find_year_#{year || 'all'}", class: "sr-only", data: { action: "find-search#submit" } %><%= year ? t("spendings.index.pick_year_option", year:) : t("spendings.index.find_all_years") %></label>
+          <% end %>
+        </div>
+        <label for="spending_find_month"><%= t("spendings.index.pick_month") %></label>
+        <div><%= select_tag :in_month, options_for_select([ [ t("spendings.index.find_any_month"), "" ] ] + (1..12).map { [ l(Date.new(2000, it, 1), format: :spending_month_name), it ] }, filters.month),
+                   id: "spending_find_month", class: select, data: { action: "find-search#submit" } %></div>
+        <label for="spending_find_kind"><%= t("activerecord.models.spending_kind") %></label>
+        <div><%= select_tag :kind_id, options_for_select([ [ t("spendings.index.find_any"), "" ] ] + @find_kinds.map { [ it.name, it.id ] }, filters.kind_id),
+                   id: "spending_find_kind", class: select, data: { action: "find-search#submit" } %></div>
+        <label for="spending_find_paid_with"><%= t("spendings.index.find_paid_with") %></label>
+        <div><%= select_tag :paid_with, options_for_select([ [ t("spendings.index.find_any"), "" ] ] + @find_methods.map { [ it.label, it.id ] }, filters.payment_method_id),
+                   id: "spending_find_paid_with", class: select, data: { action: "find-search#submit" } %></div>
+        <span><%= t("spendings.index.find_amount") %></span>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <% amount = "min-h-10 w-28 rounded-xl border-[1.5px] border-gray-400 bg-white px-2.5 text-sm font-bold" %>
+          <%= number_field_tag :min, params[:min].presence, id: "spending_find_min", min: 0, step: "any", inputmode: "decimal", class: amount, placeholder: t("spendings.index.find_from"), "aria-label": t("spendings.index.find_from"), data: { action: "find-search#typed" } %>
+          <span aria-hidden="true">–</span>
+          <%= number_field_tag :max, params[:max].presence, id: "spending_find_max", min: 0, step: "any", inputmode: "decimal", class: amount, placeholder: t("spendings.index.find_to"), "aria-label": t("spendings.index.find_to"), data: { action: "find-search#typed" } %>
+        </div>
+      </div>
+      <% if filters.any? %>
+        <p class="pt-2 text-right"><%= link_to t("spendings.index.find_clear_filters"), link_for.(find: 1, q: params[:q].presence), class: "text-sm font-bold text-blue-800 underline", data: { spending_find_clear_filters: true } %></p>
+      <% end %>
+    </details>
+    <noscript><%= submit_tag t("spendings.index.find"), name: nil, class: "btn-press min-h-11 rounded-xl bg-white px-4 font-bold" %></noscript>
+  <% end %>
+  <%= turbo_frame_tag "spending_find", data: { turbo_action: "replace" } do %>
+    <%= render "find_results", link_for: %>
+  <% end %>
+</section>

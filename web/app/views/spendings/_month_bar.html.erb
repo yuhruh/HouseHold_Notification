@@ -1,0 +1,38 @@
+<%# The row over the calendar: ‹ month and year dropdowns ›, then Find, Import and Add %>
+<% household = Current.household %>
+<div class="flex items-center justify-between gap-2 sm:gap-3">
+  <nav class="flex min-w-0 items-center gap-0.5 text-sm font-bold sm:gap-1" aria-label="<%= month_name %>">
+    <%= link_to "‹", link_for.(month: @month_start.prev_month.strftime("%Y-%m"), day: nil), class: "inline-flex h-11 w-7 shrink-0 items-center justify-center rounded-xl text-xl text-gray-700 hover:bg-gray-100 sm:w-11", "aria-label": l(@month_start.prev_month, format: :spending_month), data: { spending_prev: true } %>
+    <h2 class="sr-only" data-spending-month><%= month_name %></h2>
+    <%# Any month in two picks: the month and the year, sent as soon as one changes (a Go button without JavaScript) %>
+    <%= form_with url: household_spendings_path(household), method: :get, class: "flex items-center gap-1", data: { controller: "auto-submit", spending_month_pick: true } do %>
+      <% if @kind %><%= hidden_field_tag :kind, @kind.id, id: nil %><% end %>
+      <% pick = "min-h-11 cursor-pointer rounded-xl border-[1.5px] border-gray-800 bg-white py-1 pl-2 pr-6 text-base sm:pl-2.5 sm:pr-7 font-extrabold text-gray-900 shadow-[1.5px_2px_0_#1f2937]" %>
+      <% month_select = select_tag(:m, options_for_select((1..12).map { [ l(Date.new(2000, it, 1), format: :spending_month_pick), it ] }, @month_start.month),
+                                   id: "spending_pick_month", class: pick, "aria-label": t("spendings.index.pick_month"), data: { action: "auto-submit#submit" }) %>
+      <% year_select = select_tag(:y, options_for_select(@years.map { [ t("spendings.index.pick_year_option", year: it), it ] }, @month_start.year),
+                                  id: "spending_pick_year", class: pick, "aria-label": t("spendings.index.pick_year"), data: { action: "auto-submit#submit" }) %>
+      <%= I18n.locale.to_s.start_with?("zh") ? safe_join([ year_select, month_select ]) : safe_join([ month_select, year_select ]) %>
+      <noscript><%= submit_tag t("spendings.index.pick_go"), name: nil, class: "btn-press min-h-11 rounded-xl bg-white px-3 font-bold" %></noscript>
+    <% end %>
+    <%= link_to "›", link_for.(month: @month_start.next_month.strftime("%Y-%m"), day: nil), class: "inline-flex h-11 w-7 shrink-0 items-center justify-center rounded-xl text-xl text-gray-700 hover:bg-gray-100 sm:w-11", "aria-label": l(@month_start.next_month, format: :spending_month), data: { spending_next: true } %>
+  </nav>
+  <%# Import from another app sits beside Add, in the same place whether the month is empty or not;
+      on a phone it's the icon alone, so the row fits %>
+  <div class="flex shrink-0 items-center gap-2">
+    <%# Find: folded until asked for; open, it takes the calendar's place (spendings/_find) %>
+    <% finding = @search.present? %>
+    <%= link_to (finding ? link_for.() : link_for.(find: 1, day: nil)), data: { spending_find_toggle: true }, title: t("spendings.index.find"), "aria-label": t("spendings.index.find"), "aria-expanded": finding,
+          class: "btn-press inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl px-2.5 font-bold text-gray-900 sm:px-4 #{finding ? 'bg-blue-200' : 'bg-white'}" do %>
+      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="max-sm:hidden"><%= t("spendings.index.find_short") %></span>
+    <% end %>
+    <%= link_to new_household_spending_import_path(household), data: { spending_import_link: true, turbo_frame: "_top" }, title: t("spendings.index.import"), "aria-label": t("spendings.index.import"),
+          class: "btn-press inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl bg-white px-2.5 font-bold text-gray-900 sm:px-4" do %>
+      <%= image_tag "icons/import.png", alt: "", class: "h-5 w-5 object-contain" %><span class="max-sm:hidden"><%= t("spendings.index.import_short") %></span>
+    <% end %>
+    <%= link_to new_household_spending_path(household, day: (@day.iso8601 if @day && @day <= @today)), data: modal_link_data.merge(spending_add: true),
+          class: "btn-press inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-green-200 px-3 font-bold text-gray-900 sm:px-4" do %>
+      <%= image_tag "icons/add.png", alt: "", class: "h-5 w-5 object-contain" %><%= t("spendings.index.add") %>
+    <% end %>
+  </div>
+</div>

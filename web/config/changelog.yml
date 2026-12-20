@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.68.0"
+  date: 2026-12-20
+  en:
+    - "My spending › Find: a new button beside Import. Type a word or an amount and it looks through all your spending since your first one, in What for, Note, kind, Paid with and amount, and updates as you type. You see how many were found, their total, a tile for each year, and the list newest first by year and month, 20 at a time."
+    - "Filters stay folded under the search box until you open them: year, month, kind, Paid with and an amount range. Only your own spending is searched."
+  zh-TW:
+    - "我的花費 › 搜尋：「匯入」旁邊多了搜尋按鈕。輸入文字或金額，就會在你從第一筆開始的所有花費裡找，包括買了什麼、備註、類別、付款方式和金額，邊打邊更新。會顯示找到幾筆、總金額、每年一格，以及依年、月排列的清單，新的在前，一次 20 筆。"
+    - "篩選平常收在搜尋框下面，需要時再打開：年份、月份、類別、付款方式和金額範圍。只會搜尋你自己的花費。"
 - version: "1.67.0"
   date: 2026-12-20
   en:

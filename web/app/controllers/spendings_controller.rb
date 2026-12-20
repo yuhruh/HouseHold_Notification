@@ -1,7 +1,8 @@
 # Spending (the tab): what one person spent day to day (lunch, a haircut), only ever their own. The month
 # as a calendar, each day with its total; under it (beside it on a computer) the chosen day's rows and the
 # month by kind. ?month=2026-12 picks the month, ?day=2026-12-16 a day, ?kind=<id> shows only that kind
-# on the calendar. Add / Edit is a short form: how much, what for, kind, day, paid with ("+ Add New…" adds
+# on the calendar. ?find=1 opens Find in place of the calendar: q= words, and the optional filters in_year,
+# in_month, kind_id, paid_with, min, max (Spendings::Search). Add / Edit is a short form: how much, what for, kind, day, paid with ("+ Add New…" adds
 # a payment method to the ledger's Settings › Payment Methods with the save, as in Bills)
 class SpendingsController < ApplicationController
   include HouseholdScoped
@@ -14,13 +15,18 @@ class SpendingsController < ApplicationController
     today = Current.household.today
     @month_start = month_param || today.beginning_of_month
     @kind = kinds.find { it.id.to_s == params[:kind] }
-    @month = Spendings::Month.new(mine, month: @month_start, today:, kind: @kind)
-    @day = date_param(:day).then { it if it && @month.range.cover?(it) }
-    @day ||= today if @month.range.cover?(today)
     @today = today
     # The year dropdown: back to the person's first spending, forward to this year
-    first = mine.minimum(:spent_on)&.year || today.year
+    @first_day = mine.minimum(:spent_on)
+    first = @first_day&.year || today.year
     @years = ([ today.year, @month_start.year ].max).downto([ first, @month_start.year ].min).to_a
+    if params[:find].present?
+      find_context
+    else
+      @month = Spendings::Month.new(mine, month: @month_start, today:, kind: @kind)
+      @day = date_param(:day).then { it if it && @month.range.cover?(it) }
+      @day ||= today if @month.range.cover?(today)
+    end
     # Right after Import from another app: its ✓ line, with Undo
     @imported = Current.household.spending_imports.where(user: Current.user).imported.find_by(id: params[:imported]) if params[:imported].present?
   end
@@ -112,6 +118,25 @@ class SpendingsController < ApplicationController
 
     def form_context
       @kinds = kinds
+    end
+
+    # Find: words and filters; the kinds and payment methods the filters offer are only ones you have used
+    def find_context
+      @find_kinds = Current.household.spending_kinds.where(user: Current.user).where(id: mine.select(:spending_kind_id)).ordered.to_a
+      @find_methods = Current.household.payment_methods.where(id: mine.select(:payment_method_id)).order(:name).to_a
+      @find_years = (@first_day&.year || @today.year).upto(@today.year).to_a.reverse
+      filters = Spendings::Search::Filters.new(
+        year: params[:in_year].to_s.then { it.to_i if it.match?(/\A\d{4}\z/) },
+        month: params[:in_month].to_s.then { it.to_i if it.match?(/\A\d{1,2}\z/) && it.to_i.between?(1, 12) },
+        kind_id: @find_kinds.find { it.id.to_s == params[:kind_id].to_s }&.id,
+        payment_method_id: @find_methods.find { it.id.to_s == params[:paid_with].to_s }&.id,
+        min: amount_param(:min), max: amount_param(:max))
+      @search = Spendings::Search.new(mine, q: params[:q].to_s.first(100), filters:, shown: params[:shown] || Spendings::Search::PER_PAGE)
+    end
+
+    def amount_param(key)
+      value = params[key].to_s.delete(",").strip
+      BigDecimal(value) if value.match?(/\A\d{1,7}(\.\d{1,2})?\z/)
     end
 
     def month_path_for(spending)

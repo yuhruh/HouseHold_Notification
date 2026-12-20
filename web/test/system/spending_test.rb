@@ -56,6 +56,35 @@ class SpendingTest < ActionDispatch::SystemTestCase
     shot "month-pick-computer"
   end
 
+  test "phone and computer: Find opens on its own; words alone find every year as you type; a filter narrows" do
+    old = Date.new(@today.year - 3, 11, 6)
+    @home.spendings.create!(user: @alex, kind: @food, spent_on: old, amount: 180, note: "牛肉麵")
+    @home.spendings.create!(user: @alex, kind: @food, spent_on: old.prev_year, amount: 150, note: "紅燒牛肉麵", memo: "和同事")
+    sign_in
+    visit household_spendings_path(@home)
+    assert_no_selector "[data-spending-find]"
+    find("a[data-spending-find-toggle]").click
+    assert_selector "[data-spending-find] input[name=q]"
+    assert_no_selector "[data-spending-calendar]"
+    fill_in "spending_find_q", with: "牛肉"
+    assert_selector "[data-spending-find-total]", text: /2 found/
+    assert_selector "[data-spending-find-list] li", count: 2
+    assert_selector "[data-spending-find-list] li:first-child", text: "牛肉麵"
+    assert_equal "牛肉", find("#spending_find_q").value, "the box keeps what was typed"
+    shot "find-phone"
+    find("[data-spending-find-filters] summary").click
+    find("label", text: (old.year - 1).to_s).click
+    assert_selector "[data-spending-find-total]", text: /1 found/
+    shot "find-phone-filtered"
+    find("a[data-spending-find-close]").click
+    assert_selector "[data-spending-calendar]"
+
+    page.current_window.resize_to(1280, 900)
+    visit household_spendings_path(@home, find: 1, q: "牛肉")
+    assert_selector "[data-spending-find-side]", text: /by kind/i
+    shot "find-computer"
+  end
+
   test "phone: a negative or 0 amount shows a red line under How much and turns Save off" do
     sign_in
     visit new_household_spending_path(@home, locale: "en")

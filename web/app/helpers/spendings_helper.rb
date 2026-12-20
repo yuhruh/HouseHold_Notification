@@ -21,4 +21,32 @@ module SpendingsHelper
     return t("spendings.index.same_as", month: name) if change.zero?
     t("spendings.index.#{change.positive? ? 'more_than' : 'less_than'}", amount: spending_money(change.abs), month: name)
   end
+
+  # Find: the words found in text, each in a <mark>; the rest escaped
+  def spending_mark(text, words)
+    return text if words.blank? || text.blank?
+    pattern = Regexp.union(words.map { Regexp.new(Regexp.escape(it), Regexp::IGNORECASE) })
+    safe_join(text.to_s.split(/(#{pattern})/).map.with_index { |part, i| i.odd? ? tag.mark(part, class: "rounded-sm bg-amber-200") : part })
+  end
+
+  # Find: where it looked. "Searching all your spending · Mar 2016 – today", "Searching 2019",
+  # "Searching September 2019", "Searching every September", then any kind, Paid with or amount filter
+  def spending_find_scope(search, first_day)
+    f = search.filters
+    period =
+      if f.year && f.month then l(Date.new(f.year, f.month, 1), format: :spending_month)
+      elsif f.year then t("spendings.index.pick_year_option", year: f.year)
+      elsif f.month then t("spendings.index.find_every_month", month: l(Date.new(2000, f.month, 1), format: :spending_month_name))
+      end
+    extra = []
+    if f.kind_id && (kind = @find_kinds.find { it.id == f.kind_id }) then extra << kind.name end
+    if f.payment_method_id && (method = @find_methods.find { it.id == f.payment_method_id }) then extra << method.label end
+    if f.min || f.max
+      extra << [ (spending_money(f.min) if f.min), (spending_money(f.max) if f.max) ].then { |from, to| from && to ? "#{from}–#{to}" : (from ? t("spendings.index.find_at_least", amount: from) : t("spendings.index.find_at_most", amount: to)) }
+    end
+    head = if period then t("spendings.index.find_scope_period_html", period:)
+    else t("spendings.index.find_scope_all_html", since: first_day ? l(first_day, format: :spending_month) : t("spendings.index.find_scope_nothing"))
+    end
+    safe_join([ head, *extra ], " · ")
+  end
 end

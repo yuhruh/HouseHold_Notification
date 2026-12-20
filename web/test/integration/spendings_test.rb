@@ -230,4 +230,81 @@ class SpendingsTest < ActionDispatch::IntegrationTest
     get new_household_spending_path(@home)
     assert_select "select[name='spending[payment_method_id]'] option[value=new]", 0
   end
+
+  test "Find: folded until opened; words alone look in every year, newest first, grouped by year and month" do
+    cash = @home.payment_methods.create!(name: "現金", kind: "cash")
+    @home.spendings.create!(user: @alex, kind: @food, spent_on: Date.new(2019, 9, 21), amount: 180, note: "牛肉麵", payment_method: cash)
+    @home.spendings.create!(user: @alex, kind: @food, spent_on: Date.new(2018, 3, 2), amount: 150, note: "紅燒牛肉麵")
+    @home.spendings.create!(user: @alex, kind: kind(@alex, "剪髮"), spent_on: Date.new(2016, 3, 5), amount: 360, note: "聚餐", memo: "巷口牛肉麵店")
+    spend(16, 120, note: "午餐 便當")
+    sam = users(:google_only)
+    SpendingKind.seed_for(sam, @home)
+    @home.spendings.create!(user: sam, kind: kind(sam, "餐飲"), spent_on: Date.new(2026, 12, 16), amount: 999, note: "牛肉麵")
+    sign_in_as @alex
+
+    get household_spendings_path(@home)
+    assert_select "a[data-spending-find-toggle][aria-expanded=false][href*='find=1']"
+    assert_select "[data-spending-find]", 0
+    assert_select "[data-spending-calendar]"
+
+    get household_spendings_path(@home, find: 1)
+    assert_select "[data-spending-find] input[name=q][autofocus]"
+    assert_select "[data-spending-find-filters]:not([open])"
+    assert_select "[data-spending-find-start]"
+    assert_select "[data-spending-calendar]", 0
+
+    get household_spendings_path(@home, find: 1, q: "牛肉麵")
+    assert_select "[data-spending-find-scope]", text: /所有的花費.*2016年3月 至今/m
+    assert_select "[data-spending-find-total]", text: /找到 3 筆.*平均 NT\$230.*NT\$690/m
+    assert_select "[data-spending-find-year]", 3
+    assert_select "[data-spending-find-list] h3", 3
+    rows = css_select("[data-spending-find-list] li").map(&:text)
+    assert_match(/牛肉麵.*現金.*NT\$180/m, rows[0])
+    assert_match(/紅燒牛肉麵/, rows[1])
+    assert_match(/聚餐.*備註：.*巷口牛肉麵店/m, rows[2], "a Note match shows the note")
+    assert_select "[data-spending-find-list] mark", text: "牛肉麵", minimum: 3
+    assert_no_match "999", response.body, "another member's spending is never found"
+
+    # An amount, a kind's name and a payment method all match
+    get household_spendings_path(@home, find: 1, q: "120")
+    assert_select "[data-spending-find-total]", text: /找到 1 筆/
+    assert_select "[data-spending-find-list] mark", text: "NT$120"
+    get household_spendings_path(@home, find: 1, q: "現金")
+    assert_select "[data-spending-find-total]", text: /找到 1 筆/
+    get household_spendings_path(@home, find: 1, q: "剪髮")
+    assert_select "[data-spending-find-total]", text: /找到 1 筆/
+
+    get household_spendings_path(@home, find: 1, q: "牛肉面")
+    assert_select "[data-spending-find-none]", text: /沒有符合「牛肉面」/
+  end
+
+  test "Find: filters narrow it, open; a year tile is the same as the year filter; Show more" do
+    25.times { |i| @home.spendings.create!(user: @alex, kind: @food, spent_on: Date.new(2019, 1, 1) + i.days, amount: 100 + i, note: "早餐 #{i}") }
+    @home.spendings.create!(user: @alex, kind: @food, spent_on: Date.new(2018, 5, 1), amount: 80, note: "早餐")
+    sign_in_as @alex
+
+    get household_spendings_path(@home, find: 1, q: "早餐")
+    assert_select "[data-spending-find-total]", text: /找到 26 筆/
+    assert_select "[data-spending-find-list] li", 20
+    assert_select "a[data-spending-find-more]", text: /再顯示 6 筆（還有 6 筆）/
+    assert_select "a[data-spending-find-year='2018'][href*='in_year=2018']"
+
+    get household_spendings_path(@home, find: 1, q: "早餐", shown: 40)
+    assert_select "[data-spending-find-list] li", 26
+    assert_select "a[data-spending-find-more]", 0
+
+    get household_spendings_path(@home, find: 1, q: "早餐", in_year: 2019, min: 120)
+    assert_select "[data-spending-find-filters][open]"
+    assert_select "input[name=in_year][value='2019'][checked]"
+    assert_select "[data-spending-find-scope]", text: /搜尋 2019年.*NT\$120 以上/m
+    assert_select "[data-spending-find-total]", text: /找到 5 筆/
+    assert_select "[data-spending-find-year]", 0
+    assert_select "a[data-spending-find-clear-filters]"
+
+    # Filters with no words
+    get household_spendings_path(@home, find: 1, in_year: 2018, kind_id: @food.id)
+    assert_select "[data-spending-find-total]", text: /找到 1 筆/
+    get household_spendings_path(@home, find: 1, in_month: 5)
+    assert_select "[data-spending-find-scope]", text: /每年5月/
+  end
 end

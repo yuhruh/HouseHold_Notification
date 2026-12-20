@@ -8,10 +8,15 @@ class FillUpImportsTest < ActionDispatch::IntegrationTest
     @car = make_vehicle(@home, brand: "Toyota", model: "Corolla", plate: "ABC-1234", start_odometer: 0)
   end
 
-  test "Overview offers the import, which says where the file is" do
+  test "Overview offers the import until the first fill-up (then it's on Fill-ups); it says where the file is" do
     sign_in_as users(:alex)
     get household_vehicles_path(@home)
     assert_select "a[data-import-old-fill-ups][href=?]", new_household_fill_up_import_path(@home), text: /匯入舊加油紀錄/
+    fill(@car, "2026-12-01", 500, 30.0, 31.9)
+    get household_vehicles_path(@home)
+    assert_select "a[data-import-old-fill-ups]", 0
+    get household_vehicles_path(@home, view: "fill_ups")
+    assert_select "a[data-import-old-fill-ups][href=?]", new_household_fill_up_import_path(@home)
     get new_household_fill_up_import_path(@home)
     assert_response :success
     assert_select "[data-fill-up-import-new]", text: /檔案在哪裡.*備份.*下載.*寄給自己/m

@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.65.2"
+  date: 2026-12-20
+  en:
+    - "Vehicles › Overview: Import old fill-ups shows only until your first fill-up. After that it's on the Fill-ups tab, next to Export."
+  zh-TW:
+    - "車輛 › 總覽：「匯入舊加油紀錄」只在還沒有加油紀錄時出現。之後請到「加油紀錄」分頁，在匯出旁邊。"
 - version: "1.65.1"
   date: 2026-12-20
   en:

@@ -1,5 +1,6 @@
 <%# Overview, one column: the month on one line (fuel, last month, discounts; the spend bars are a tap away
-    on Analysis), a card per vehicle (vehicles/vehicle_card), the links, then the latest 3 fill-ups as a
+    on Analysis), a card per vehicle (vehicles/vehicle_card), the links (Import old fill-ups only before the first
+    fill-up), then the latest 3 fill-ups as a
     table. Up to 4 cards, as there were buttons before; a viewer sees them without + Log a fill-up %>
 <% household = Current.household %>
 <% currency = household.default_currency %>
@@ -36,7 +37,8 @@
         <%= image_tag "icons/import.png", alt: "", class: "h-5 w-5 object-contain" %><%= t("vehicles.overview.scan") %>
       <% end %>
     <% end %>
-    <% if writer %>
+    <%# Import old fill-ups only until the first fill-up; after that it is on Fill-ups, next to Export %>
+    <% if writer && household.fill_ups.none? %>
       <%= link_to new_household_fill_up_import_path(household), class: "inline-flex min-h-11 items-center gap-2 font-bold text-blue-800 underline", data: { import_old_fill_ups: true } do %>
         <%= t("vehicles.overview.import") %>
       <% end %>

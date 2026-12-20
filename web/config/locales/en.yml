@@ -221,6 +221,7 @@ en:
             - "The activity log shows who did what."
             - "The ledger home has one Bills card: what's to pay (overdue, due in 30 days and the most urgent bills) and the last 3 bills paid. Recurring Bills, Categories and Payment Methods sit below it under Ledger Setup."
             - "My Account: your photo, language, time zone, reminder time and theme; change your email or password, connect Google, choose notifications for each ledger, and see the devices you're signed in on (sign out the others in one tap)."
+            - "Payment Methods: one never used can be deleted; one in use says what uses it (your own spending counted, others' never shown) and offers Archive."
             - "The app updates itself; Ledger Settings → App Version lists what's new."
         photos:
           title: "Photos"
@@ -244,7 +245,11 @@ en:
             - "Add is a short form: How much, What for, a kind (Food, Transport, Shopping, Haircut, Other, or one you name), the day, what you paid with, and an optional Note of up to 500 characters for who with, where or why."
             - "Checked as you type: a negative, 0 or too large amount, or a Note over 500 characters, shows a red line under the field and turns Save off."
             - "The month as a calendar with each day's total and how it compares with last month, and the month by kind under it. Tap a day for its rows (each with its note's first line); tap a kind to see only it on the calendar."
-            - "New › Spending, the tab bar and the top menu lead to it; Expense Analysis can add it to the year."
+            - "Jump to any month with the month and year dropdowns at the top (years go back to your first spending); ‹ and › step one month. Paid with can add a new payment method on the spot."
+            - "Find: type a word or an amount and it searches all your spending since the first one (What for, Note, kind, Paid with and amount) as you type, with the total, a tile per year and the list by year and month. Filters (year, month, kind, Paid with, amount range) stay folded until you open them."
+            - "Export downloads your spending as a CSV for Excel, Numbers or Google Sheets: all of it, a year, or from… to…; Find › Download these saves exactly what was found."
+            - "Import from another app (a CWMoney backup): kinds and payment methods are matched first, repeats are skipped, and Undo takes the whole import back."
+            - "New › Spending, the tab bar and the top menu lead to it; Expense Analysis can add it to the year. Find, Import and Export only ever touch your own spending."
         supplies:
           title: "Supplies"
           items:
@@ -265,6 +270,13 @@ en:
             - "Analysis: cost per km, fuel spend per month with each vehicle side by side, and what discounts saved."
             - "Fill-ups a year a page, each month folded into one line; Export… downloads a CSV of the analysis and the fill-ups."
             - "Import old fill-ups from a Scooter Helper (機車小幫手) backup: repeats are skipped, anything odd is shown to check before saving, and Undo takes the whole import back."
+        backup:
+          title: "Google Drive Backup"
+          items:
+            - "The owner connects their own Google Drive, and the app saves to a folder there. It can only see the files it creates, nothing else in the Drive."
+            - "Pick what to back up and how often, each on its own: Bills (with their photos), My spending (only the owner's own, never other members') and Vehicles (every vehicle and fill-up). Every day, Every week (Sunday), Every month (the 1st), Only when I tap, or Off."
+            - "Each is a CSV that opens in Excel, Numbers or Google Sheets; only new photos are uploaded and nothing in Drive is ever deleted. Back Up Now saves everything that isn't Off, right away."
+            - "An empty ledger can restore its bills and photos from an earlier backup. If a backup can't finish (Drive full, access removed), the owner is told."
         import:
           title: "Sheet import"
           items:

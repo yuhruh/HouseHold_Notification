@@ -32,13 +32,15 @@ totals per type) and adds:
 - recurring bills that create themselves;
 - utility bills that fill themselves in: gas (欣桃天然氣) from the company's site, electricity (台電)
   and water (台水) from their bill emails, each marked paid when the company says so;
-- a To Pay list, bill barcode scanning, receipt photos, Expense Analysis charts, a weekly backup to
-  the owner's Google Drive and a one-time import of the sheet history;
+- a To Pay list, bill barcode scanning, receipt photos, Expense Analysis charts, a backup of bills,
+  the owner's spending and vehicles to the owner's Google Drive, each on its own schedule, and a
+  one-time import of the sheet history;
 - **Supplies**: what the household keeps in stock, what it paid and where, a predicted run-out date
   for each item and a restock alert in time to buy more, with product barcodes and Taiwan e-invoice
   (發票) QR codes to fill things in;
 - **Spending**: everyday spending with no bill (lunch, a haircut), private to whoever adds it, as a
-  month calendar and by kind, which Expense Analysis can add to the year beside the bills;
+  month calendar and by kind, with Find, a CSV export and an import from CWMoney, which Expense
+  Analysis can add to the year beside the bills;
 - **Vehicles**: cars and scooters with a fuel log scanned from the gas station's e-invoice, km/L per
   full tank, cost per km, monthly fuel spend and the real price per litre after discounts, with old
   fill-ups imported from a Scooter Helper (機車小幫手) backup and a CSV export.
@@ -204,9 +206,11 @@ Home Screen.
 
 **Google Drive Backup**
 - The owner connects their own Google Drive (the `drive.file` scope, so the app sees only files it
-  created). Every Sunday around 04:30 a CSV of all bills (named like `Home bills_20261101.csv`) and
-  every new bill photo, in one folder per year, are saved there. **Back Up Now** and **Open Folder**
-  are on the page.
+  created). Bills (a CSV named like `Home bills_20261101.csv`, and every new bill photo in one
+  folder per year), **My spending** (the owner's own only) and **Vehicles** (every vehicle and
+  fill-up, as in Vehicles › Export) each have their own how-often: every day, every week (Sunday),
+  every month (the 1st), only on Back Up Now, or off. A daily job around 04:30 Taiwan time backs up
+  what's due. **Back Up Now** (everything not off) and **Open Folder** are on the page.
 - An empty ledger that connects to a Drive holding an earlier backup can **restore** its bills and
   photos, or start fresh.
 - Disconnecting stops the backups (files stay in Drive). It disconnects on ownership transfer, and

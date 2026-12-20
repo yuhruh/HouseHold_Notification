@@ -211,9 +211,21 @@ class SpendingTest < ActionDispatch::SystemTestCase
     find("a[data-spending-kind='#{@food.id}']").click
     assert_selector "[data-spending-filter]", text: "Food"
     assert_selector "a[data-spending-kind='#{@food.id}'][aria-pressed=true]"
+    # The key under the calendar: the picked kind's line in use, the month's greyed
+    assert_selector "[data-spending-big-key-kind]", text: "Big day for Food"
+    assert_selector "[data-spending-big-key-month].text-gray-400"
+    page.scroll_to(find("[data-spending-big-key]"), align: :center)
     shot "4-kind"
     find("[data-spending-filter] a").click
     assert_no_selector "[data-spending-filter]"
+    assert_selector "[data-spending-big-key-kind].text-gray-400", text: "Big day for the kind picked"
+    page.current_window.resize_to(1280, 900)
+    page.scroll_to(find("[data-spending-big-key]"), align: :center)
+    shot "4b-key-computer"
+    find("a[data-spending-kind='#{@food.id}']").click
+    assert_selector "[data-spending-big-key-kind]", text: "Big day for Food"
+    page.scroll_to(find("[data-spending-big-key]"), align: :center)
+    shot "4c-key-computer-kind"
   end
 
   test "phone: Paid with › + Add New… opens the new-method box; Save adds it to Payment Methods" do

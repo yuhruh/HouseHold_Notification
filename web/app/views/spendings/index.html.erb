@@ -45,6 +45,7 @@
           <p class="rounded-xl border-2 border-dashed border-gray-300 bg-white px-4 py-3 text-gray-700" data-spending-empty><%= t(".empty_month", month: month_name) %></p>
         <% end %>
         <%= render "calendar", link_for: %>
+        <%= render "big_key" unless @month.empty? %>
       </section>
       <aside class="min-w-0 space-y-4">
         <div class="hidden lg:block"><%= render "summary", month_name: %></div>

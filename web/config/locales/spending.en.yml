@@ -37,6 +37,13 @@ en:
             memo:
               memo_too_long: "Note can be up to 500 characters"
   spendings:
+    big_key:
+      big: "Big day"
+      over: " (over %{amount})"
+      today: "Today"
+      big_any_kind: "Big day for the kind picked"
+      big_kind: "Big day for %{kind}"
+      hint: "A big day spent more than 1.5 × the month's average day (counting only days with spending)."
     export:
       title: "Export my spending"
       button: "Export"

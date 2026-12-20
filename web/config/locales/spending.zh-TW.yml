@@ -37,6 +37,13 @@ zh-TW:
             memo:
               memo_too_long: "備註最多 500 個字"
   spendings:
+    big_key:
+      big: "花得多的日子"
+      over: "（超過 %{amount}）"
+      today: "今天"
+      big_any_kind: "所選類別花得多的日子"
+      big_kind: "%{kind}花得多的日子"
+      hint: "花得多的日子：比這個月平均每天（只算有花費的日子）多 1.5 倍以上。"
     export:
       title: "匯出我的花費"
       button: "匯出"

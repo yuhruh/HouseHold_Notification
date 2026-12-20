@@ -143,6 +143,30 @@ class SpendingsTest < ActionDispatch::IntegrationTest
     assert_select "form[data-spending-month-pick] input[type=hidden][name=kind][value=?]", @food.id.to_s
   end
 
+  test "the key under the calendar: green big days with where they start; amber for a picked kind" do
+    hair = kind(@alex, "剪髮")
+    spend(1, 100); spend(2, 100); spend(3, 100); spend(4, 1_000)
+    spend(2, 400, hair); spend(3, 100, hair)
+    sign_in_as @alex
+    get household_spendings_path(@home)
+    # Days: 1→100, 2→500, 3→200, 4→1000; average 450, big over 675
+    assert_select "[data-spending-calendar] a[data-spending-day='2026-12-04'].bg-green-100"
+    assert_select "[data-spending-calendar] a[data-spending-day='2026-12-02'].bg-green-100", 0
+    assert_select "[data-spending-big-key-month]", text: /花得多的日子（超過 NT\$675）/
+    assert_select "[data-spending-big-key-month].text-gray-400", 0
+    assert_select "[data-spending-big-key-kind].text-gray-400", text: /所選類別花得多的日子/
+    assert_select "[data-spending-big-key]", text: /今天/
+
+    get household_spendings_path(@home, kind: hair.id)
+    # 剪髮: 400, 100; average 250, big over 375
+    assert_select "[data-spending-calendar] a[data-spending-day='2026-12-02'].bg-amber-100"
+    assert_select "[data-spending-big-key-kind]", text: /剪髮花得多的日子（超過 NT\$375）/
+    assert_select "[data-spending-big-key-month].text-gray-400", text: /超過 NT\$675/
+
+    get household_spendings_path(@home, month: "2026-11")
+    assert_select "[data-spending-big-key]", 0, "no key for a month with nothing spent"
+  end
+
   test "not a member: 404" do
     sign_in_as users(:newbie)
     get household_spendings_path(@home)

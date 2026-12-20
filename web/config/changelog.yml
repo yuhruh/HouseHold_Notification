@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.70.1"
+  date: 2026-12-20
+  en:
+    - "My spending: a key under the calendar says what its colours mean. Green is a big day (more than 1.5 × your average day this month), with the amount it starts at; the outline is today; amber is a big day for the kind you picked. The one not in use is greyed."
+  zh-TW:
+    - "我的花費：月曆下方多了說明，告訴你顏色代表什麼。綠色是花得多的日子（比這個月平均每天多 1.5 倍以上），並寫出從多少錢開始算；外框是今天；琥珀色是你選的類別花得多的日子。沒在使用的那一項會變淡。"
 - version: "1.70.0"
   date: 2026-12-20
   en:

@@ -33,13 +33,22 @@ module Spendings
     # [kind, total] for each kind spent on this month, biggest first
     def by_kind = @by_kind ||= rows.group_by(&:kind).map { |k, list| [ k, list.sum(&:amount) ] }.sort_by { |k, sum| [ -sum, k.position ] }
 
-    # A day that stands out: more than 1.5 × the month's average per day spent on
+    # A day that stands out: more than 1.5 × the month's average per day spent on (the chosen kind's, with one)
     def big?(day)
-      return false if day_totals.size < 2
-      day_totals.fetch(day, 0) > 1.5 * (day_totals.values.sum / day_totals.size)
+      line = big_line
+      line.present? && day_totals.fetch(day, 0) > line
     end
+
+    # Where big starts, for the calendar's key: the days counted (big_line), and every kind (all_big_line).
+    # nil with fewer than 2 days spent on
+    def big_line = line_for(day_totals)
+    def all_big_line = kind ? line_for(rows.group_by(&:spent_on).transform_values { |list| list.sum(&:amount) }) : big_line
 
     def rows_on(day) = rows.select { it.spent_on == day }
     def empty? = rows.empty?
+
+    private
+
+    def line_for(totals) = totals.size < 2 ? nil : 1.5 * totals.values.sum / totals.size
   end
 end

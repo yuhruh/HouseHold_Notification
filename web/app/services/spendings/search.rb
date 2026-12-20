@@ -90,7 +90,8 @@ module Spendings
       end
 
       def biggest_first(column, model)
-        sums = scope.group("spendings.#{column}").pluck(Arel.sql("spendings.#{column}"), Arel.sql("COUNT(*)"), Arel.sql("SUM(spendings.amount)"))
+        attribute = Spending.arel_table[column]
+        sums = scope.group(attribute).pluck(attribute, Arel.sql("COUNT(*)"), Arel.sql("SUM(spendings.amount)"))
         records = model.where(id: sums.map(&:first).compact).index_by(&:id)
         sums.map { |id, c, s| [ records[id], c, s ] }.sort_by { |_, c, s| [ -s, -c ] }
       end

@@ -956,6 +956,7 @@ zh-TW:
         spendings:
           one: "1 筆花費"
           other: "%{count} 筆花費"
+        others_spendings: "其他成員的花費"
         fill_ups:
           one: "1 筆加油"
           other: "%{count} 筆加油"

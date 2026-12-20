@@ -13,11 +13,18 @@ class PaymentMethod < ApplicationRecord
   USES = %i[records spendings fill_ups recurring_templates utility_accounts].freeze
 
   # { method id => { records: 12, spendings: 3, ... } } for the household's methods, only the uses > 0
-  def self.uses_by_id(household)
-    USES.each_with_object(Hash.new { |h, k| h[k] = {} }) do |use, all|
-      reflect_on_association(use).klass.where(household:).where.not(payment_method_id: nil).group(:payment_method_id).count
-        .each { |id, count| all[id][use] = count }
+  # Spending is each person's own: for `viewer` it counts only theirs, and other members' spending only
+  # as there being some (others_spendings), never how many
+  def self.uses_by_id(household, viewer:)
+    all = Hash.new { |h, k| h[k] = {} }
+    USES.each do |use|
+      scope = reflect_on_association(use).klass.where(household:).where.not(payment_method_id: nil)
+      scope = scope.where(user: viewer) if use == :spendings
+      scope.group(:payment_method_id).count.each { |id, count| all[id][use] = count }
     end
+    Spending.where(household:).where.not(user: viewer).where.not(payment_method_id: nil).distinct.pluck(:payment_method_id)
+      .each { all[it][:others_spendings] = 1 }
+    all
   end
 
   def used? = USES.any? { public_send(it).exists? }

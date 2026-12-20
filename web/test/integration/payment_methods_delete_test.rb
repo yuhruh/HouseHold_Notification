@@ -54,10 +54,27 @@ class PaymentMethodsDeleteTest < ActionDispatch::IntegrationTest
   end
 
   test "fill-ups, repeating bills and utility accounts count as used too" do
-    assert_equal({ @bank.id => { records: 2, spendings: 1 } }, PaymentMethod.uses_by_id(@home))
+    assert_equal({ @bank.id => { records: 2, spendings: 1 } }, PaymentMethod.uses_by_id(@home, viewer: @alex))
     assert @bank.used?
     assert_not @test_card.used?
     PaymentMethod::USES.each { |use| assert PaymentMethod.reflect_on_association(use), use }
+  end
+
+  test "another member's spending is private: it keeps a method from being deleted but is never counted" do
+    sam = users(:google_only)
+    SpendingKind.seed_for(sam, @home)
+    3.times { @home.spendings.create!(user: sam, kind: @home.spending_kinds.where(user: sam).first, spent_on: Date.new(2026, 12, 16), amount: 9_999, payment_method: @bank) }
+    @home.spendings.create!(user: sam, kind: @home.spending_kinds.where(user: sam).first, spent_on: Date.new(2026, 12, 16), amount: 50, payment_method: @test_card)
+    assert_equal({ records: 2, spendings: 1, others_spendings: 1 }, PaymentMethod.uses_by_id(@home, viewer: @alex)[@bank.id])
+
+    sign_in_as @alex
+    get household_payment_methods_path(@home)
+    assert_select "li[data-payment-method='#{@bank.id}'] [data-payment-method-why] p", "「中信轉帳」不能刪除：2 筆帳單、1 筆花費、其他成員的花費用了它。"
+    assert_select "li[data-payment-method='#{@test_card.id}'] [data-payment-method-why] p", "「test ··3344」不能刪除：其他成員的花費用了它。"
+    assert_no_match(/4 筆花費|3 筆花費/, response.body)
+    assert_no_difference -> { @home.payment_methods.count } do
+      delete household_payment_method_path(@home, @test_card)
+    end
   end
 
   test "a viewer sees no Delete and can't delete" do

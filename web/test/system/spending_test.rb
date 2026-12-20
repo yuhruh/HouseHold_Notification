@@ -36,6 +36,26 @@ class SpendingTest < ActionDispatch::SystemTestCase
     @food = kinds["餐飲"]
   end
 
+  test "phone and computer: picking a month and a year opens it straight away" do
+    old = Date.new(@today.year - 3, 11, 6)
+    @home.spendings.create!(user: @alex, kind: @food, spent_on: old, amount: 4_321, note: "舊的午餐")
+    sign_in
+    visit household_spendings_path(@home)
+    shot "month-pick-phone"
+    select old.year.to_s, from: "spending_pick_year"
+    assert_selector "[data-spending-month]", text: Date.new(old.year, @today.month, 1).strftime("%B %Y"), visible: :all
+    select "Nov", from: "spending_pick_month"
+    assert_selector "[data-spending-calendar] a[data-spending-day='#{old.iso8601}']", text: "4.3k"
+    assert_current_path(/m=11&y=#{old.year}/)
+    assert_no_selector "[data-spending-filter]"
+    shot "month-pick-phone-picked"
+
+    page.current_window.resize_to(1280, 900)
+    visit household_spendings_path(@home)
+    assert_selector "select#spending_pick_month"
+    shot "month-pick-computer"
+  end
+
   test "phone: a negative or 0 amount shows a red line under How much and turns Save off" do
     sign_in
     visit new_household_spending_path(@home, locale: "en")

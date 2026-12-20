@@ -8,7 +8,7 @@ class PaymentMethodsController < ApplicationController
   def index
     authorize PaymentMethod
     @payment_methods = Current.household.payment_methods.order(Arel.sql("archived_at IS NOT NULL"), :name)
-    @uses = PaymentMethod.uses_by_id(Current.household)
+    @uses = PaymentMethod.uses_by_id(Current.household, viewer: Current.user)
   end
 
   def new

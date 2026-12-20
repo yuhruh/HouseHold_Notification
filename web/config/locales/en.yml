@@ -956,6 +956,7 @@ en:
         spendings:
           one: "1 spending"
           other: "%{count} spendings"
+        others_spendings: "other members' spending"
         fill_ups:
           one: "1 fill-up"
           other: "%{count} fill-ups"

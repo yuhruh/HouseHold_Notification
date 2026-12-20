@@ -3,6 +3,7 @@ zh-TW:
     formats:
       spending_month: "%Y年%-m月"
       spending_month_name: "%-m月"
+      spending_month_pick: "%-m月"
       spending_day: "%-m月%-d日（%a）"
       spending_short: "%-m/%-d"
   layouts:
@@ -37,6 +38,10 @@ zh-TW:
               memo_too_long: "備註最多 500 個字"
   spendings:
     index:
+      pick_month: "月份"
+      pick_year: "年份"
+      pick_year_option: "%{year}年"
+      pick_go: "前往"
       import: "從其他 App 匯入"
       import_short: "匯入"
       imported:

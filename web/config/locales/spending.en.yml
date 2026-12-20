@@ -3,6 +3,7 @@ en:
     formats:
       spending_month: "%B %Y"
       spending_month_name: "%B"
+      spending_month_pick: "%b"
       spending_day: "%a %b %-d"
       spending_short: "%b %-d"
   layouts:
@@ -37,6 +38,10 @@ en:
               memo_too_long: "Note can be up to 500 characters"
   spendings:
     index:
+      pick_month: "Month"
+      pick_year: "Year"
+      pick_year_option: "%{year}"
+      pick_go: "Go"
       import: "Import from another app"
       import_short: "Import"
       imported:

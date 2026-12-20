@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.67.0"
+  date: 2026-12-20
+  en:
+    - "My spending: the month at the top is now two dropdowns, month and year, so you can jump straight to any month (years go back to your first spending). ‹ and › still step one month."
+    - "Settings › Payment Methods: when a method can't be deleted, your own spending is counted, and other members' spending shows only as \"other members' spending\", with no number. Spending stays private to each person."
+  zh-TW:
+    - "我的花費：上方的月份改成「年份」和「月份」兩個下拉選單，可以直接跳到任何一個月（年份從你的第一筆花費開始）。‹ 和 › 仍可一次移動一個月。"
+    - "設定 › 付款方式：不能刪除時，只會算你自己的花費筆數，其他成員的花費只顯示「其他成員的花費」，不顯示數字。花費仍然只有本人看得到。"
 - version: "1.66.1"
   date: 2026-12-20
   en:

@@ -18,6 +18,9 @@ class SpendingsController < ApplicationController
     @day = date_param(:day).then { it if it && @month.range.cover?(it) }
     @day ||= today if @month.range.cover?(today)
     @today = today
+    # The year dropdown: back to the person's first spending, forward to this year
+    first = mine.minimum(:spent_on)&.year || today.year
+    @years = ([ today.year, @month_start.year ].max).downto([ first, @month_start.year ].min).to_a
     # Right after Import from another app: its ✓ line, with Undo
     @imported = Current.household.spending_imports.where(user: Current.user).imported.find_by(id: params[:imported]) if params[:imported].present?
   end
@@ -115,7 +118,10 @@ class SpendingsController < ApplicationController
       household_spendings_path(Current.household, month: spending.spent_on.strftime("%Y-%m"), day: spending.spent_on.iso8601)
     end
 
+    # ?month=2018-11 (‹ › and links), or ?y=2018&m=11 from the month and year dropdowns
     def month_param
+      year, month = params[:y].to_s, params[:m].to_s
+      return Date.new(year.to_i, month.to_i, 1) if year.match?(/\A\d{4}\z/) && month.match?(/\A\d{1,2}\z/) && month.to_i.between?(1, 12)
       Date.strptime(params[:month].to_s, "%Y-%m") if params[:month].to_s.match?(/\A\d{4}-\d{2}\z/)
     rescue Date::Error
       nil

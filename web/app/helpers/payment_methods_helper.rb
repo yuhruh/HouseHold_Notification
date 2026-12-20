@@ -1,8 +1,10 @@
 module PaymentMethodsHelper
-  # "12 bills, 3 spendings and 1 fill-up": what a method is used on, from PaymentMethod.uses_by_id
+  # "12 bills, 3 spendings and 1 fill-up": what a method is used on, from PaymentMethod.uses_by_id. Other
+  # members' spending is private: only that there is some, with no number
   def payment_method_uses(uses)
-    PaymentMethod::USES.filter_map { |use| t("payment_methods.index.uses.#{use}", count: uses[use]) if uses[use].to_i.positive? }
-      .to_sentence(**t("payment_methods.index.uses_join").symbolize_keys)
+    parts = PaymentMethod::USES.filter_map { |use| t("payment_methods.index.uses.#{use}", count: uses[use]) if uses[use].to_i.positive? }
+    parts << t("payment_methods.index.uses.others_spendings") if uses[:others_spendings]
+    parts.to_sentence(**t("payment_methods.index.uses_join").symbolize_keys)
   end
 
   # data-* for the element around a Payment Method menu and its "+ New payment method…" fields: the

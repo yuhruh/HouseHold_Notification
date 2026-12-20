@@ -115,6 +115,34 @@ class SpendingsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
   end
 
+  test "month and year dropdowns: years back to your first spending, the year first in Chinese; ?y=&m= opens that month" do
+    @home.spendings.create!(user: @alex, kind: @food, spent_on: Date.new(2023, 4, 2), amount: 99)
+    sam = users(:google_only)
+    SpendingKind.seed_for(sam, @home)
+    @home.spendings.create!(user: sam, kind: kind(sam, "餐飲"), spent_on: Date.new(2015, 1, 1), amount: 1) # another member's: not counted
+    sign_in_as @alex
+    get household_spendings_path(@home)
+    assert_select "form[data-spending-month-pick][method=get][action=?]", household_spendings_path(@home) do
+      assert_select "select#spending_pick_year[name=y][data-action='auto-submit#submit'] + select#spending_pick_month[name=m]"
+      assert_select "select[name=y] option", [ "2026年", "2025年", "2024年", "2023年" ].size
+      assert_select "select[name=y] option[selected][value='2026']", "2026年"
+      assert_select "select[name=m] option[selected][value='12']", "12月"
+      assert_select "noscript input[type=submit][value=前往]"
+    end
+
+    get household_spendings_path(@home, y: "2023", m: "4")
+    assert_select "[data-spending-month]", "2023年4月"
+    assert_select "[data-spending-calendar] a[data-spending-day='2023-04-02']", text: /NT\$99/
+    get household_spendings_path(@home, y: "2019", m: "13")
+    assert_select "[data-spending-month]", "2026年12月", "a month that isn't one: this month"
+
+    patch locale_path, params: { locale: "en" }
+    get household_spendings_path(@home, month: "2023-04", kind: @food.id)
+    assert_select "select#spending_pick_month + select#spending_pick_year"
+    assert_select "select[name=m] option[selected]", "Apr"
+    assert_select "form[data-spending-month-pick] input[type=hidden][name=kind][value=?]", @food.id.to_s
+  end
+
   test "not a member: 404" do
     sign_in_as users(:newbie)
     get household_spendings_path(@home)

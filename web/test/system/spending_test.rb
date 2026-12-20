@@ -85,6 +85,34 @@ class SpendingTest < ActionDispatch::SystemTestCase
     shot "find-computer"
   end
 
+  test "phone and computer: Export opens its sheet; the line follows the pick; Download closes it with a ✓ line" do
+    @home.spendings.create!(user: @alex, kind: @food, spent_on: Date.new(@today.year - 2, 5, 3), amount: 90, note: "舊的")
+    sign_in
+    visit household_spendings_path(@home)
+    total = @home.spendings.of(@alex).count
+    find("a[data-spending-export-button]").click
+    assert_selector "dialog[data-spending-export-sheet][open]"
+    assert_selector "[data-spending-export-target=line]", text: "#{total} spendings · All · CSV"
+    assert_no_selector "#spending_export_from"
+    find("label", text: (@today.year - 2).to_s).click
+    assert_selector "[data-spending-export-target=line]", text: "1 spending · #{@today.year - 2}"
+    find("label", text: "From… to…").click
+    assert_selector "#spending_export_from"
+    shot "export-phone"
+    find("[data-spending-export-download]").click
+    assert_no_selector "dialog[data-spending-export-sheet][open]"
+    assert_selector "[data-spending-export-target=done]", text: /Downloaded #{total} spendings/
+
+    page.current_window.resize_to(1280, 900)
+    visit household_spendings_path(@home)
+    shot "export-computer-row"
+    page.current_window.resize_to(1100, 900)
+    shot "export-narrow-computer-row"
+    find("a[data-spending-export-button]").click
+    assert_selector "dialog[data-spending-export-sheet][open]"
+    shot "export-computer"
+  end
+
   test "phone: a negative or 0 amount shows a red line under How much and turns Save off" do
     sign_in
     visit new_household_spending_path(@home, locale: "en")

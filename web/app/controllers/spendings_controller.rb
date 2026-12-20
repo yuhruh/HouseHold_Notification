@@ -7,6 +7,7 @@
 class SpendingsController < ApplicationController
   include HouseholdScoped
   include InlinePaymentMethod
+  include SpendingFind
   before_action :set_spending, only: %i[edit update destroy]
 
   def index
@@ -20,6 +21,8 @@ class SpendingsController < ApplicationController
     @first_day = mine.minimum(:spent_on)
     first = @first_day&.year || today.year
     @years = ([ today.year, @month_start.year ].max).downto([ first, @month_start.year ].min).to_a
+    # Export's sheet: each month's count, for the line over Download
+    @export_months = mine.group(Arel.sql("TO_CHAR(spendings.spent_on, 'YYYY-MM')")).count.sort.to_h
     if params[:find].present?
       find_context
     else
@@ -120,23 +123,10 @@ class SpendingsController < ApplicationController
       @kinds = kinds
     end
 
-    # Find: words and filters; the kinds and payment methods the filters offer are only ones you have used
+    # Find: words and filters (SpendingFind), and the years its Year chips offer
     def find_context
-      @find_kinds = Current.household.spending_kinds.where(user: Current.user).where(id: mine.select(:spending_kind_id)).ordered.to_a
-      @find_methods = Current.household.payment_methods.where(id: mine.select(:payment_method_id)).order(:name).to_a
       @find_years = (@first_day&.year || @today.year).upto(@today.year).to_a.reverse
-      filters = Spendings::Search::Filters.new(
-        year: params[:in_year].to_s.then { it.to_i if it.match?(/\A\d{4}\z/) },
-        month: params[:in_month].to_s.then { it.to_i if it.match?(/\A\d{1,2}\z/) && it.to_i.between?(1, 12) },
-        kind_id: @find_kinds.find { it.id.to_s == params[:kind_id].to_s }&.id,
-        payment_method_id: @find_methods.find { it.id.to_s == params[:paid_with].to_s }&.id,
-        min: amount_param(:min), max: amount_param(:max))
-      @search = Spendings::Search.new(mine, q: params[:q].to_s.first(100), filters:, shown: params[:shown] || Spendings::Search::PER_PAGE)
-    end
-
-    def amount_param(key)
-      value = params[key].to_s.delete(",").strip
-      BigDecimal(value) if value.match?(/\A\d{1,7}(\.\d{1,2})?\z/)
+      @search = find_search
     end
 
     def month_path_for(spending)

@@ -5,7 +5,8 @@
 <% filters = search.filters %>
 <% words = search.words %>
 <% household = Current.household %>
-<% find_link = ->(**changes) { link_for.(find: 1, q: params[:q].presence, in_year: filters.year, in_month: filters.month, kind_id: filters.kind_id, paid_with: filters.payment_method_id, min: params[:min].presence, max: params[:max].presence, **changes) } %>
+<% asked = { q: params[:q].presence, in_year: filters.year, in_month: filters.month, kind_id: filters.kind_id, paid_with: filters.payment_method_id, min: params[:min].presence, max: params[:max].presence }.compact %>
+<% find_link = ->(**changes) { link_for.(find: 1, **asked, **changes) } %>
 <p class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-sm text-gray-800" data-spending-find-scope><%= spending_find_scope(search, @first_day) %></p>
 <% if !search.asked? %>
   <p class="px-1 py-3 text-gray-700" data-spending-find-start><%= t("spendings.index.find_start") %></p>
@@ -20,6 +21,15 @@
       <div class="flex items-center justify-between gap-3 rounded-xl border-[1.5px] border-green-800 bg-green-100 px-3 py-2 font-extrabold text-green-950" data-spending-find-total>
         <span><%= t("spendings.index.find_count", count: search.count, average: spending_money(search.average)) %></span>
         <span class="whitespace-nowrap"><%= spending_money(search.total) %></span>
+      </div>
+      <%# Download these: a CSV of exactly what was found (spendings/exports, the same words and filters) %>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <%= link_to t("spendings.index.find_clear"), link_for.(find: 1), class: "font-bold text-blue-800 underline", data: { turbo_frame: "spending_month" } %>
+        <%= link_to household_spending_export_path(household, format: :csv, find: 1, **asked),
+              data: { turbo: false, spending_find_download: true }, download: "",
+              class: "btn-press inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-blue-200 px-4 font-bold text-gray-900 max-sm:w-full" do %>
+          <%= image_tag "icons/export.png", alt: "", class: "h-5 w-5 object-contain" %><%= t("spendings.index.find_download", count: search.count) %>
+        <% end %>
       </div>
       <% if filters.year.nil? && search.by_year.size > 1 %>
         <div class="space-y-1.5">
@@ -61,8 +71,7 @@
           <% end %>
         <% end %>
       </div>
-      <div class="flex items-center justify-between gap-3">
-        <%= link_to t("spendings.index.find_clear"), link_for.(find: 1), class: "font-bold text-blue-800 underline", data: { turbo_frame: "spending_month" } %>
+      <div class="flex items-center justify-end gap-3">
         <% if search.more.positive? %>
           <%= link_to t("spendings.index.find_more", count: [ search.more, Spendings::Search::PER_PAGE ].min, left: search.more), find_link.(shown: search.rows.size + Spendings::Search::PER_PAGE),
                 class: "btn-press inline-flex min-h-11 items-center rounded-xl bg-white px-4 font-bold text-gray-900", data: { spending_find_more: true } %>

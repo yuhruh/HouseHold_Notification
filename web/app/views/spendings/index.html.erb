@@ -6,10 +6,12 @@
 <% household = Current.household %>
 <% month_name = l(@month_start, format: :spending_month) %>
 <% link_for = ->(**changes) { household_spendings_path(household, { month: @month_start.strftime("%Y-%m"), day: (params[:day] if @day), kind: @kind&.id }.merge(changes).compact) } %>
-<div class="mx-auto w-full max-w-6xl space-y-4 py-4">
+<div class="mx-auto w-full max-w-6xl space-y-4 py-4" data-controller="spending-export" <%= tag.attributes(data: spending_export_data(@export_months)) %>>
   <%= page_title("spending.png", t(".title")) %>
   <p class="text-center text-gray-700"><%= t(".purpose") %></p>
   <%= render "shared/flash" %>
+  <%# After Export's Download: what was saved (spending_export_controller) %>
+  <p hidden role="status" class="rounded-xl border-[1.5px] border-green-700 bg-green-50 px-3 py-2 text-sm font-bold text-green-950" data-spending-export-target="done"></p>
   <% if @imported && !@imported.undone? %>
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border-[1.5px] border-green-700 bg-green-50 px-3 py-2 text-sm text-green-950" data-spending-imported>
       <b>✓ <%= t(".imported", count: number_with_delimiter(@imported.imported_count), app: @imported.source_name) %></b>
@@ -52,4 +54,5 @@
     </div>
     <% end %>
   <% end %>
+  <% if @export_months.present? %><%= render "export", months: @export_months %><% end %>
 </div>

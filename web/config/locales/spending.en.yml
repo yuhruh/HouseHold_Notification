@@ -37,7 +37,35 @@ en:
             memo:
               memo_too_long: "Note can be up to 500 characters"
   spendings:
+    export:
+      title: "Export my spending"
+      button: "Export"
+      which: "Which spending"
+      all: "All"
+      range: "From… to…"
+      from: "From"
+      to: "To"
+      download: "Download"
+      only_some: "Want only some (a word, a kind)? Find them, then Download these."
+      nothing: "Nothing in these months. Pick another year or months."
+      line_count:
+        one: "1 spending"
+        other: "%{count} spendings"
+      done:
+        one: "Downloaded 1 spending (%{what}) as a CSV file"
+        other: "Downloaded %{count} spendings (%{what}) as a CSV file"
+      columns:
+        date: "Date"
+        amount: "Amount"
+        currency: "Currency"
+        kind: "Kind"
+        note: "What for"
+        memo: "Note"
+        paid_with: "Paid with"
     index:
+      find_download:
+        one: "Download this 1"
+        other: "Download these %{count}"
       find: "Find"
       find_short: "Find"
       find_close: "Close Find"

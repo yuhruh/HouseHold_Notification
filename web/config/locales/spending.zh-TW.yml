@@ -37,7 +37,35 @@ zh-TW:
             memo:
               memo_too_long: "備註最多 500 個字"
   spendings:
+    export:
+      title: "匯出我的花費"
+      button: "匯出"
+      which: "哪些花費"
+      all: "全部"
+      range: "從…到…"
+      from: "從"
+      to: "到"
+      download: "下載"
+      only_some: "只要其中一些（某個字、某個類別）？先用搜尋找出來，再按「下載這些」。"
+      nothing: "這段期間沒有花費。請選別的年份或月份。"
+      line_count:
+        one: "1 筆花費"
+        other: "%{count} 筆花費"
+      done:
+        one: "已下載 1 筆花費（%{what}）的 CSV 檔"
+        other: "已下載 %{count} 筆花費（%{what}）的 CSV 檔"
+      columns:
+        date: "日期"
+        amount: "金額"
+        currency: "幣別"
+        kind: "類別"
+        note: "買了什麼"
+        memo: "備註"
+        paid_with: "付款方式"
     index:
+      find_download:
+        one: "下載這 1 筆"
+        other: "下載這 %{count} 筆"
       find: "搜尋"
       find_short: "搜尋"
       find_close: "關閉搜尋"

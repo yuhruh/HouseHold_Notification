@@ -3,6 +3,16 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.69.0"
+  date: 2026-12-20
+  en:
+    - "My spending › Export: a new button beside Import downloads your spending as a CSV file for Excel, Numbers or Google Sheets. All is picked already; or pick a year, or From… to…. The line above Download says how many."
+    - "Find › Download these: after a search, download exactly what was found. Both files have the same columns: Date, Amount, Currency, Kind, What for, Note, Paid with, newest first. Only your own spending is in them."
+    - "On a phone, Find, Import and Export sit in a row of their own under the month, with their names."
+  zh-TW:
+    - "我的花費 › 匯出：「匯入」旁邊多了匯出按鈕，可以把花費下載成 CSV 檔，用 Excel、Numbers 或 Google 試算表打開。預設是全部，也可以選某一年，或「從…到…」。下載按鈕上方會顯示有幾筆。"
+    - "搜尋 › 下載這些：搜尋後可以只下載找到的花費。兩種檔案欄位相同：日期、金額、幣別、類別、買了什麼、備註、付款方式，新的在前。只會有你自己的花費。"
+    - "手機上，搜尋、匯入和匯出在月份下面自成一列，並顯示名稱。"
 - version: "1.68.0"
   date: 2026-12-20
   en:

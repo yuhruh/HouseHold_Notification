@@ -1,7 +1,9 @@
-<%# The row over the calendar: ‹ month and year dropdowns ›, then Find, Import and Add %>
+<%# The row over the calendar: ‹ month and year dropdowns ›, then Find, Import, Export and Add. On a
+    phone they don't all fit beside the month: Add stays beside it, and Find · Import · Export get a row
+    of their own under it, with their words %>
 <% household = Current.household %>
-<div class="flex items-center justify-between gap-2 sm:gap-3">
-  <nav class="flex min-w-0 items-center gap-0.5 text-sm font-bold sm:gap-1" aria-label="<%= month_name %>">
+<div class="flex flex-wrap items-center gap-2 md:flex-nowrap md:gap-3" data-spending-month-bar>
+  <nav class="order-1 flex min-w-0 flex-1 items-center gap-0.5 text-sm font-bold sm:gap-1" aria-label="<%= month_name %>">
     <%= link_to "‹", link_for.(month: @month_start.prev_month.strftime("%Y-%m"), day: nil), class: "inline-flex h-11 w-7 shrink-0 items-center justify-center rounded-xl text-xl text-gray-700 hover:bg-gray-100 sm:w-11", "aria-label": l(@month_start.prev_month, format: :spending_month), data: { spending_prev: true } %>
     <h2 class="sr-only" data-spending-month><%= month_name %></h2>
     <%# Any month in two picks: the month and the year, sent as soon as one changes (a Go button without JavaScript) %>
@@ -17,22 +19,28 @@
     <% end %>
     <%= link_to "›", link_for.(month: @month_start.next_month.strftime("%Y-%m"), day: nil), class: "inline-flex h-11 w-7 shrink-0 items-center justify-center rounded-xl text-xl text-gray-700 hover:bg-gray-100 sm:w-11", "aria-label": l(@month_start.next_month, format: :spending_month), data: { spending_next: true } %>
   </nav>
-  <%# Import from another app sits beside Add, in the same place whether the month is empty or not;
-      on a phone it's the icon alone, so the row fits %>
-  <div class="flex shrink-0 items-center gap-2">
+  <%# Find, Import from another app and Export: a row of three under the month on a phone, beside Add on a
+      computer (icons alone on a narrow computer, where the calendar column is too narrow for the words) %>
+  <div class="order-3 grid w-full auto-cols-fr grid-flow-col gap-2 md:order-2 md:ml-auto md:flex md:w-auto md:shrink-0">
     <%# Find: folded until asked for; open, it takes the calendar's place (spendings/_find) %>
     <% finding = @search.present? %>
     <%= link_to (finding ? link_for.() : link_for.(find: 1, day: nil)), data: { spending_find_toggle: true }, title: t("spendings.index.find"), "aria-label": t("spendings.index.find"), "aria-expanded": finding,
-          class: "btn-press inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl px-2.5 font-bold text-gray-900 sm:px-4 #{finding ? 'bg-blue-200' : 'bg-white'}" do %>
-      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="max-sm:hidden"><%= t("spendings.index.find_short") %></span>
+          class: "btn-press inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl px-2.5 font-bold text-gray-900 md:px-4 #{finding ? 'bg-blue-200' : 'bg-white'}" do %>
+      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="lg:max-xl:hidden"><%= t("spendings.index.find_short") %></span>
     <% end %>
     <%= link_to new_household_spending_import_path(household), data: { spending_import_link: true, turbo_frame: "_top" }, title: t("spendings.index.import"), "aria-label": t("spendings.index.import"),
-          class: "btn-press inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl bg-white px-2.5 font-bold text-gray-900 sm:px-4" do %>
-      <%= image_tag "icons/import.png", alt: "", class: "h-5 w-5 object-contain" %><span class="max-sm:hidden"><%= t("spendings.index.import_short") %></span>
+          class: "btn-press inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl bg-white px-2.5 font-bold text-gray-900 md:px-4" do %>
+      <%= image_tag "icons/import.png", alt: "", class: "h-5 w-5 object-contain" %><span class="lg:max-xl:hidden"><%= t("spendings.index.import_short") %></span>
     <% end %>
-    <%= link_to new_household_spending_path(household, day: (@day.iso8601 if @day && @day <= @today)), data: modal_link_data.merge(spending_add: true),
-          class: "btn-press inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-green-200 px-3 font-bold text-gray-900 sm:px-4" do %>
-      <%= image_tag "icons/add.png", alt: "", class: "h-5 w-5 object-contain" %><%= t("spendings.index.add") %>
+    <% if @export_months.present? %>
+      <%= link_to household_spending_export_path(household), data: { action: "spending-export#open", turbo_frame: "_top", spending_export_button: true }, title: t("spendings.export.title"), "aria-label": t("spendings.export.title"),
+            class: "btn-press inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl bg-white px-2.5 font-bold text-gray-900 md:px-4" do %>
+        <%= image_tag "icons/export.png", alt: "", class: "h-5 w-5 object-contain" %><span class="lg:max-xl:hidden"><%= t("spendings.export.button") %></span>
+      <% end %>
     <% end %>
   </div>
+  <%= link_to new_household_spending_path(household, day: (@day.iso8601 if @day && @day <= @today)), data: modal_link_data.merge(spending_add: true),
+        class: "btn-press order-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-green-200 px-3 font-bold text-gray-900 md:order-3 md:px-4" do %>
+    <%= image_tag "icons/add.png", alt: "", class: "h-5 w-5 object-contain" %><%= t("spendings.index.add") %>
+  <% end %>
 </div>

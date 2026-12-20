@@ -1,0 +1,9 @@
+<% content_for :title, t("spendings.export.title") %>
+<%# Export on its own page: without JavaScript, or opened in a new tab %>
+<div class="mx-auto w-full max-w-xl space-y-4 py-4" data-controller="spending-export" <%= tag.attributes(data: spending_export_data(@months)) %>>
+  <%= link_to "‹ #{t('spendings.index.title')}", household_spendings_path(Current.household), class: "text-sm font-bold text-blue-800 hover:underline" %>
+  <%= page_title("export.png", t("spendings.export.title")) %>
+  <section class="card-raised rounded-2xl bg-white p-4">
+    <%= render "spendings/exports/form", months: @months %>
+  </section>
+</div>

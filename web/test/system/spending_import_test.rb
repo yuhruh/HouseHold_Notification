@@ -27,7 +27,8 @@ class SpendingImportTest < ActionDispatch::SystemTestCase
     assert_no_selector "input[type=password]", wait: 10
 
     visit household_spendings_path(home)
-    assert_selector "a[data-spending-import-link] + a[data-spending-add]"
+    assert_selector "[data-spending-month-bar] a[data-spending-import-link]"
+    assert_selector "[data-spending-month-bar] > a[data-spending-add]"
     shot "0-spending"
     find("a[data-spending-import-link]").click
     assert_text "make a backup"

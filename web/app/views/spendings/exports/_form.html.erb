@@ -1,0 +1,36 @@
+<%# Export's choices: All (picked already), a year, or From… to… (two months), then one line saying how
+    many and Download. In the sheet the line follows each pick (spending_export_controller); without
+    JavaScript From and To always show and the line is the whole count %>
+<% household = Current.household %>
+<% today = household.today %>
+<% first = months.keys.first&.then { Date.strptime(it, "%Y-%m") } || today.beginning_of_month %>
+<% years = first.year.upto(today.year).to_a.reverse %>
+<% month_options = [] %>
+<% m = today.beginning_of_month %>
+<% while m >= first; month_options << [ l(m, format: :spending_month), m.strftime("%Y-%m") ]; m = m.prev_month; end %>
+<% chip = "flex min-h-11 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-gray-400 bg-white px-3.5 text-sm font-bold text-gray-700 has-checked:border-2 has-checked:border-gray-900 has-checked:bg-blue-200 has-checked:text-gray-900 has-focus-visible:outline-2 has-focus-visible:outline-blue-600" %>
+<% select = "min-h-11 cursor-pointer rounded-xl border-[1.5px] border-gray-400 bg-white py-1 pl-2.5 pr-8 text-sm font-bold text-gray-900" %>
+<%= form_with url: household_spending_export_path(household, format: :csv), method: :get, class: "space-y-3",
+      data: { turbo: false, action: "change->spending-export#update submit->spending-export#downloaded" } do %>
+  <fieldset>
+    <legend class="mb-1.5 text-sm font-bold text-gray-700"><%= t("spendings.export.which") %></legend>
+    <div class="flex flex-wrap gap-2">
+      <% [ [ "all", t("spendings.export.all") ], *years.map { [ it.to_s, t("spendings.index.pick_year_option", year: it) ] }, [ "range", t("spendings.export.range") ] ].each do |value, label| %>
+        <label class="<%= chip %>"><%= radio_button_tag :pick, value, value == "all", id: "spending_export_pick_#{value}", class: "sr-only", data: { spending_export_target: "pick", label: } %><%= label %></label>
+      <% end %>
+    </div>
+  </fieldset>
+  <div class="flex flex-wrap items-center gap-2" data-spending-export-target="range">
+    <%= select_tag :from, options_for_select(month_options.reverse, first.strftime("%Y-%m")), id: "spending_export_from", class: select, "aria-label": t("spendings.export.from") %>
+    <span aria-hidden="true">–</span>
+    <%= select_tag :to, options_for_select(month_options, today.strftime("%Y-%m")), id: "spending_export_to", class: select, "aria-label": t("spendings.export.to") %>
+  </div>
+  <p class="rounded-xl bg-gray-100 px-3 py-2 text-sm text-gray-800" data-spending-export-target="line" aria-live="polite">
+    <b><%= t("spendings.export.line_count", count: months.values.sum) %></b> · <%= t("spendings.export.all") %> · CSV
+  </p>
+  <button type="submit" data-spending-export-target="download" data-spending-export-download
+          class="btn-press flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-blue-200 px-4 py-2.5 text-lg font-bold text-gray-900 disabled:cursor-not-allowed disabled:opacity-50">
+    <%= image_tag "icons/export.png", alt: "", class: "h-6 w-6 object-contain" %><%= t("spendings.export.download") %>
+  </button>
+  <p class="text-sm text-gray-600"><%= t("spendings.export.only_some") %></p>
+<% end %>

@@ -25,10 +25,10 @@ class SpendingImportsTest < ActionDispatch::IntegrationTest
     sign_in_as @alex
     get household_spendings_path(@home)
     assert_select "a[data-spending-import-link][aria-label='從其他 App 匯入'][href=?]", new_household_spending_import_path(@home), text: "匯入"
-    assert_select "a[data-spending-import-link] + a[data-spending-add]"
+    assert_select "[data-spending-month-bar]:has(a[data-spending-import-link]):has(> a[data-spending-add])"
     @home.spendings.create!(user: @alex, kind: @food, spent_on: Date.new(2026, 12, 19), amount: 100)
     get household_spendings_path(@home)
-    assert_select "a[data-spending-import-link] + a[data-spending-add]"
+    assert_select "[data-spending-month-bar]:has(a[data-spending-import-link]):has(> a[data-spending-add])"
     get new_household_spending_import_path(@home)
     assert_select "a[href=?]", household_spendings_path(@home), text: "‹ 回到花費"
     assert_select "[data-spending-import-new]", text: /記帳城市.*備份.*下載.*寄給自己/m

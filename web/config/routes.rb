@@ -88,6 +88,8 @@ Rails.application.routes.draw do
         post :undo
       end
     end
+    # Export: all your spending, a year or some months (the sheet), or what Find found, as a CSV
+    resource :spending_export, path: "spending/export", only: :show, controller: "spendings/exports"
     resources :spendings, path: "spending", only: %i[index new create edit update destroy]
     resources :fill_ups, only: %i[new create edit update destroy] do
       collection do

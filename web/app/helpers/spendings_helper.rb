@@ -49,4 +49,10 @@ module SpendingsHelper
     end
     safe_join([ head, *extra ], " · ")
   end
+
+  # Export's sheet: each month's count ({"2019-09" => 58}), and its words, for the line over Download
+  def spending_export_data(months)
+    words = { count: t("spendings.export.line_count"), done: t("spendings.export.done"), nothing: t("spendings.export.nothing") }
+    { spending_export_counts_value: months.to_json, spending_export_words_value: words.to_json }
+  end
 end

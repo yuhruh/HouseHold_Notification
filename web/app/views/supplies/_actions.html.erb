@@ -14,8 +14,9 @@
     (:card, :row), under the Forecast card's heading row on the item page (:page). The menu scrolls into
     view when it opens (dropdown#reveal); its wrapper's bottom padding is room to clear the bottom bar.
     On a phone both buttons are 44px tall on a card (:card) and 38px with 13px text in an All row (:row), as tall as Details beside them.
-    From 1024px an All row's Used is 9.5rem wide at least (as wide as "Used 1 bottle ▾"), with a ▾ or without,
-    so Details, Used and Restock line up from row to row.
+    From 1024px an All row's Used is 10.5rem wide (as wide as "Used 1 capsule ▾"), with a ▾ or without, so
+    Details, Used and Restock line up from row to row; a longer label (a household's own unit) ends in "…",
+    said in full on hover (title) and to screen readers (aria-label).
     `menu_state`: after a pick in "Which one did you use?" (supplies/counts, from this menu), the menu comes back
     open, with no clock and no toast: each line picked from since it opened (`picked`) is green, "✓ Used 2 just
     now", keeps its −1 for one more of it, and the newest pick has Undo beside it. The chips are back at 1, and
@@ -33,7 +34,8 @@
                row: "inset-x-3 top-full -mt-2 lg:left-auto lg:right-4 lg:-mt-1 lg:w-80",
                page: "inset-x-0 top-full mt-2 lg:left-auto lg:w-80" }.fetch(menu) %>
   <% counts = household_supply_counts_path(Current.household, supply) %>
-  <% wide = "lg:min-w-[9.5rem]" if menu == :row %>
+  <% wide = "lg:w-[10.5rem] lg:min-w-0" if menu == :row %>
+  <% fit = "min-w-0 truncate" if menu == :row %>
   <% state = local_assigns[:menu_state] %>
   <% picked = state ? state[:picked] : [] %>
   <% keep = { from: menu, picked: picked.map(&:id) } %>
@@ -51,7 +53,7 @@
   <div data-used-ask-target="buttons" class="flex shrink-0 items-center gap-2" title="<%= t("supplies.actions.used_up_hint") if used_up %>">
     <% if (brands.several? || batched) && !used_up %>
       <details class="group <%= wide %>" data-controller="dropdown" data-action="toggle->dropdown#reveal toggle->used-picks#closed" data-dropdown-fit-value="<%= menu == :row %>" <%= "open data-kept" if state %>>
-        <summary data-tip="used_one" aria-label="<%= t("supplies.actions.used_one_label", button: supply_used_one(supply, box: false), item: supply.name) %>" class="<%= minus %> block list-none text-center group-open:bg-gray-200 [&::-webkit-details-marker]:hidden">
+        <summary data-tip="used_one" aria-label="<%= t("supplies.actions.used_one_label", button: supply_used_one(supply, box: false), item: supply.name) %>" <%= tag.attributes(title: (supply_used_one(supply, box: false) if fit)) %> class="<%= minus %> <%= fit %> block list-none text-center group-open:bg-gray-200 [&::-webkit-details-marker]:hidden">
           <%= supply_used_one(supply, box: false) %>
         </summary>
         <div data-dropdown-target="panel" class="pointer-events-none absolute z-10 pb-28 <%= place %>">
@@ -108,9 +110,10 @@
       </details>
     <% else %>
       <div class="flex items-stretch <%= wide %>">
-        <%= button_to counts, params: { used_one: 1, **(box ? { amount: open_box.box_amount } : {}) }, disabled: used_up, form_class: "button_to flex flex-1",
+        <%= button_to counts, params: { used_one: 1, **(box ? { amount: open_box.box_amount } : {}) }, disabled: used_up,
               form: { data: { turbo_stream: true, action: "submit->used-ask#ask" } }, "aria-label": t("supplies.actions.used_one_label", button: supply_used_one(supply, box:), item: supply.name),
-              class: "#{key} flex-1 rounded-l-xl pr-2.5 pl-3 disabled:cursor-not-allowed disabled:opacity-50", data: { tip: ("used_one" unless used_up) } do %>
+              title: (supply_used_one(supply, box:) if fit), form_class: "button_to flex min-w-0 flex-1",
+              class: "#{key} #{fit} flex-1 rounded-l-xl pr-2.5 pl-3 disabled:cursor-not-allowed disabled:opacity-50", data: { tip: ("used_one" unless used_up) } do %>
           <%= supply_used_one(supply, box:) %>
         <% end %>
         <% more = t("supplies.used_more.open", item: supply.name) %>

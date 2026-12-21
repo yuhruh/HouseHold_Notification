@@ -2381,12 +2381,13 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "All rows: Used is as wide as Used 1 bottle ▾ from 1024px, with a ▾ or without" do
+  test "All rows: Used is 10.5rem wide from 1024px, with a ▾ or without, and a long label ends in … with its title" do
     shampoo = two_brands
     paper = create_item
     get household_supplies_path(@home, tab: "all")
-    assert_select "#row_supply_#{shampoo.id} details.lg\\:min-w-\\[9\\.5rem\\] > summary.text-center"
-    assert_select "#row_supply_#{paper.id} div.flex.items-stretch.lg\\:min-w-\\[9\\.5rem\\] form.flex-1 button.flex-1"
-    assert_select "[id^=card_supply] .lg\\:min-w-\\[9\\.5rem\\]", 0, "the cards keep their own sizes"
+    assert_select "#row_supply_#{shampoo.id} details.lg\\:w-\\[10\\.5rem\\] > summary.text-center.truncate[title]"
+    assert_select "#row_supply_#{paper.id} div.flex.items-stretch.lg\\:w-\\[10\\.5rem\\] form.min-w-0.flex-1 button.flex-1.truncate[title]"
+    assert_select "[id^=card_supply] .lg\\:w-\\[10\\.5rem\\]", 0, "the cards keep their own sizes"
+    assert_select "[id^=card_supply] [data-tip=used_one][title]", 0, "and their labels whole"
   end
 end

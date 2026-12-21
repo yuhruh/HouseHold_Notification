@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.72.1"
+  date: 2026-12-21
+  en:
+    - "Supplies › All on a computer: Details, Used and Restock line up in every row again, whatever the unit. “Used 1 capsule” used to push Details onto a line of its own; a long unit of your own now ends in “…”, said in full when you point at it."
+  zh-TW:
+    - "日用品 › 全部（電腦版）：每一列的「詳細」、「用掉」和「補貨」按鈕又對齊了，不論單位是什麼。之前「Used 1 capsule」會把「詳細」擠到另一行；自己新增的長單位名稱會以「…」結尾，滑鼠移上去會顯示完整名稱。"
 - version: "1.72.0"
   date: 2026-12-21
   en:

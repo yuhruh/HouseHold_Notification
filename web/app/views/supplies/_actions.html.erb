@@ -5,7 +5,8 @@
     shows under the buttons for 8 seconds (`line`, supplies/used_line), in place of the toast at the bottom.
     Used 1 bottle has a ▾ joined to its right: "How many bottles did you use?" with 2, 3, 4 and 6 (one above
     the last count is off) and Other, a box for any number. They only pick: Save records it, saying how many
-    ("Save: used 3 bottles", used-more).
+    ("Save: used 3 bottles", used-more). On the item page, for an item that can switch between packs and
+    what's inside them, the menu opens with "Boxes · 4 | Capsules · 120" (supplies/counted_in_toggle).
     With several brands in stock, or a brand
     bought again before it ran out (two batches), the first one opens "Which one did you use?" instead (no ▾): a −1
     button per brand that still has some, the one to use first on top (with an expiry date its line
@@ -124,6 +125,9 @@
             <%= form_with url: counts, data: { turbo_stream: true, controller: "used-more", used_more_level_value: supply.level },
                   class: "card-raised pointer-events-auto flex flex-col gap-2.5 rounded-2xl bg-white p-3 pr-3.5 pb-4 text-left text-gray-900" do %>
               <%= hidden_field_tag :used_one, 1, id: nil %>
+              <% if menu == :page && (count_by = Supplies::CountBy.new(supply)).direction %>
+                <%= render "supplies/counted_in_toggle", supply:, count_by: %>
+              <% end %>
               <p class="text-sm font-extrabold"><%= question %></p>
               <div class="grid grid-cols-4 gap-2" role="radiogroup" aria-label="<%= question %>">
                 <% packs = supply_pack_amounts(supply, forecast) %>

@@ -405,6 +405,8 @@ en:
       open: "%{packs} + %{rest} open"
       open_only: "%{rest} in an open one"
       a_pack: "a %{pack}"
+      toggle: "%{unit} · %{count}"
+      toggle_switch: "Count in %{unit} instead"
       new:
         title_pieces: "Count %{item} in pieces?"
         title_packs: "Count %{item} in packs again?"

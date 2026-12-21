@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.71.1"
+  date: 2026-12-21
+  en:
+    - "Supplies: an item you already had (added with “Already had some”) keeps what it comes in and its expiry. In Edit item, a box size or expiry with no “How many” is saved with the boxes you have, instead of being dropped. New item's “Already had some” has the same under “More: pack size, expiry”."
+    - "Where to buy says “4 boxes · price not added yet · Add price” for stock with no price; Add price opens Edit item on it, so the price goes on those boxes without adding more."
+  zh-TW:
+    - "日用品：本來就有的品項（用「本來就有」新增的）會記住包裝和到期日。在編輯品項裡，只填了每盒數量或到期日、沒填「買了幾個」時，會和現有的盒數一起存，不會再被丟掉。新增品項的「本來就有」也可以在「更多：每包數量、到期日」填這些。"
+    - "沒有價格的庫存，「哪裡買」會顯示「4 盒 · 還沒填價格 · 補上價格」；按「補上價格」會打開編輯品項，把價格填在這些盒上，不會多加庫存。"
 - version: "1.71.0"
   date: 2026-12-21
   en:

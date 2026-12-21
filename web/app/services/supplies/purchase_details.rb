@@ -14,6 +14,26 @@ module Supplies
     # The person filled in a purchase (the date alone, prefilled with today, doesn't count)
     def self.given?(attributes) = attributes.values_at(:quantity, :total_price).any?(&:present?)
 
+    # Something about the purchase without How many or a price: what it comes in, the expiry, the store
+    # or the brand. Saved with the stock already there (for_stock), never thrown away
+    DETAILS = %i[pack_size expires_on store product_name].freeze
+    def self.details_given?(attributes) = attributes.values_at(*DETAILS).any?(&:present?)
+
+    # Those details for the stock counted before any purchase was logged (Supplies::AddStockDetails):
+    # a purchase with no price, of what was counted then, bought on that day at the latest (the date
+    # box starts at today). With no such stock there is nothing to put them on: How many is asked for
+    def self.for_stock(supply, attributes, user:)
+      stock = AddStockDetails.new(supply)
+      unless stock.batch && stock.counted
+        return SupplyPurchase.new(attributes.merge(supply:, household: supply.household)).tap { it.errors.add(:quantity, :needed_for_details) }
+      end
+
+      bought_on = (Date.parse(attributes[:purchased_on].to_s) rescue nil)
+      bought_on = stock.last_day if bought_on.nil? || bought_on > stock.last_day
+      details = attributes.slice(*DETAILS, :pack_unit, :pack_name).merge(quantity: stock.counted_left, purchased_on: bought_on)
+      stock.entered(details, user:, add_to_ledger: false)
+    end
+
     def self.for_new(supply, attributes, level:, user:, add_to_ledger:)
       purchase = LogPurchase.call(supply, attributes.merge(left_before: 0), user:, add_to_ledger:, dated_back: true)
       return purchase unless purchase.persisted?

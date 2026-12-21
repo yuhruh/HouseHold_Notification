@@ -70,6 +70,8 @@ class SuppliesController < ApplicationController
     end
     attributes[:purchased_on] = Current.household.today if attributes[:purchased_on].blank?
     @purchase = SupplyPurchase.new(attributes)
+    # Already had some › More: what they come in and the expiry, for the stock counted
+    @stock = SupplyPurchase.new(params[:stock_source] == "had" ? stock_params : {})
 
     saved = Supply.transaction do
       raise ActiveRecord::Rollback unless new_category_for(@supply) && @supply.save
@@ -79,6 +81,10 @@ class SuppliesController < ApplicationController
         purchase_failed! unless @purchase.persisted?
       else
         Supplies::RecordCount.call(@supply, @supply.level, user: Current.user)
+        if Supplies::PurchaseDetails.details_given?(@stock.attributes.symbolize_keys)
+          @purchase = Supplies::PurchaseDetails.for_stock(@supply.reload, stock_params.merge(purchased_on: Current.household.today.to_s), user: Current.user)
+          purchase_failed! unless @purchase.persisted? && @purchase.errors.empty?
+        end
       end
       true
     end
@@ -111,6 +117,11 @@ class SuppliesController < ApplicationController
       raise ActiveRecord::Rollback unless new_category_for(@supply) && @supply.update(supply_params.except(:level))
       if editing || Supplies::PurchaseDetails.given?(attributes)
         @purchase = Supplies::PurchaseDetails.for_edit(@supply, attributes, purchase: editing, user: Current.user, add_to_ledger: params[:add_to_ledger] == "1")
+        purchase_failed! unless @purchase.persisted? && @purchase.errors.empty?
+      elsif Supplies::PurchaseDetails.details_given?(attributes)
+        # No How many and no price, but a box size, expiry, store or brand: they go with the stock
+        # already there, never dropped (Supplies::PurchaseDetails.for_stock)
+        @purchase = Supplies::PurchaseDetails.for_stock(@supply, attributes, user: Current.user)
         purchase_failed! unless @purchase.persisted? && @purchase.errors.empty?
       end
       Supplies::StockChanged.call(@supply)
@@ -198,6 +209,10 @@ class SuppliesController < ApplicationController
 
   def purchase_params
     params.fetch(:purchase, {}).permit(*Supplies::PurchaseDetails::FIELDS).to_h.symbolize_keys
+  end
+
+  def stock_params
+    params.fetch(:stock, {}).permit(:pack_size, :pack_unit, :pack_name, :expires_on).to_h.symbolize_keys
   end
 
   # The purchase's errors show at the top of the form, and nothing is saved

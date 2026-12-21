@@ -73,6 +73,7 @@ en:
               after_count: "must be on or before %{date}, the day you counted them"
             quantity:
               fewer_than_counted: "must be at least %{left}, the number you counted on %{date}"
+              needed_for_details: "is needed to save the box size, expiry or store: how many were there? Or clear them."
         supply_price:
           attributes:
             base:
@@ -601,6 +602,8 @@ en:
         other: "%{count} taps"
       open_day: "%{line}: show each tap"
       unchanged_counts: "Counts with no change"
+      price_not_added: "price not added yet"
+      add_price: "Add price"
       where_to_buy: "Where to buy"
       cheapest_at: "Cheapest at %{store}: %{prices}"
       all_bought_at_html: "All bought at <strong>%{store}</strong> · %{times} · last %{date}"
@@ -624,6 +627,7 @@ en:
         one: "1×"
         other: "%{count}×"
       total_spent: "Total spent: %{total} since %{since} · about %{monthly} a month"
+      no_prices: "No prices yet"
       no_purchases: "No purchases yet"
       history: "History"
       no_history: "Nothing yet"
@@ -708,6 +712,8 @@ en:
       stock_used_some: "Used some already?"
       stock_left: "How many are left now?"
       stock_left_hint: "Bought 12 a while ago and 5 are left? Enter 5: the app learns how fast you use them."
+      stock_had_more: "More: pack size, expiry"
+      stock_had_more_hint: "Saved with what you have now. Add the price later from Edit item."
       stock_more: "More: date, store, expiry, pack size"
       stock_have: "How many do you have?"
       stock_have_hint: "Count what you have now. No price needed: add the purchase later from Edit item if you like."

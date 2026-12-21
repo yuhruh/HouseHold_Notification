@@ -69,6 +69,15 @@ module SupplyPricesHelper
     packs.zero? ? t("supplies.counted_in.open_only", rest:) : t("supplies.counted_in.open", packs: whole, rest:)
   end
 
+  # Stock whose purchase has no price yet (details saved with the stock you had, or "Add details"
+  # without a price), with some still left: [purchase, left] for the newest, else nil. Where to buy
+  # points it to Edit item, where the price goes, not to Restock (that would add more stock)
+  def supply_unpriced_stock(supply)
+    brands = supply.brands
+    supply.purchases.reject { it.new_record? || it.priced? }.sort_by { [ -it.purchased_on.jd, -it.created_at.to_f ] }
+          .lazy.map { [ it, brands.left_of(it) ] }.find { |_, left| left.positive? }
+  end
+
   # Which units have the pack size row ("It comes in … of …"): packs, boxes and bags
   def supply_pack_labels = Supply::PACKS.to_h { [ it, t("supplies.form.pack_size", unit: unit_word(it)) ] }
 
@@ -182,7 +191,8 @@ module SupplyPricesHelper
   # the cheapest brand to the dearest (each at its cheapest) and how many there are:
   # "NT$7.0 – 8.6/piece · 4 brands · 2 stores"
   def supply_buy_summary(supply, where)
-    return t("supplies.show.no_purchases") unless where.any?
+    # Bought, with no price yet: "No prices yet", not "No purchases yet" above "4 boxes · price not added yet"
+    return t(supply.purchases.any?(&:persisted?) ? "supplies.show.no_prices" : "supplies.show.no_purchases") unless where.any?
     return t("supplies.show.cheapest_at", store: where.stores.first.name, prices: supply_unit_prices(where.stores.first.best)) unless where.several_brands?
 
     counts = [ t("supplies.show.brand_count", count: where.brands.size), (t("supplies.show.store_count", count: where.stores.size) if where.several_stores?) ]

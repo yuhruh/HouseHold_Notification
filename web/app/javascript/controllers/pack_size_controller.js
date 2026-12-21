@@ -31,7 +31,9 @@ export default class extends Controller {
     const shown = Boolean(this.labelsValue[this.unitTarget.value])
     this.rowTargets.forEach((row) => {
       row.hidden = !shown
-      row.querySelectorAll("input, select").forEach((field) => { field.disabled = !shown })
+      // A row on a side of the form that isn't in use (New item's other stock side) stays off
+      const away = Boolean(row.parentElement?.closest("[hidden]"))
+      row.querySelectorAll("input, select").forEach((field) => { field.disabled = !shown || away })
     })
     if (shown && !this.picked) this.setName(this.unitTarget.value)
   }
@@ -61,11 +63,14 @@ export default class extends Controller {
 
   named() { this.picked = true }
 
+  // Every "It comes in [a box ▾]" on the form follows (New item has one on each stock side)
   setName(word) {
-    if (!this.hasNameTarget || !word || this.nameTarget.value === word) return
-    if (![...this.nameTarget.options].some((option) => option.value === word)) return
-    this.nameTarget.value = word
-    this.nameTarget.dispatchEvent(new Event("change", { bubbles: true }))
+    if (!word) return
+    this.nameTargets.forEach((name) => {
+      if (name.value === word || ![...name.options].some((option) => option.value === word)) return
+      name.value = word
+      name.dispatchEvent(new Event("change", { bubbles: true }))
+    })
     this.picked = false
   }
 }

@@ -6,9 +6,17 @@
     when another store sells it cheaper); buy-view remembers the choice on this device %>
 <% tag_class = "inline-flex items-center whitespace-nowrap rounded-full bg-green-100 px-2 py-0.5 text-xs font-bold text-green-800" %>
 <details id="<%= dom_id(supply, :where_to_buy) %>" class="card-raised rounded-2xl bg-white">
-  <summary class="flex cursor-pointer list-none items-center justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden">
+  <summary class="flex cursor-pointer list-none flex-wrap items-center justify-between gap-x-3 gap-y-1 p-4 [&::-webkit-details-marker]:hidden">
     <span class="shrink-0 whitespace-nowrap font-bold"><%= t("supplies.show.where_to_buy") %></span>
     <span class="min-w-0 truncate text-sm text-gray-600"><%= supply_buy_summary(supply, where) %> ▾</span>
+    <% if policy(supply).update? && supply.archived_at.nil? && (unpriced = supply_unpriced_stock(supply)) %>
+      <%# Bought, but what it cost isn't known: the price goes on Edit item, with that purchase open %>
+      <span data-unpriced class="basis-full text-sm text-gray-700">
+        <%= safe_join([ supply_count(supply, unpriced.last), t("supplies.show.price_not_added") ], " · ") %> ·
+        <%= link_to t("supplies.show.add_price"), edit_household_supply_path(Current.household, supply, purchase_id: unpriced.first.id), data: modal_link_data,
+              class: "font-bold text-blue-800 underline-offset-2 hover:underline" %>
+      </span>
+    <% end %>
   </summary>
   <% if where.any? %>
     <div class="border-t border-gray-200 px-4">

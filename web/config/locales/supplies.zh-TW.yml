@@ -73,6 +73,7 @@ zh-TW:
               after_count: "要在 %{date}（你盤點的那天）或之前"
             quantity:
               fewer_than_counted: "至少要 %{left}，也就是你 %{date} 盤點的數量"
+              needed_for_details: "要填才能存每盒數量、到期日或商店：共有幾個？或把它們清空。"
         supply_price:
           attributes:
             base:
@@ -597,6 +598,8 @@ zh-TW:
         other: "按了 %{count} 次"
       open_day: "%{line}：看每一次"
       unchanged_counts: "數量沒變的盤點"
+      price_not_added: "還沒填價格"
+      add_price: "補上價格"
       where_to_buy: "去哪買"
       cheapest_at: "%{store} 最便宜：%{prices}"
       all_bought_at_html: "都在 <strong>%{store}</strong> 買 · %{times} · 最近 %{date}"
@@ -620,6 +623,7 @@ zh-TW:
         one: "1 次"
         other: "%{count} 次"
       total_spent: "總花費：%{since}起 %{total} · 每月約 %{monthly}"
+      no_prices: "還沒有價格"
       no_purchases: "還沒有購買記錄"
       history: "記錄"
       no_history: "還沒有記錄"
@@ -704,6 +708,8 @@ zh-TW:
       stock_used_some: "已經用掉一些？"
       stock_left: "現在還剩幾個？"
       stock_left_hint: "例如之前買了 12 個、現在剩 5 個，就填 5，App 就能算出用得多快。"
+      stock_had_more: "更多：每包數量、到期日"
+      stock_had_more_hint: "會和現在的數量一起存。價格之後可以在「編輯項目」補上。"
       stock_more: "更多：日期、商店、到期日、每包數量"
       stock_have: "現在有幾個？"
       stock_have_hint: "數一下現在有的數量。不用填價格，之後想補購買記錄可以在「編輯項目」加上。"

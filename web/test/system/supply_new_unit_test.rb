@@ -46,9 +46,8 @@ class SupplyNewUnitTest < ActionDispatch::SystemTestCase
     assert_selector "select[name='purchase[pack_unit]'] option[value='#{unit.key}']", visible: :all, text: "drops"
     shot "2-picked"
     find("button[type=submit]", text: "Save").click
-    assert_selector "h1", text: "Eye drops", wait: 5
+    assert_selector "[data-tip=used_one]", text: "Used 1 drop", wait: 5
     assert_equal unit.key, drops.reload.unit
-    assert_selector "[data-tip=used_one]", text: "Used 1 drop"
   end
 
   test "phone: tablets out of a box of 30, the empty box's question, and Used 1 box as the button" do

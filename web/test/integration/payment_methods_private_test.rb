@@ -25,7 +25,7 @@ class PaymentMethodsPrivateTest < ActionDispatch::IntegrationTest
     sign_in_as @rita
     get household_payment_methods_path(@home)
     assert_select "h1", /我的付款方式/
-    assert_select "[data-only-yours]", /只有你看得到/
+    assert_select "[data-only-yours]", "🔒 只有你看得到這些。其他成員有自己的付款方式：Alex 付的帳單會顯示「Alex 的付款方式」。"
     assert_select "li[data-payment-method='#{@rita_card.id}']", 1
     assert_select "li[data-payment-method='#{@alex_card.id}']", 0
     assert_no_match "Blue card", response.body
@@ -122,6 +122,16 @@ class PaymentMethodsPrivateTest < ActionDispatch::IntegrationTest
     post looks_right_household_payment_methods_path(@home)
     follow_redirect!
     assert_select "[data-picked-for-you]", 0
+    assert_select "[data-mine-kept]", /這 1 個都是你的了/
+    assert_select "#notice", 0, "the ✓ line is in the box's place, not the notice at the top"
     assert_not used.reload.auto_assigned
+    get household_payment_methods_path(@home)
+    assert_select "[data-mine-kept]", 0, "only once"
+  end
+
+  test "alone in the household, the 🔒 line has no example" do
+    sign_in_as users(:google_only)
+    get household_payment_methods_path(households(:parents))
+    assert_select "[data-only-yours]", "🔒 只有你看得到這些。"
   end
 end

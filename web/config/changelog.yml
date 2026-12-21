@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.73.1"
+  date: 2026-12-21
+  en:
+    - "My Payment Methods: “They're mine” now answers with a green ✓ line where the box was (“All 18 are yours…”), and the 🔒 line names someone in your household instead of a sample name."
+  zh-TW:
+    - "我的付款方式：按「都是我的」後，原本的提示會變成綠色的 ✓（「這 18 個都是你的了…」）；🔒 那一行的例子會用你家裡的成員名字，不再用範例名字。"
 - version: "1.73.0"
   date: 2026-12-21
   en:

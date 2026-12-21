@@ -7,7 +7,12 @@
     <%= page_title("payment.png", t(".title")) %>
     <% if writer %><%= link_to t(".new"), new_household_payment_method_path(Current.household), class: "btn-press rounded-xl bg-blue-200 text-gray-900 px-3.5 py-2 font-medium" %><% end %>
   </div>
-  <p data-only-yours class="text-sm text-gray-700">🔒 <%= t(".only_yours") %></p>
+  <p data-only-yours class="text-sm text-gray-700">🔒 <%= @example_member ? t(".only_yours_example", name: @example_member) : t(".only_yours") %></p>
+  <% if flash[:mine_kept] %>
+    <div data-mine-kept role="status" class="flex items-center gap-2 rounded-xl border-2 border-green-600 bg-green-50 px-3 py-2.5 text-sm font-medium text-green-900">
+      <span aria-hidden="true">✓</span><p class="min-w-0 flex-1"><%= t(".mine_kept", count: flash[:mine_kept].to_i) %></p>
+    </div>
+  <% end %>
   <% if @picked_for_you.positive? %>
     <%# Once, after methods became personal: these went to you as the one who used them most %>
     <div data-picked-for-you class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border-2 border-amber-500 bg-amber-50 px-3 py-2.5 text-sm text-amber-950">

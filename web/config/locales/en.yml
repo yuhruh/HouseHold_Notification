@@ -221,7 +221,8 @@ en:
             - "The activity log shows who did what."
             - "The ledger home has one Bills card: what's to pay (overdue, due in 30 days and the most urgent bills) and the last 3 bills paid. Recurring Bills, Categories and Payment Methods sit below it under Ledger Setup."
             - "My Account: your photo, language, time zone, reminder time and theme; change your email or password, connect Google, choose notifications for each ledger, and see the devices you're signed in on (sign out the others in one tap)."
-            - "Payment Methods: one never used can be deleted; one in use says what uses it (your own spending counted, others' never shown) and offers Archive."
+            - "My Payment Methods are private: only the member who adds a method sees it in Settings and in every Paid with menu. A bill another member paid with theirs shows “Alex's method”, never the card name or last digits, and Analysis groups it as “Alex's methods”."
+            - "Edit › Belongs To hands a method to another member; ⋯ on each row has Edit, Archive and Delete. One never used can be deleted; one in use says what uses it (your own spending counted, others' never shown) and offers Archive."
             - "The app updates itself; Ledger Settings → App Version lists what's new."
         photos:
           title: "Photos"
@@ -952,7 +953,11 @@ en:
       title: "My Payment Methods"
       new: "New Payment Method"
       more: "More for %{name}"
-      only_yours: "Only you see these. Other members keep their own, and on a shared bill you see “Alex's method” for theirs."
+      only_yours: "Only you see these."
+      only_yours_example: "Only you see these. Other members keep their own: a bill %{name} paid shows “%{name}'s method”."
+      mine_kept:
+        one: "It's yours. You can still give it away: ⋯ › Edit › Belongs To."
+        other: "All %{count} are yours. You can still give one away: ⋯ › Edit › Belongs To."
       picked_for_you:
         one: "Payment methods are each member's own now. This one was given to you because you used it most. Not yours? Edit › Belongs To."
         other: "Payment methods are each member's own now. These %{count} were given to you because you used them most. Not yours? Edit › Belongs To."

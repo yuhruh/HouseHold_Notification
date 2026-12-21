@@ -10,6 +10,9 @@ class PaymentMethodsController < ApplicationController
     authorize PaymentMethod
     @payment_methods = mine.order(Arel.sql("archived_at IS NOT NULL"), :name)
     @picked_for_you = @payment_methods.count(&:auto_assigned)
+    # The 🔒 line's example: another member by name ("a bill Sam paid shows 'Sam's method'"), none when alone
+    other = Current.household.memberships.where.not(user_id: Current.user.id).includes(:user).map(&:user).min_by { helpers.member_name(it).downcase }
+    @example_member = other && helpers.member_name(other)
     @uses = PaymentMethod.uses_by_id(Current.household, viewer: Current.user)
   end
 
@@ -63,7 +66,9 @@ class PaymentMethodsController < ApplicationController
   # "These were picked for you" is right: the line goes
   def looks_right
     authorize PaymentMethod
-    mine.where(auto_assigned: true).update_all(auto_assigned: false)
+    kept = mine.where(auto_assigned: true).update_all(auto_assigned: false)
+    # A green ✓ line where the amber one was, this once (not the notice at the top)
+    flash[:mine_kept] = kept if kept.positive?
     redirect_to household_payment_methods_path(Current.household), status: :see_other
   end
 

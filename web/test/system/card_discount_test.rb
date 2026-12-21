@@ -121,8 +121,8 @@ class CardDiscountTest < ActionDispatch::SystemTestCase
 
   test "what kind: filled in from the payment method's last one; Change shows chips; + Other… types a new one" do
     water = @record.category
-    pay = @home.payment_methods.create!(name: "LINE Pay", kind: "other")
-    card = @home.payment_methods.create!(name: "Card", kind: "card")
+    pay = @home.payment_methods.create!(name: "LINE Pay", kind: "other", user: users(:alex))
+    card = @home.payment_methods.create!(name: "Card", kind: "card", user: users(:alex))
     @home.records.create!(record_type: "expense", category: water, period: Period.parse(2026, "6月-7月"), amount_required: 500, amount_paid: 400,
       amount_discount: 100, discount_kind: "LINE Points", paid_on: Date.new(2026, 8, 5), payment_method: pay)
     @home.records.create!(record_type: "expense", category: water, period: Period.parse(2026, "8月-9月"), amount_required: 500, amount_paid: 450,
@@ -170,7 +170,7 @@ class CardDiscountTest < ActionDispatch::SystemTestCase
   end
 
   test "Record Payment fits a 390×664 phone screen: no discount, a discount with its kind, Change, Partly paid; Edit Payment too" do
-    pay = @home.payment_methods.create!(name: "LINE Pay", kind: "other")
+    pay = @home.payment_methods.create!(name: "LINE Pay", kind: "other", user: users(:alex))
     @home.records.create!(record_type: "expense", category: @record.category, period: Period.parse(2026, "6月-7月"), amount_required: 500, amount_paid: 400,
       amount_discount: 100, discount_kind: "LINE Points", paid_on: Date.new(2026, 8, 5), payment_method: pay)
     @home.records.create!(record_type: "expense", category: @record.category, period: Period.parse(2026, "4月-5月"), amount_required: 500, amount_paid: 450,

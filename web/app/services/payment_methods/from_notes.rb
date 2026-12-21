@@ -3,7 +3,9 @@ module PaymentMethods
   # free text in the note. Finds the payment keywords in the notes of records that have no payment
   # method, suggests one method per keyword, and applies the choices: payment_method is filled only
   # where it is blank and notes never change. A note matching several keywords uses the one listed
-  # first. The choices are saved as PaymentKeyword rows, which imports reuse.
+  # first. The choices are saved as PaymentKeyword rows, which imports reuse. Only `user`'s own methods
+  # are offered and made (PaymentMethod is each member's own); a keyword saved with another member's
+  # method is suggested again.
   class FromNotes
     # [keyword, suggested new method name, kind], in default priority order. "全支付(玉山ubear)"
     # counts under the card (ubear), so 全支付 itself is not a keyword.
@@ -19,8 +21,9 @@ module PaymentMethods
 
     Keyword = Data.define(:keyword, :choice, :suggestion, :count, :examples)
 
-    def initialize(household)
+    def initialize(household, user:)
       @household = household
+      @user = user
     end
 
     # Keywords that match at least one note, in priority order, with their default choice and the
@@ -102,13 +105,14 @@ module PaymentMethods
     # Saved keywords keep their order; dictionary keywords not saved yet follow in dictionary order
     def ordered_keywords = (saved.map(&:keyword) + DICTIONARY.map(&:first)).uniq
 
-    def active_methods = @active_methods ||= @household.payment_methods.active.order(:name).to_a
+    def mine = @household.payment_methods.of(@user)
+    def active_methods = @active_methods ||= mine.active.order(:name).to_a
 
     def default_choice(keyword)
       row = saved.find { |k| k.keyword == keyword }
       if row
         return SKIP if row.payment_method.nil?
-        return "pm:#{row.payment_method_id}" if row.payment_method.archived_at.nil?
+        return "pm:#{row.payment_method_id}" if row.payment_method.archived_at.nil? && row.payment_method.mine?(@user)
       end
       found = active_methods.find { |pm| PaymentKeyword.match?(keyword, pm.name) }
       return "pm:#{found.id}" if found
@@ -124,8 +128,7 @@ module PaymentMethods
       when /\Anew:([a-z_]+):(.+)\z/m
         kind, name = $1, $2.strip.first(40)
         return nil unless PaymentMethod.kinds.key?(kind) && name.present?
-        @household.payment_methods.find_by(name:, archived_at: nil) ||
-          @household.payment_methods.create!(name:, kind:).tap { yield }
+        mine.find_by(name:, archived_at: nil) || mine.create!(name:, kind:).tap { yield }
       end
     end
 

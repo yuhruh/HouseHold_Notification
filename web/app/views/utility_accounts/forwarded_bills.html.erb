@@ -41,7 +41,7 @@
           </div>
           <div class="space-y-1">
             <%= form.label :payment_method_id, class: "block text-sm font-medium" %>
-            <%= form.collection_select :payment_method_id, household.payment_methods.active.order(:name), :id, :name, { include_blank: t("#{f}.no_payment_method") }, class: field %>
+            <%= form.collection_select :payment_method_id, payment_method_options(@account), :last, :first, { include_blank: t("#{f}.no_payment_method") }, class: field %>
             <p class="text-sm text-gray-600"><%= t("#{f}.payment_method_hint") %></p>
           </div>
           <% if owner %>

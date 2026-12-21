@@ -1,6 +1,6 @@
 # "+ New payment method…", the last choice on a form's Payment Method menu (payment_method_id "new"): the
 # method typed in under it is added with the form's own save, so it shows in Settings › Payment Methods
-# right away. A name the household already has (ignoring case and spaces) picks that one instead.
+# right away, as yours. A name you already have (ignoring case and spaces) picks that one instead.
 module InlinePaymentMethod
   extend ActiveSupport::Concern
   NEW = "new"
@@ -14,11 +14,11 @@ module InlinePaymentMethod
 
     attrs = params.fetch(:new_payment_method, {}).permit(:name, :kind, :last4)
     name = attrs[:name].to_s.squish
-    existing = Current.household.payment_methods.active.find_by("LOWER(name) = ?", name.downcase) if name.present?
+    existing = Current.household.payment_methods.of(Current.user).active.find_by("LOWER(name) = ?", name.downcase) if name.present?
     return existing if existing
 
     authorize PaymentMethod, :create?
-    Current.household.payment_methods.new(name:, kind: attrs[:kind].presence || "other",
+    Current.household.payment_methods.of(Current.user).new(name:, kind: attrs[:kind].presence || "other",
       last4: (attrs[:last4].to_s.strip.presence if attrs[:kind].in?(PaymentMethod::KINDS_WITH_LAST4)))
   end
 

@@ -10,6 +10,13 @@
   <%= form.label :last4, class: "block text-sm font-medium" %>
   <%= form.text_field :last4, maxlength: 4, inputmode: "numeric", pattern: "\\d{4}", autocomplete: "off", class: field, "aria-describedby": "last4_hint" %>
   <p id="last4_hint" class="text-sm text-gray-600"><%= t("payment_methods.inline.last4_hint") %></p>
+  <% others = payment_method.persisted? ? Current.household.memberships.where(role: %w[owner co_owner]).where.not(user_id: Current.user.id).includes(:user).map(&:user) : [] %>
+  <% if others.any? %>
+    <%# Give it to the member it really belongs to: it leaves your list and theirs gets it %>
+    <%= form.label :user_id, t("payment_methods.form.belongs_to"), class: "block text-sm font-medium" %>
+    <%= form.select :user_id, [ [ t("payment_methods.form.you"), Current.user.id ] ] + others.map { [ member_name(it), it.id ] }, {}, class: field, "aria-describedby": "belongs_to_hint" %>
+    <p id="belongs_to_hint" class="text-sm text-gray-600"><%= t("payment_methods.form.belongs_to_hint") %></p>
+  <% end %>
   <div class="flex gap-3">
     <%= form.button type: "submit", name: nil, class: "btn-press inline-flex items-center gap-1.5 rounded-xl bg-blue-200 text-gray-900 cursor-pointer px-3.5 py-2 font-medium" do %><%= image_tag "icons/save.png", alt: "", class: "h-5 w-5 object-contain" %><span><%= t("records.form.save") %></span><% end %>
     <%= cancel_link(household_payment_methods_path(Current.household)) %>

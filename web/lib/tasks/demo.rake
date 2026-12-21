@@ -51,8 +51,8 @@ module Demo
       ac, filter = cat.("maintenance", "冷氣清洗"), cat.("maintenance", "濾網/濾芯更換")
       house_tax, land_tax = cat.("tax", "房屋稅"), cat.("tax", "地價稅")
 
-      card = home.payment_methods.create!(name: "Credit card", kind: "card", last4: "1234")
-      bank = home.payment_methods.create!(name: "Bank transfer", kind: "bank")
+      card = home.payment_methods.create!(name: "Credit card", kind: "card", last4: "1234", user:)
+      bank = home.payment_methods.create!(name: "Bank transfer", kind: "bank", user:)
 
       today = home.today
       paid = ->(category, period, amount, paid_on, method = card) do

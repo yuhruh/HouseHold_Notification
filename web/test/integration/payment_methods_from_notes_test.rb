@@ -44,7 +44,7 @@ class PaymentMethodsFromNotesTest < ActionDispatch::IntegrationTest
   end
 
   test "a new record's form knows the latest payment method per category" do
-    card = @home.payment_methods.create!(name: "玉山 ubear 卡", kind: "card")
+    card = @home.payment_methods.create!(name: "玉山 ubear 卡", kind: "card", user: users(:alex))
     @ubear.update!(payment_method: card)
     sign_in_as users(:alex)
     get new_household_record_path(@home)

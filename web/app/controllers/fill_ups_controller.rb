@@ -102,11 +102,11 @@ class FillUpsController < ApplicationController
   def vehicles = @vehicles ||= Vehicle.name_all(Current.household.vehicles.active.ordered.to_a)
 
   # Today, you as who filled up, the vehicle's usual fuel, and from its last fill-up: the station and
-  # payment method. Paid is left for you to type
+  # payment method (if it's yours). Paid is left for you to type
   def new_fill_up(vehicle)
     last = Current.household.fill_ups.where(vehicle:).order(filled_on: :desc, odometer: :desc).first
     Current.household.fill_ups.new(vehicle:, filled_on: Current.household.today, fuel: vehicle.fuel, filled_by: Current.user, full_tank: true,
-                                   discount_mode: "per_litre", payment_method_id: last&.payment_method_id, station: last&.station,
+                                   discount_mode: "per_litre", payment_method_id: (last.payment_method_id if last&.payment_method&.mine?(Current.user)), station: last&.station,
                                    brand: last&.brand, cpc_station_code: last&.cpc_station_code, paid_edited: true)
   end
 
@@ -168,8 +168,7 @@ class FillUpsController < ApplicationController
     if permitted.key?(:vehicle_id) && vehicles.none? { it.id.to_s == permitted[:vehicle_id].to_s } && permitted[:vehicle_id].to_s != @fill_up&.vehicle_id.to_s
       permitted[:vehicle_id] = nil
     end
-    permitted[:payment_method_id] = nil if permitted.key?(:payment_method_id) && !Current.household.payment_methods.exists?(id: permitted[:payment_method_id])
-    permitted
+    own_payment_method(permitted, @fill_up&.payment_method_id_was)
   end
 
   # A station typed for a scanned invoice is remembered for that seller, so the next scan fills it in

@@ -243,7 +243,7 @@ class SpendingsTest < ActionDispatch::IntegrationTest
   end
 
   test "Paid with: a viewer has no + Add New…; an archived method stays on its old spending" do
-    card = @home.payment_methods.create!(name: "舊卡", kind: "card")
+    card = @home.payment_methods.create!(name: "舊卡", kind: "card", user: users(:alex))
     lunch = @home.spendings.create!(user: @alex, kind: @food, spent_on: Date.new(2026, 12, 16), amount: 100, payment_method: card)
     card.update!(archived_at: Time.current)
     sign_in_as @alex
@@ -256,7 +256,7 @@ class SpendingsTest < ActionDispatch::IntegrationTest
   end
 
   test "Find: folded until opened; words alone look in every year, newest first, grouped by year and month" do
-    cash = @home.payment_methods.create!(name: "現金", kind: "cash")
+    cash = @home.payment_methods.create!(name: "現金", kind: "cash", user: users(:alex))
     @home.spendings.create!(user: @alex, kind: @food, spent_on: Date.new(2019, 9, 21), amount: 180, note: "牛肉麵", payment_method: cash)
     @home.spendings.create!(user: @alex, kind: @food, spent_on: Date.new(2018, 3, 2), amount: 150, note: "紅燒牛肉麵")
     @home.spendings.create!(user: @alex, kind: kind(@alex, "剪髮"), spent_on: Date.new(2016, 3, 5), amount: 360, note: "聚餐", memo: "巷口牛肉麵店")

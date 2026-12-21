@@ -47,8 +47,9 @@ class RecordsController < ApplicationController
     return redirect_to household_record_path(Current.household, @record) if @record.recurring_template_id
     today = Date.current
     @continues = @record
-    @record = Current.household.records.new(@continues.slice(:record_type, :category_id, :title, :details, :payment_method_id, :currency)
-      .merge(period_year: today.year, period_start_month: today.month, period_end_month: today.month, paid_on: today))
+    @record = Current.household.records.new(@continues.slice(:record_type, :category_id, :title, :details, :currency)
+      .merge(period_year: today.year, period_start_month: today.month, period_end_month: today.month, paid_on: today,
+             payment_method_id: (@continues.payment_method_id if @continues.payment_method&.mine?(Current.user))))
     render :new
   end
 
@@ -147,9 +148,9 @@ class RecordsController < ApplicationController
   end
 
   def assign(record)
-    record.assign_attributes(params.expect(record: %i[category_id title details period_year period_start_month period_end_month
+    record.assign_attributes(own_payment_method(params.expect(record: %i[category_id title details period_year period_start_month period_end_month
       currency amount_required amount_paid amount_discount discount_kind payable_from due_on paid_on payment_method_id payment_note next_due_on reminder_frequency
-      reminder_starts_on bill_number lock_version]))
+      reminder_starts_on bill_number lock_version]), record.payment_method_id_was))
     # Another household's category is only rejected by validation; its type isn't read either
     category = record.category if record.category&.household_id == Current.household.id
     record.record_type = category&.record_type

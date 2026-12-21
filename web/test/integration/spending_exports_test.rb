@@ -10,7 +10,7 @@ class SpendingExportsTest < ActionDispatch::IntegrationTest
     travel_to Time.zone.local(2026, 12, 17, 12)
     SpendingKind.seed_for(@alex, @home)
     @food = @home.spending_kinds.find_by!(user: @alex, name_zh: "餐飲")
-    @card = @home.payment_methods.create!(name: "信用卡", kind: "card", last4: "1234")
+    @card = @home.payment_methods.create!(name: "信用卡", kind: "card", last4: "1234", user: users(:alex))
     add(Date.new(2019, 9, 21), 180, "牛肉麵", memo: "和同事", method: @card)
     add(Date.new(2019, 1, 5), 120.5, "早餐")
     add(Date.new(2025, 3, 2), 65, "=SUM(A1)")

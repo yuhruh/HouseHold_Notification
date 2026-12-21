@@ -1,5 +1,10 @@
+# Each member's own (user): only the one who added it sees it, in Settings and every "Paid with" menu.
+# On a shared bill, fill-up or account another member paid with it, others see "Alex's method" (label_for),
+# never its name or last digits. `auto_assigned`: given to its owner when methods became personal (the
+# member who used it most), until they say it's right or give it to someone else
 class PaymentMethod < ApplicationRecord
   belongs_to :household
+  belongs_to :user, optional: true
   has_many :records, dependent: :restrict_with_error
   has_many :spendings, dependent: :restrict_with_error
   has_many :fill_ups, dependent: :restrict_with_error
@@ -44,4 +49,16 @@ class PaymentMethod < ApplicationRecord
   def label = last4.present? ? "#{name} ··#{last4}" : name
 
   scope :active, -> { where(archived_at: nil) }
+  scope :of, ->(user) { where(user:) }
+
+  def mine?(viewer) = viewer.present? && user_id == viewer.id
+
+  # What `viewer` may see of it: the label for its owner, "Alex's method" for everyone else ("a former
+  # member's method" once its owner is gone)
+  def label_for(viewer)
+    return label if mine?(viewer)
+
+    owner = user && household.memberships.exists?(user_id:) ? user : nil
+    owner ? I18n.t("payment_methods.someones", name: owner.display_name.presence || owner.email_address.to_s.split("@").first) : I18n.t("payment_methods.former_members")
+  end
 end

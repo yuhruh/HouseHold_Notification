@@ -18,7 +18,7 @@ module ForwardedBillsPage
   end
 
   def update
-    @account.assign_attributes(params.expect(account_class.model_name.param_key => %i[customer_code category_id payment_method_id]))
+    @account.assign_attributes(own_payment_method(params.expect(account_class.model_name.param_key => %i[customer_code category_id payment_method_id]), @account.payment_method_id_was))
     if @account.save
       redirect_to page_path, notice: t(".saved")
     else

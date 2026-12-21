@@ -66,7 +66,7 @@ module RecordsHelper
       case status
       when :paid
         [ t("#{scope}.paid_on", date: l(record.paid_on)),
-          [ paid_with_discount(record), record.payment_method&.name ].compact.join(" · ") ]
+          [ paid_with_discount(record), paid_with(record.payment_method) ].compact.join(" · ") ]
       when :overdue
         [ [ Reminders::Wording.relative("bill", record.due_on, today).upcase_first, left_text ].compact.join(" · "),
           t("#{scope}.was_due", date: l(record.due_on)) ]
@@ -104,7 +104,7 @@ module RecordsHelper
       case status
       when :paid
         [ t("#{scope}.done_on", date: l(record.paid_on)),
-          [ (t("#{scope}.spent", amount: money(record.amount_paid, record.currency)) if record.amount_paid), record.payment_method&.name ].compact.join(" · ") ]
+          [ (t("#{scope}.spent", amount: money(record.amount_paid, record.currency)) if record.amount_paid), paid_with(record.payment_method) ].compact.join(" · ") ]
       when :overdue
         [ Reminders::Wording.relative("bill", record.due_on, today).upcase_first, [ t("#{scope}.was_due", date: l(record.due_on)), expected ].compact.join(" · ") ]
       else
@@ -130,16 +130,18 @@ module RecordsHelper
   end
 
   # `add`: the last choice is "+ New payment method…" (InlinePaymentMethod), for those who may add one
+  # Your active methods, and the one it has now (archived, or another member's: "Alex's method", kept
+  # unless you pick one of yours)
   def payment_method_options(record, add: false)
-    options = Current.household.payment_methods.where(archived_at: nil).or(Current.household.payment_methods.where(id: record.payment_method_id))
-      .order(:name).map { |pm| [ pm.label, pm.id ] }
+    options = my_payment_methods.active.or(Current.household.payment_methods.where(id: record.payment_method_id))
+      .includes(:user).sort_by { [ it.mine?(Current.user) ? 0 : 1, it.name ] }.map { |pm| [ paid_with(pm), pm.id ] }
     add && policy(PaymentMethod).create? ? options << [ t("payment_methods.inline.add"), InlinePaymentMethod::NEW ] : options
   end
 
   # New records start with the payment method of the household's latest record in the same
-  # category (latest paid first): { "category_id" => payment_method_id }, active methods only
+  # category (latest paid first): { "category_id" => payment_method_id }, your active methods only
   def last_payment_methods
-    active = Current.household.payment_methods.active.pluck(:id).to_set
+    active = my_payment_methods.active.pluck(:id).to_set
     Current.household.records.where.not(payment_method_id: nil).order(Arel.sql("paid_on DESC NULLS LAST"), id: :desc)
       .pluck(:category_id, :payment_method_id).each_with_object({}) { |(category, pm), map| map[category.to_s] ||= pm if active.include?(pm) }
   end
@@ -176,7 +178,7 @@ module RecordsHelper
       type: p[:type] && t("records.types.#{p[:type]}", default: p[:type]),
       category_id: p[:category_id] && household.categories.find_by(id: p[:category_id])&.name,
       status: p[:status] && t("records.status.#{p[:status]}", default: p[:status]),
-      payment_method_id: p[:payment_method_id] && household.payment_methods.find_by(id: p[:payment_method_id])&.name
+      payment_method_id: p[:payment_method_id] && paid_with(household.payment_methods.find_by(id: p[:payment_method_id]))
     }
     labels.compact_blank.map { |key, label| [ label.to_s, household_records_path(household, p.except(key)) ] }
   end

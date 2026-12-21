@@ -128,7 +128,7 @@ module Imports
       notes = rows.select { |r| %w[new deleted].include?(r["kind"]) || (r["kind"] == "update" && no_method.include?(r["record_id"])) }
         .filter_map { |r| r["values"]["payment_note"].presence }
       saved.select { |k| notes.any? { |note| PaymentKeyword.match?(k.keyword, note) } }.map do |k|
-        method = k.payment_method if k.payment_method&.archived_at.nil?
+        method = k.payment_method if k.payment_method&.archived_at.nil? && k.payment_method.mine?(@user)
         { "keyword" => k.keyword, "choice" => method ? "pm:#{method.id}" : PaymentMethods::FromNotes::SKIP }
       end
     end

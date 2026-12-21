@@ -926,6 +926,13 @@ zh-TW:
       past_hint: "同類別、同明細的較早記錄，由新到舊。"
       past_see_all: "在記錄頁看全部 ›"
   payment_methods:
+    someones: "%{name} 的付款方式"
+    someones_all: "%{name} 的付款方式"
+    former_members: "已離開的成員的付款方式"
+    form:
+      belongs_to: "屬於"
+      you: "你"
+      belongs_to_hint: "只有擁有者看得到。給了其他成員後，它會從你的清單和付款方式選單中移除。"
     inline:
       add: "＋ 新增付款方式…"
       title: "新增付款方式"
@@ -942,8 +949,14 @@ zh-TW:
       cash: "現金"
       other: "其他"
     index:
-      title: "付款方式"
+      title: "我的付款方式"
       new: "新增付款方式"
+      more: "「%{name}」的更多動作"
+      only_yours: "只有你看得到這些。其他成員有自己的付款方式；共用的帳單上，他們的會顯示成「Alex 的付款方式」。"
+      picked_for_you:
+        one: "現在每位成員的付款方式只有自己看得到。這 1 個是你用得最多的，所以給了你。不是你的？到「編輯 › 屬於」改。"
+        other: "現在每位成員的付款方式只有自己看得到。這 %{count} 個是你用得最多的，所以給了你。不是你的？到「編輯 › 屬於」改。"
+      looks_right: "都是我的"
       empty: "還沒有付款方式。"
       edit: "編輯"
       archive: "封存"
@@ -1012,6 +1025,7 @@ zh-TW:
       created: "已新增付款方式。"
     update:
       saved: "已儲存。"
+      given: "「%{name}」現在是 %{member} 的了，只有他們看得到。"
   imports:
     new:
       title: "從試算表匯入"

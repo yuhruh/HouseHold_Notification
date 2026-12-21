@@ -90,7 +90,7 @@ module Imports
 
     # [[keyword, payment method or nil]] in priority order; a changed choice is saved for next time
     def resolve_payment_keywords
-      methods = @household.payment_methods.active.index_by { |pm| "pm:#{pm.id}" }
+      methods = @household.payment_methods.of(@user).active.index_by { |pm| "pm:#{pm.id}" }
       Array(@choices["payment_keywords"]).map do |entry|
         method = methods[entry["choice"]]
         @household.payment_keywords.find_by(keyword: entry["keyword"])&.update!(payment_method: method)

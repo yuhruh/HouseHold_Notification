@@ -116,7 +116,7 @@
           table: { columns: [ t(".amount") ], rows: (q.bills? ? q.by_category : []).map { |c, v| [ c.name, [ v ] ] } + q.spending_by_kind.map { |k, v| [ @charts.spending_kind_label(k), [ v ] ] } } %>
     <% if q.bills? %>
     <%= render "chart", title: t(".payment_methods"), option: @charts.payment_methods,
-          table: { columns: [ t(".amount") ], rows: q.by_payment_method.map { |pm, v| [ pm&.name || t(".no_payment_method"), [ v ] ] } } %>
+          table: { columns: [ t(".amount") ], rows: q.by_payment_method(viewer: Current.user).map { |pm, v| [ pm&.name || t(".no_payment_method"), [ v ] ] } } %>
     <div class="lg:col-span-2">
       <%= render "chart", title: t(".boxplot"), option: @charts.boxplot,
             table: { columns: [ t(".min"), "Q1", t(".median"), "Q3", t(".max"), t(".count") ],

@@ -7,7 +7,7 @@ class DashboardQueryTest < ActiveSupport::TestCase
     @water = @home.categories.find_by!(name_zh: "水費")
     @power = @home.categories.find_by!(name_zh: "電費")
     @fee = @home.categories.find_by!(name_zh: "社區管理費")
-    @card = @home.payment_methods.create!(name: "玉山 ubear", kind: "card")
+    @card = @home.payment_methods.create!(name: "玉山 ubear", kind: "card", user: users(:alex))
     paid(@water, "1月-2月", 580, Date.new(2026, 4, 14), payment_method: @card)
     paid(@water, "12月-1月", 600, Date.new(2026, 2, 15), year: 2025)
     paid(@fee, "全年", 48_005, Date.new(2026, 1, 28), payment_method: @card)

@@ -54,7 +54,7 @@ module Spendings
       def foreign_accounts = accounts.select { it.rate.present? && BigDecimal(it.rate) != 1 }
 
       def my_kinds = @my_kinds ||= @household.spending_kinds.where(user: @user).active.ordered.to_a
-      def methods = @methods ||= @household.payment_methods.active.order(:name).to_a
+      def methods = @methods ||= @household.payment_methods.of(@user).active.order(:name).to_a
       def target_kind(id) = my_kinds.find { it.id.to_s == id.to_s }
       def target_method(id) = methods.find { it.id.to_s == id.to_s }
       def kind_for(id) = kinds.find { it.id == id }

@@ -8,8 +8,8 @@ class PaymentMethodsDeleteTest < ActionDispatch::IntegrationTest
     @alex = users(:alex)
     Categories::Seed.call(@home)
     @water = @home.categories.find_by!(name_zh: "水費")
-    @test_card = @home.payment_methods.create!(name: "test", kind: "card", last4: "3344")
-    @bank = @home.payment_methods.create!(name: "中信轉帳", kind: "bank")
+    @test_card = @home.payment_methods.create!(name: "test", kind: "card", last4: "3344", user: users(:alex))
+    @bank = @home.payment_methods.create!(name: "中信轉帳", kind: "bank", user: users(:alex))
     2.times { @home.records.create!(record_type: "expense", category: @water, period: Period.parse(2026, "1月"), payment_method: @bank) }
     SpendingKind.seed_for(@alex, @home)
     @home.spendings.create!(user: @alex, kind: @home.spending_kinds.where(user: @alex).first, spent_on: Date.new(2026, 12, 16), amount: 120, payment_method: @bank)
@@ -34,7 +34,7 @@ class PaymentMethodsDeleteTest < ActionDispatch::IntegrationTest
     sign_in_as @alex
     get household_payment_methods_path(@home)
     row = "li[data-payment-method='#{@bank.id}']"
-    assert_select "#{row} button[type=button][data-action='reveal#show']", /刪除/
+    assert_select "#{row} button[type=button][data-action^='reveal#show']", /刪除/
     assert_select "#{row} [data-payment-method-why][hidden]" do
       assert_select "p", "「中信轉帳」不能刪除：2 筆帳單、1 筆花費用了它。"
       assert_select "form[action=?] button", archive_household_payment_method_path(@home, @bank), /封存「中信轉帳」/
@@ -77,12 +77,12 @@ class PaymentMethodsDeleteTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "a viewer sees no Delete and can't delete" do
+  test "a viewer sees no Delete and can't delete: another member's method isn't even found" do
     sign_in_as users(:google_only)
     get household_payment_methods_path(@home)
     assert_select "[data-payment-method-delete]", 0
     delete household_payment_method_path(@home, @test_card)
-    assert_response :forbidden
+    assert_response :not_found
     assert PaymentMethod.exists?(@test_card.id)
   end
 end

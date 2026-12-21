@@ -14,7 +14,7 @@ class PaymentMethods::FromNotesTest < ActiveSupport::TestCase
     @home.records.create!(record_type: "expense", category: @water, period: Period.parse(2026, "1月"), payment_note: note, payment_method:)
   end
 
-  def plan = PaymentMethods::FromNotes.new(@home)
+  def plan = PaymentMethods::FromNotes.new(@home, user: users(:alex))
 
   test "lists the keywords found, in priority order, with what each would fill and a suggestion" do
     keywords = plan.keywords
@@ -26,8 +26,8 @@ class PaymentMethods::FromNotesTest < ActiveSupport::TestCase
   end
 
   test "apply fills only records without a payment method, never changes notes, and logs each change" do
-    card = @home.payment_methods.create!(name: "玉山 ubear 卡", kind: "card")
-    already = record("玉山ubear 中信轉帳", payment_method: @home.payment_methods.create!(name: "現金", kind: "cash"))
+    card = @home.payment_methods.create!(name: "玉山 ubear 卡", kind: "card", user: users(:alex))
+    already = record("玉山ubear 中信轉帳", payment_method: @home.payment_methods.create!(name: "現金", kind: "cash", user: users(:alex)))
     assert_equal "pm:#{card.id}", plan.keywords.first.choice, "an existing method of the suggested name is reused"
 
     result = plan.apply!(order: %w[ubear unicard 中信轉帳 街口], choices: { "unicard" => "skip" }, user: users(:alex))
@@ -55,7 +55,7 @@ class PaymentMethods::FromNotesTest < ActiveSupport::TestCase
   end
 
   test "invalid choices and unknown keywords are ignored" do
-    other = households(:parents).payment_methods.create!(name: "別人的卡", kind: "card")
+    other = households(:parents).payment_methods.create!(name: "別人的卡", kind: "card", user: users(:alex))
     plan.apply!(order: %w[nope], choices: { "ubear" => "pm:#{other.id}", "街口" => "new:spaceship:X", "nope" => "new:card:Y" }, user: users(:alex))
     assert_nil @records.first.reload.payment_method, "another household's method is never used"
     assert_nil @records[4].reload.payment_method

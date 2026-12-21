@@ -12,7 +12,7 @@ class GasAccountsController < ApplicationController
   end
 
   def update
-    @gas_account.assign_attributes(params.expect(gas_account: %i[customer_code category_id payment_method_id enabled]))
+    @gas_account.assign_attributes(own_payment_method(params.expect(gas_account: %i[customer_code category_id payment_method_id enabled]), @gas_account.payment_method_id_was))
     check = @gas_account.new_record? || @gas_account.customer_code_changed?
     if @gas_account.save
       Utilities::ShintaoGas::Sync.call(@gas_account) if check && @gas_account.enabled

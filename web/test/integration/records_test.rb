@@ -114,7 +114,7 @@ class RecordsTest < ActionDispatch::IntegrationTest
   def taipei_today = Time.current.in_time_zone("Asia/Taipei").to_date
 
   test "Record Payment opens only the payment, filled in (paid in full, today, last payment method), with the bill at the top of its card" do
-    card = @home.payment_methods.create!(name: "Card", kind: "card")
+    card = @home.payment_methods.create!(name: "Card", kind: "card", user: users(:alex))
     add(amount_required: 100, amount_paid: 100, paid_on: Date.new(2026, 3, 1), payment_method: card)
     record = add(amount_required: 580, due_on: taipei_today + 5)
     get household_record_path(@home, record)
@@ -186,8 +186,8 @@ class RecordsTest < ActionDispatch::IntegrationTest
   end
 
   test "a discount kind: Record Payment offers the kinds used before and each payment method's last one; pages name it" do
-    pay = @home.payment_methods.create!(name: "LINE Pay", kind: "other")
-    card = @home.payment_methods.create!(name: "Card", kind: "card")
+    pay = @home.payment_methods.create!(name: "LINE Pay", kind: "other", user: users(:alex))
+    card = @home.payment_methods.create!(name: "Card", kind: "card", user: users(:alex))
     add(period: Period.parse(2025, "1月-2月"), amount_required: 500, amount_paid: 400, amount_discount: 100, discount_kind: "Pi 幣", paid_on: Date.new(2026, 1, 5), payment_method: card)
     add(period: Period.parse(2025, "3月-4月"), amount_required: 500, amount_paid: 400, amount_discount: 100, discount_kind: "LINE Points", paid_on: Date.new(2026, 2, 5), payment_method: pay)
     add(period: Period.parse(2025, "5月-6月"), amount_required: 500, amount_paid: 400, amount_discount: 100, discount_kind: "LINE Points", paid_on: Date.new(2026, 3, 5), payment_method: pay)
@@ -467,7 +467,7 @@ class RecordsTest < ActionDispatch::IntegrationTest
   end
 
   test "+ New payment method with a name the household has picks that one; Cash keeps no last digits" do
-    card = @home.payment_methods.create!(name: "玉山 ubear", kind: "card", last4: "1234")
+    card = @home.payment_methods.create!(name: "玉山 ubear", kind: "card", last4: "1234", user: users(:alex))
     record = add(amount_required: 580)
     pay_with_new_method(record, name: "  玉山   UBEAR ", last4: "9999")
     assert_equal [ card ], @home.payment_methods.to_a

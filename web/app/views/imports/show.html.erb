@@ -44,7 +44,7 @@
     <% end %>
 
     <% if p.choices["payment_keywords"].present? %>
-      <% methods = Current.household.payment_methods.active.order(:name).map { |pm| [ pm.name, "pm:#{pm.id}" ] } + [ [ t("payment_methods.from_notes.skip"), PaymentMethods::FromNotes::SKIP ] ] %>
+      <% methods = my_payment_methods.active.order(:name).map { |pm| [ pm.label, "pm:#{pm.id}" ] } + [ [ t("payment_methods.from_notes.skip"), PaymentMethods::FromNotes::SKIP ] ] %>
       <details open class="<%= box %>">
         <summary class="cursor-pointer text-lg font-semibold"><%= t(".payment_keywords") %> (<%= p.choices["payment_keywords"].size %>)</summary>
         <p class="text-sm text-gray-600"><%= t(".payment_keywords_hint") %></p>

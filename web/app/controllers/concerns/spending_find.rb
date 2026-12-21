@@ -9,7 +9,7 @@ module SpendingFind
 
     def find_search
       @find_kinds = Current.household.spending_kinds.where(user: Current.user).where(id: own_spendings.select(:spending_kind_id)).ordered.to_a
-      @find_methods = Current.household.payment_methods.where(id: own_spendings.select(:payment_method_id)).order(:name).to_a
+      @find_methods = Current.household.payment_methods.where(id: own_spendings.select(:payment_method_id)).includes(:user).order(:name).to_a
       filters = Spendings::Search::Filters.new(
         year: params[:in_year].to_s.then { it.to_i if it.match?(/\A\d{4}\z/) },
         month: params[:in_month].to_s.then { it.to_i if it.match?(/\A\d{1,2}\z/) && it.to_i.between?(1, 12) },

@@ -83,7 +83,7 @@
             class: if mode == :new then "mb-2 block text-sm font-medium" elsif compact then "sr-only" else "mb-2 text-base font-bold" end %>
       <%# Record Payment: what was filled in, in one short line (the payment method used last time for this bill) %>
       <% if mode == :pay %>
-        <p class="text-xs font-semibold text-green-800"><%= record.payment_method ? t("records.form.prefilled_short", method: record.payment_method.name) : t("records.form.prefilled_short_no_method") %></p>
+        <p class="text-xs font-semibold text-green-800"><%= record.payment_method ? t("records.form.prefilled_short", method: paid_with(record.payment_method)) : t("records.form.prefilled_short_no_method") %></p>
       <% end %>
       <%# Edit Payment's three tiles stay on one row, in smaller words %>
       <div class="grid gap-2 <%= if options.size == 2 then "grid-cols-2" elsif compact then "grid-cols-3" else "sm:grid-cols-3" end %>">

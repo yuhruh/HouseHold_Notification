@@ -59,7 +59,7 @@
                   <%= spending_kind_dot(spending.kind) %>
                   <span class="min-w-0 flex-1">
                     <span class="block truncate font-semibold"><%= spending_mark(spending.label, words) %></span>
-                    <span class="block truncate text-sm text-gray-600"><%= safe_join([ l(spending.spent_on, format: :spending_day), spending_mark(spending.kind.name, words), (spending_mark(spending.payment_method.label, words) if spending.payment_method) ].compact, " · ") %></span>
+                    <span class="block truncate text-sm text-gray-600"><%= safe_join([ l(spending.spent_on, format: :spending_day), spending_mark(spending.kind.name, words), (spending_mark(paid_with(spending.payment_method), words) if spending.payment_method) ].compact, " · ") %></span>
                     <% if spending.memo && words.any? { spending.memo.downcase.include?(it.downcase) } %>
                       <span class="block truncate text-sm text-gray-700" data-spending-find-memo><%= t("spendings.index.find_note") %> <%= spending_mark(spending.memo.squish, words) %></span>
                     <% end %>
@@ -80,7 +80,7 @@
     </div>
     <aside class="hidden space-y-3 lg:block" data-spending-find-side>
       <% [ [ :find_side_kind, search.by_kind, ->(k) { [ spending_kind_dot(k), k.name ] } ],
-           [ :find_side_paid_with, search.by_payment_method, ->(m) { [ nil, m ? m.label : t("spendings.index.find_no_method") ] } ] ].each do |title, list, show| %>
+           [ :find_side_paid_with, search.by_payment_method, ->(m) { [ nil, m ? paid_with(m) : t("spendings.index.find_no_method") ] } ] ].each do |title, list, show| %>
         <section class="space-y-1.5">
           <h3 class="px-1 font-extrabold text-gray-800"><%= t("spendings.index.#{title}") %></h3>
           <ul class="divide-y divide-gray-100 rounded-xl border-2 border-gray-200 bg-white">

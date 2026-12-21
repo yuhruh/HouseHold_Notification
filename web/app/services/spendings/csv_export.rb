@@ -21,7 +21,7 @@ module Spendings
         csv << %w[date amount currency kind note memo paid_with].map { I18n.t("spendings.export.columns.#{it}") }
         rows.each do |spending|
           csv << [ spending.spent_on.iso8601, amount(spending.amount), spending.currency, text(spending.kind&.name),
-                   text(spending.note), text(spending.memo), text(spending.payment_method&.label) ]
+                   text(spending.note), text(spending.memo), text(spending.payment_method&.label_for(spending.user)) ]
         end
       end
     end

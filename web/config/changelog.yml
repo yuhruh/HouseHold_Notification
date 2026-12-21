@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.73.0"
+  date: 2026-12-21
+  en:
+    - "Payment methods are each member's own now. Settings › My Payment Methods and every Paid with menu list only the ones you added; other members don't see yours. A bill someone else paid with theirs says “Alex's method”, with no card name or last digits, and keeps it unless you pick one of yours. Analysis puts another member's methods together as “Alex's methods”."
+    - "Your household's existing methods went to the member who used them most. Your list says so once; one that isn't yours can go to its owner from Edit › Belongs To. Edit, Archive and Delete are now under ⋯ on each row."
+  zh-TW:
+    - "付款方式現在是每位成員自己的。「設定 › 我的付款方式」和每個「付款方式」選單只會列出你自己新增的，其他成員看不到你的。別人用他們的付款方式繳的帳單，會顯示「Alex 的付款方式」，不會顯示卡片名稱或末四碼；除非你改選自己的，否則會保留原本的。分析會把另一位成員的付款方式合在一起，顯示成「Alex 的付款方式」。"
+    - "家裡原有的付款方式已經給了最常用它的成員，你的清單會提示一次；不是你的，可以在「編輯 › 屬於」交給它的主人。每一列的「編輯」、「封存」、「刪除」現在收在 ⋯ 裡。"
 - version: "1.72.1"
   date: 2026-12-21
   en:

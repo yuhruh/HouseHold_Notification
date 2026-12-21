@@ -20,6 +20,10 @@ class DashboardQuery
   # discount added back
   Piece = Data.define(:record, :year, :month, :amount, :bill)
 
+  # By Payment Method: another member's methods are one slice, "Alex's methods" (PaymentMethod is each
+  # member's own), with id "u<their user id>" for its drill-down
+  OwnersMethods = Data.define(:id, :name)
+
   attr_reader :household, :mode, :year, :currency, :record_type, :spending_user, :view
 
   def initialize(household, mode: "paid", year:, currency:, record_type: nil, spending_user: nil, view: "bills")
@@ -86,7 +90,7 @@ class DashboardQuery
       (year.nil? || p.year == year.to_i) && (month.nil? || p.month == month.to_i) &&
         (record_type.nil? || p.record.record_type == record_type) &&
         (category_id.nil? || p.record.category_id == category_id.to_i) &&
-        (payment_method_id.nil? || p.record.payment_method_id == (payment_method_id.to_s == "none" ? nil : payment_method_id.to_i))
+        (payment_method_id.nil? || method_matches?(p.record.payment_method, payment_method_id.to_s))
     end
   end
 
@@ -143,9 +147,23 @@ class DashboardQuery
     pieces.group_by { |p| p.record.category }.transform_values { |list| list.sum(&:amount) }.sort_by { |_, v| -v }
   end
 
-  def by_payment_method
-    pieces.group_by { |p| p.record.payment_method }.transform_values { |list| list.sum(&:amount) }.sort_by { |_, v| -v }
+  # Your methods one by one; each other member's together; nil for none
+  def by_payment_method(viewer:)
+    pieces.group_by { |p| method_group(p.record.payment_method, viewer) }.transform_values { |list| list.sum(&:amount) }.sort_by { |_, v| -v }
   end
+
+  def method_group(method, viewer)
+    return method if method.nil? || method.mine?(viewer)
+
+    @owners_methods ||= {}
+    @owners_methods[method.user_id] ||= begin
+      name = method.label_for(viewer)
+      owner = method.user && household.memberships.exists?(user_id: method.user_id) ? method.user : nil
+      OwnersMethods.new(id: "u#{method.user_id}", name: owner ? I18n.t("payment_methods.someones_all", name: name_of(owner)) : name)
+    end
+  end
+
+  def name_of(user) = user.display_name.presence || user.email_address.to_s.split("@").first
 
   # One point per record (the whole bill, Amount Paid + Discount, not split), per category, for records
   # counted this year
@@ -209,5 +227,13 @@ class DashboardQuery
     else
       scope.overlapping(year * 12 + 1, year * 12 + 12)
     end
+  end
+
+  # "none", one method's id, or "u<id>": that member's methods (By Payment Method's slice for them)
+  def method_matches?(method, id)
+    return method.nil? if id == "none"
+    return method&.user_id == id.delete_prefix("u").to_i if id.start_with?("u")
+
+    method&.id == id.to_i
   end
 end

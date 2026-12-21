@@ -170,7 +170,7 @@ class ImportsTest < ActionDispatch::IntegrationTest
   end
 
   test "saved note keywords pre-fill payment methods in the preview; a changed choice is remembered" do
-    card = @home.payment_methods.create!(name: "玉山 ubear 卡", kind: "card")
+    card = @home.payment_methods.create!(name: "玉山 ubear 卡", kind: "card", user: users(:alex))
     @home.payment_keywords.create!(keyword: "ubear", payment_method: card, position: 0)
     @home.payment_keywords.create!(keyword: "LINE Pay", payment_method: nil, position: 1) # not in this sheet
     upload
@@ -186,7 +186,7 @@ class ImportsTest < ActionDispatch::IntegrationTest
   end
 
   test "skipping a keyword in the preview leaves the records blank and saves the skip" do
-    card = @home.payment_methods.create!(name: "玉山 ubear 卡", kind: "card")
+    card = @home.payment_methods.create!(name: "玉山 ubear 卡", kind: "card", user: users(:alex))
     keyword = @home.payment_keywords.create!(keyword: "ubear", payment_method: card, position: 0)
     import!(@csv, { payment_keywords: { "0" => "skip" } })
     assert @home.records.all? { |r| r.payment_method.nil? }

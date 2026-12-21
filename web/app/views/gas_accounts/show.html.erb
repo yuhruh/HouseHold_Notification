@@ -26,7 +26,7 @@
         </div>
         <div class="space-y-1">
           <%= form.label :payment_method_id, class: "block text-sm font-medium" %>
-          <%= form.collection_select :payment_method_id, household.payment_methods.active.order(:name), :id, :name, { include_blank: t(".no_payment_method") }, class: field %>
+          <%= form.collection_select :payment_method_id, payment_method_options(@gas_account), :last, :first, { include_blank: t(".no_payment_method") }, class: field %>
           <p class="text-sm text-gray-500"><%= t(".payment_method_hint") %></p>
         </div>
         <label class="flex min-h-11 items-center gap-3 font-medium">

@@ -55,7 +55,7 @@ class DashboardCharts
   def spending_kind_label(kind) = I18n.t("dashboards.show.my_spending_kind", kind: kind.name)
 
   def payment_methods
-    rows = @q.by_payment_method
+    rows = @q.by_payment_method(viewer: Current.user)
     base(tooltip: { trigger: "item" }).merge(series: [ { type: "pie", radius: [ "35%", "70%" ],
       data: rows.map { |pm, v| point(v, @q, payment_method_id: pm&.id || "none").merge(name: pm&.name || I18n.t("dashboards.show.no_payment_method")) } } ])
   end

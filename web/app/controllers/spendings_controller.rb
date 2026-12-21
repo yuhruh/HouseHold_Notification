@@ -85,7 +85,7 @@ class SpendingsController < ApplicationController
     def set_spending = @spending = mine.find(params[:id])
 
     def spending_params
-      params.expect(spending: %i[amount note memo spending_kind_id spent_on payment_method_id])
+      own_payment_method(params.expect(spending: %i[amount note memo spending_kind_id spent_on payment_method_id]), @spending&.payment_method_id_was)
     end
 
     # "+ New kind" typed in: make it (or use the one of that name) and file the spending under it. A payment

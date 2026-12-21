@@ -20,7 +20,7 @@
           <%= spending_kind_dot(spending.kind) %>
           <span class="min-w-0 flex-1">
             <span class="block truncate font-semibold"><%= spending.label %></span>
-            <% details = [ (spending.kind.name if spending.note), spending.payment_method&.label ].compact %>
+            <% details = [ (spending.kind.name if spending.note), paid_with(spending.payment_method) ].compact %>
             <% if details.any? %><span class="block text-sm text-gray-600"><%= details.join(" · ") %></span><% end %>
             <% if spending.memo %>
               <span class="mt-0.5 flex items-center gap-1 text-sm text-gray-600" data-spending-memo>

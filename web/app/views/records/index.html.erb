@@ -36,7 +36,7 @@
     <%= f.select :type, Category::RECORD_TYPES.values.map { |v| [ t("records.types.#{v}"), v ] }, { include_blank: t(".all_types"), selected: p[:type] }, class: "h-9 rounded-md border border-gray-400 px-2", "aria-label": t(".type") %>
     <%= f.select :category_id, Current.household.categories.ordered.map { |c| [ "#{t("records.types.#{c.record_type}")} · #{c.name}", c.id ] }, { include_blank: t(".all_categories"), selected: p[:category_id] }, class: "h-9 rounded-md border border-gray-400 px-2", "aria-label": t(".category") %>
     <%= f.select :status, Records::Filter::STATUSES.map { |s| [ t("records.status.#{s}"), s ] }, { include_blank: t(".all_statuses"), selected: p[:status] }, class: "h-9 rounded-md border border-gray-400 px-2", "aria-label": t(".status") %>
-    <%= f.select :payment_method_id, Current.household.payment_methods.order(:name).map { |pm| [ pm.name, pm.id ] }, { include_blank: t(".all_payment_methods"), selected: p[:payment_method_id] }, class: "h-9 rounded-md border border-gray-400 px-2", "aria-label": t(".payment_method") %>
+    <%= f.select :payment_method_id, my_payment_methods.order(:name).map { |pm| [ pm.label, pm.id ] }, { include_blank: t(".all_payment_methods"), selected: p[:payment_method_id] }, class: "h-9 rounded-md border border-gray-400 px-2", "aria-label": t(".payment_method") %>
     <% if p[:currency] %><%= hidden_field_tag :currency, p[:currency] %><% end %>
     <% if p[:amount] %><%= hidden_field_tag :amount, p[:amount] %><% end %>
     <% if p[:from] %><%= hidden_field_tag :from, p[:from] %><% end %>

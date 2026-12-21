@@ -229,7 +229,7 @@ class SpendingTest < ActionDispatch::SystemTestCase
   end
 
   test "phone: Paid with › + Add New… opens the new-method box; Save adds it to Payment Methods" do
-    @home.payment_methods.create!(name: "街口支付", kind: "e_wallet")
+    @home.payment_methods.create!(name: "街口支付", kind: "e_wallet", user: users(:alex))
     sign_in
     visit new_household_spending_path(@home, locale: "en")
     assert_selector "[data-new-payment-method-target=fields]", visible: :hidden

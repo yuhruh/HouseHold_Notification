@@ -926,6 +926,13 @@ en:
       past_hint: "Earlier records with the same category and details, newest first."
       past_see_all: "See All In Records ›"
   payment_methods:
+    someones: "%{name}'s method"
+    someones_all: "%{name}'s methods"
+    former_members: "A former member's method"
+    form:
+      belongs_to: "Belongs To"
+      you: "You"
+      belongs_to_hint: "Only its owner sees it. Given to another member, it leaves your list and your Paid with menus."
     inline:
       add: "+ Add New…"
       title: "New payment method"
@@ -942,8 +949,14 @@ en:
       cash: "Cash"
       other: "Other"
     index:
-      title: "Payment Methods"
+      title: "My Payment Methods"
       new: "New Payment Method"
+      more: "More for %{name}"
+      only_yours: "Only you see these. Other members keep their own, and on a shared bill you see “Alex's method” for theirs."
+      picked_for_you:
+        one: "Payment methods are each member's own now. This one was given to you because you used it most. Not yours? Edit › Belongs To."
+        other: "Payment methods are each member's own now. These %{count} were given to you because you used them most. Not yours? Edit › Belongs To."
+      looks_right: "They're mine"
       empty: "No payment methods yet."
       edit: "Edit"
       archive: "Archive"
@@ -1012,6 +1025,7 @@ en:
       created: "Payment method added."
     update:
       saved: "Saved."
+      given: "%{name} is %{member}'s now. Only they see it."
   imports:
     new:
       title: "Import From The Sheet"

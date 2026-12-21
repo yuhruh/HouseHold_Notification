@@ -79,7 +79,7 @@ class ImportsController < ApplicationController
     preview.rows_of("deleted").each do |row|
       choices["deleted"][row["line"].to_s] = submitted.dig(:deleted, row["line"].to_s) == "recreate" ? "recreate" : "skip"
     end
-    method_choices = Current.household.payment_methods.active.pluck(:id).map { |id| "pm:#{id}" } + [ PaymentMethods::FromNotes::SKIP ]
+    method_choices = Current.household.payment_methods.of(Current.user).active.pluck(:id).map { |id| "pm:#{id}" } + [ PaymentMethods::FromNotes::SKIP ]
     Array(choices["payment_keywords"]).each_with_index do |entry, index|
       value = submitted.dig(:payment_keywords, index.to_s).to_s
       entry["choice"] = value if method_choices.include?(value)

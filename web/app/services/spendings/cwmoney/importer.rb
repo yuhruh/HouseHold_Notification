@@ -51,8 +51,8 @@ module Spendings
           target = case account.target
           when Planner::NONE then nil
           when Planner::NEW
-            @household.payment_methods.active.find_by(name: account.name.first(40)) ||
-              @household.payment_methods.create!(name: account.name.first(40), kind: kind_of(account.name)).tap { @made_methods << it.id }
+            @household.payment_methods.of(@user).active.find_by(name: account.name.first(40)) ||
+              @household.payment_methods.of(@user).create!(name: account.name.first(40), kind: kind_of(account.name)).tap { @made_methods << it.id }
           else plan.target_method(account.target)
           end
           [ account.id, target ]

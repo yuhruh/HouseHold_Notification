@@ -244,7 +244,7 @@
 
   <%# The date and Paid with, on one line until opened %>
   <details class="text-sm" <%= "open" if fill_up.errors.any? || @new_payment_method&.new_record? %>>
-    <summary class="cursor-pointer text-gray-700"><%= t("fill_ups.form.meta", date: l(fill_up.filled_on || household.today, format: :vehicle_day), method: fill_up.payment_method&.label || t("fill_ups.form.none")) %>
+    <summary class="cursor-pointer text-gray-700"><%= t("fill_ups.form.meta", date: l(fill_up.filled_on || household.today, format: :vehicle_day), method: paid_with(fill_up.payment_method) || t("fill_ups.form.none")) %>
       — <span class="font-bold text-blue-800"><%= t("fill_ups.form.edit") %></span></summary>
     <div class="mt-2 space-y-3">
       <div>

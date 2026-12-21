@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -446,7 +446,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_100000) do
     t.datetime "archived_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "user_id"
+    t.boolean "auto_assigned", default: false, null: false
     t.index ["household_id"], name: "index_payment_methods_on_household_id"
+    t.index ["user_id"], name: "index_payment_methods_on_user_id"
     t.check_constraint "kind::text = ANY (ARRAY['card'::character varying, 'bank'::character varying, 'e_wallet'::character varying, 'cash'::character varying, 'other'::character varying]::text[])", name: "payment_methods_kind"
   end
 
@@ -1265,6 +1268,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_100000) do
   add_foreign_key "payment_keywords", "households"
   add_foreign_key "payment_keywords", "payment_methods", on_delete: :nullify
   add_foreign_key "payment_methods", "households"
+  add_foreign_key "payment_methods", "users", on_delete: :nullify
   add_foreign_key "push_subscriptions", "sessions", on_delete: :nullify
   add_foreign_key "push_subscriptions", "users"
   add_foreign_key "reauth_codes", "users", on_delete: :cascade

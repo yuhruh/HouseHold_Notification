@@ -14,8 +14,8 @@ class PaymentMethodsDeleteSystemTest < ActionDispatch::SystemTestCase
     @home = households(:home)
     Categories::Seed.call(@home)
     water = @home.categories.find_by!(name_zh: "水費")
-    @test_card = @home.payment_methods.create!(name: "test", kind: "card", last4: "3344")
-    @bank = @home.payment_methods.create!(name: "CTBC transfer", kind: "bank")
+    @test_card = @home.payment_methods.create!(name: "test", kind: "card", last4: "3344", user: users(:alex))
+    @bank = @home.payment_methods.create!(name: "CTBC transfer", kind: "bank", user: users(:alex))
     3.times { @home.records.create!(record_type: "expense", category: water, period: Period.parse(2026, "1月"), payment_method: @bank) }
     visit new_session_path
     find("input[type=email]").set("alex@example.com")
@@ -28,13 +28,19 @@ class PaymentMethodsDeleteSystemTest < ActionDispatch::SystemTestCase
     visit household_payment_methods_path(@home, locale: "en")
     bank = find("li[data-payment-method='#{@bank.id}']")
     assert_selector "[data-payment-method-why]", visible: :hidden
+    bank.find("summary").click
+    shot "0-menu"
     bank.find("button[data-payment-method-delete]").click
     assert_selector "[data-payment-method-why]", visible: true, text: "CTBC transfer can't be deleted: it's on 3 bills."
     assert_equal "Archive CTBC transfer", page.evaluate_script("document.activeElement.textContent").strip
     shot "1-why"
+    assert_equal false, page.evaluate_script("document.querySelector('li[data-payment-method=\"#{@bank.id}\"] details').open"),
+                 "the ⋯ menu closes when the why line opens"
     bank.click_on "Keep it"
     assert_selector "[data-payment-method-why]", visible: :hidden
+    assert_equal "More for CTBC transfer", page.evaluate_script("document.activeElement.getAttribute('aria-label')"), "back to ⋯"
 
+    find("li[data-payment-method='#{@test_card.id}'] summary").click
     accept_confirm("Delete test ··3344? It was never used, so nothing else changes. This can't be undone.") do
       find("li[data-payment-method='#{@test_card.id}'] button[data-payment-method-delete]").click
     end
@@ -43,6 +49,7 @@ class PaymentMethodsDeleteSystemTest < ActionDispatch::SystemTestCase
     shot "2-deleted"
 
     bank = find("li[data-payment-method='#{@bank.id}']")
+    bank.find("summary").click
     bank.find("button[data-payment-method-delete]").click
     bank.click_on "Archive CTBC transfer"
     assert_selector "li[data-payment-method='#{@bank.id}']", text: "archived"

@@ -108,7 +108,7 @@ class RecurringTemplatesController < ApplicationController
   def owner_today = Time.use_zone(Current.household.time_zone) { Date.current }
 
   def template_params
-    params.expect(recurring_template: %i[category_id title details currency default_amount amount_fixed interval_months
-      anchor_month period_span_months starts_on due_day due_month_offset lead_days default_reminder_frequency payment_method_id])
+    own_payment_method(params.expect(recurring_template: %i[category_id title details currency default_amount amount_fixed interval_months
+      anchor_month period_span_months starts_on due_day due_month_offset lead_days default_reminder_frequency payment_method_id]), @template&.payment_method_id_was)
   end
 end

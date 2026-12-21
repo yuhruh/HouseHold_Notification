@@ -10,12 +10,15 @@
     <% if box_line[:swap_back] %>
       <%= button_to t("supplies.toast.undo"), household_supply_used_button_path(Current.household, supply), params: { takes: box_line[:swap_back] }, form: { data: { turbo_stream: true } },
             class: "btn-press cursor-pointer rounded-lg bg-white px-2.5 py-1 text-sm font-bold text-gray-900 [--press:2px]" %>
+    <% elsif box_line[:count_back] %>
+      <%= button_to t("supplies.toast.undo"), household_supply_used_button_path(Current.household, supply), params: { count: box_line[:count_back] }, form: { data: { turbo_stream: true } },
+            class: "btn-press cursor-pointer rounded-lg bg-white px-2.5 py-1 text-sm font-bold text-gray-900 [--press:2px]" %>
     <% elsif box_line[:undo] %>
       <%= button_to t("supplies.toast.undo"), path, method: :delete, form: { data: { turbo_stream: true } },
             class: "btn-press cursor-pointer rounded-lg bg-white px-2.5 py-1 text-sm font-bold text-gray-900 [--press:2px]" %>
     <% end %>
   </div>
-<% elsif box.asks? %>
+<% elsif box&.asks? %>
   <div data-open-box-ask class="space-y-2 rounded-xl border-2 border-amber-500 bg-amber-50 px-3 py-2.5 text-amber-950">
     <p class="font-extrabold"><%= t("supplies.open_box.ask_title", word: unit_word(box.word)) %></p>
     <p class="text-sm"><%= t("supplies.open_box.ask_left", word_one: unit_word(box.word), boxes: unit_count(box.word, box.full), size: unit_count(box.inner, box.size)) %></p>

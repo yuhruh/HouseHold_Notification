@@ -125,7 +125,63 @@ class SupplyUnitsTest < ActionDispatch::IntegrationTest
     assert_select "[data-open-box]", 0
   end
 
+  test "counted in boxes of 30: the ⌄ menu counts what's inside too, keeps Used 1 box, and Undo goes back" do
+    item = maca
+    get household_supply_path(@home, item)
+    assert_select "button[data-count-inside][name=count][value=pieces][formaction=?]", household_supply_used_button_path(@home, item) do
+      assert_select "*", /也計算每盒裡的 30 個/
+      assert_select "*", /4 盒 · 120 個/
+    end
+    get edit_household_supply_path(@home, item)
+    assert_select "[data-pieces-hint]", /開封的那盒/
+
+    post household_supply_used_button_path(@home, item), params: { count: "pieces" }, as: :turbo_stream
+    item.reload
+    assert_equal [ "piece", "box", 120, true ], [ item.unit, item.packed_in, item.level, item.used_takes_pack ]
+    assert_select "[data-tip=used_one]", /1 盒/
+    assert_select "[data-open-box-line]", /也計算裡面的數量了：4 盒 · 120 個/
+    assert_select "[data-count-inside]", 0
+
+    get household_supply_path(@home, item)
+    assert_select "button[data-used-button][value=piece]", /用掉 1 個/, "now the menu swaps, like any open-box item"
+    post household_supply_counts_path(@home, item), params: { used_one: 1, amount: 30 }, as: :turbo_stream
+    post household_supply_counts_path(@home, item), params: { used_one: 1 }, as: :turbo_stream
+    assert_equal 89, item.reload.level, "a whole box, then 1 piece"
+    get household_supply_path(@home, item)
+    assert_select "[data-open-box]", /2 盒/
+
+    post household_supply_used_button_path(@home, item), params: { count: "packs" }, as: :turbo_stream
+    item.reload
+    assert_equal [ "box", nil, 3, false ], [ item.unit, item.packed_in, item.level, item.used_takes_pack ], "the opened box counts as one"
+    assert_select "[data-open-box-line]", /改回只算3 盒了/
+  end
+
+  test "no Count what's inside line for two sizes, two brands, or a viewer; and a refused switch changes nothing" do
+    item = maca
+    Supplies::LogPurchase.call(item.reload, { quantity: 1, total_price: 500, purchased_on: @home.today, pack_size: 60, pack_unit: "piece" }, user: users(:alex))
+    get household_supply_path(@home, item.reload)
+    assert_select "[data-count-inside]", 0
+    get edit_household_supply_path(@home, item)
+    assert_select "[data-pieces-hint]", 0
+
+    post household_supply_used_button_path(@home, item), params: { count: "pieces" }, as: :turbo_stream
+    assert_response :unprocessable_content
+    assert_equal "box", item.reload.unit
+
+    other = maca(name: "Maca 2")
+    Supplies::LogPurchase.call(other.reload, { quantity: 1, total_price: 500, purchased_on: @home.today, product_name: "Other brand", pack_size: 30, pack_unit: "piece" }, user: users(:alex))
+    get household_supply_path(@home, other.reload)
+    assert_select "[data-count-inside]", 0
+  end
+
   private
+
+  # Counted in boxes, bought as 4 boxes of 30 pieces (no brand), none used
+  def maca(name: "Maca")
+    item = @home.supplies.create!(name:, kind: "health", unit: "box", level: 0)
+    Supplies::LogPurchase.call(item, { quantity: 4, total_price: 1200, purchased_on: @home.today - 10, pack_size: 30, pack_unit: "piece" }, user: users(:alex))
+    item.reload
+  end
 
   # "Tablets", bought as 4 boxes of 30 and counted in tablets, `left` of them left
   def tablets(left:)

@@ -25,6 +25,17 @@ module Supplies
       :pieces if @supply.in_packs? && sizes.any? && (keys - sizes.keys).empty? && inner_units.one?
     end
 
+    # Counted in boxes of one size, one product: what one box holds, [30, "piece"], so the Used ⌄ menu
+    # can offer to count what's inside too (Supplies::UsedButtonsController) and Edit item can say what
+    # that gives (the open box, Supplies::OpenBox). Nil when it can't switch, or sizes or products differ
+    def one_box
+      return unless direction == :pieces && sizes.values.uniq.one? && !@brands.several?
+      # Every purchase and old price, not only each product's newest: a box of 30, then one of 60
+      return unless (@supply.purchases.to_a + @supply.prices.to_a).filter_map(&:pack_size).uniq.one?
+
+      [ sizes.values.first, inner_units.first ]
+    end
+
     # Products with no pack size, when that's all that stops it (their names, "" for no brand)
     def missing_sizes = @supply.in_packs? ? keys - sizes.keys : []
 

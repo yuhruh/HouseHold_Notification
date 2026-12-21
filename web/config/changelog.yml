@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.72.0"
+  date: 2026-12-21
+  en:
+    - "Supplies: an item counted in boxes and bought in boxes of one size (a box of 30 pieces) can count what's inside too, from its Used ⌄ menu: “⇄ Count the 30 pieces in a box too”. “Used 1 box” stays the button, the open box shows, and the menu can make “Used 1 piece” the button. Undo switches back. Edit item's Pieces card says the same."
+    - "Making “Used 1 box” the button from the All list now updates that row right away."
+  zh-TW:
+    - "日用品：以「盒」計算、每次買的每盒數量都一樣（例如一盒 30 個）的品項，可以在「用掉」的 ⌄ 選單選「⇄ 也計算每盒裡的 30 個」。主要按鈕仍是「用掉 1 盒」，會顯示開封的那盒，選單也能把按鈕改成「用掉 1 個」。按「復原」可以改回。編輯品項的「個」選項也會說明。"
+    - "在「全部」清單把按鈕改成「用掉 1 盒」，那一列現在會立刻更新。"
 - version: "1.71.1"
   date: 2026-12-21
   en:

@@ -200,6 +200,20 @@ class Supplies::CountsController < ApplicationController
     end
   end
 
+  # Counted in pieces, bought in boxes of one size: "Used 1 tablet · 3 boxes + 11 tablets in the open
+  # box", or, when it took the first out of a box nobody had opened, "Used 1 tablet · opened a new
+  # box, 29 left in it"
+  def box_used_text(box, count)
+    amount = helpers.unit_count(@supply.unit, count)
+    before = @count.level + count
+    opened_before = @supply.box_opened_at && (previous = Supplies::Timeline.new(@supply).events[-2]) && @supply.box_opened_at >= previous.at
+    if before % box.size == 0 && count < box.size && box.open? && !opened_before
+      t("supplies.open_box.used_opened", amount:, word: helpers.unit_word(box.word), rest: helpers.unit_count(box.inner, box.rest))
+    else
+      t("supplies.open_box.used", amount:, left: helpers.supply_box_left(box))
+    end
+  end
+
   def toast_text
     left = helpers.supply_left(@supply, @forecast)
     case @toast
@@ -207,6 +221,7 @@ class Supplies::CountsController < ApplicationController
       count = @count.used_count
       if @batch then t("supplies.toast.used_one_batch", batch: helpers.supply_expiry(@batch.expires_on), left:, count:)
       elsif @brand&.named? then t("supplies.toast.used_one_product", product: @brand.name, left:, count:)
+      elsif (box = Supplies::OpenBox.for(@supply, @forecast)) then box_used_text(box, count)
       else t("supplies.toast.used_one", left:, count:)
       end
     when :counted then t("supplies.toast.counted", left:)

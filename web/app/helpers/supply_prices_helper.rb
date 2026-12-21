@@ -17,9 +17,9 @@ module SupplyPricesHelper
 
   def supply_unit_price_parts(purchase)
     unit = purchase.supply.in_packs? ? purchase.pack_word : purchase.supply.unit
-    prices = [ t("supplies.unit_price", price: supply_unit_price(purchase), unit: t("supplies.units.#{unit}_one")) ]
+    prices = [ t("supplies.unit_price", price: supply_unit_price(purchase), unit: unit_word(unit)) ]
     if purchase.packed?
-      prices << t("supplies.unit_price", price: supply_price(purchase.piece_price, purchase.currency), unit: t("supplies.units.#{purchase.pack_unit}_one"))
+      prices << t("supplies.unit_price", price: supply_price(purchase.piece_price, purchase.currency), unit: unit_word(purchase.pack_unit))
     end
     prices
   end
@@ -37,7 +37,7 @@ module SupplyPricesHelper
     sizes = stocked.map { sizes[it.key] }
     return unless sizes.map(&:last).uniq.one?
 
-    t("supplies.units.#{sizes.first.last}", count: stocked.zip(sizes).sum { |brand, (size, _)| brand.left * size })
+    unit_count(sizes.first.last, stocked.zip(sizes).sum { |brand, (size, _)| brand.left * size })
   end
 
   # Counted in pieces (Supplies::CountBy): the packs and boxes those pieces are, an opened one counted
@@ -64,13 +64,13 @@ module SupplyPricesHelper
   # One product's pieces as its packs: "5 packs", "4 packs + 3 open", in the word it comes in
   def supply_packs_of(supply, left, size, word = supply.packed_in)
     packs, rest = left.divmod(size)
-    whole = t("supplies.units.#{word}", count: packs)
+    whole = unit_count(word, packs)
     return whole if rest.zero?
     packs.zero? ? t("supplies.counted_in.open_only", rest:) : t("supplies.counted_in.open", packs: whole, rest:)
   end
 
   # Which units have the pack size row ("It comes in … of …"): packs, boxes and bags
-  def supply_pack_labels = Supply::PACKS.to_h { [ it, t("supplies.form.pack_size", unit: t("supplies.units.#{it}_one")) ] }
+  def supply_pack_labels = Supply::PACKS.to_h { [ it, t("supplies.form.pack_size", unit: unit_word(it)) ] }
 
   # Restock's "What did you buy?" chips: [short name, latest purchase] per product. The words every
   # product's name starts with ("INABA CIAO 啾嚕") are left off, so the chips show what differs;
@@ -197,7 +197,7 @@ module SupplyPricesHelper
     low_text, high_text = supply_price(where.price_of(low), currency), supply_price(where.price_of(high), currency)
     price = low_text == high_text ? low_text : "#{low_text} – #{high_text.sub(/\A[^\d]+/, "")}"
     unit = where.per_piece? ? low.pack_unit : low.supply.unit
-    t("supplies.unit_price", price:, unit: t("supplies.units.#{unit}_one"))
+    t("supplies.unit_price", price:, unit: unit_word(unit))
   end
 
   # A brand's name on Where to buy: the product, or the item's own name when none was given
@@ -213,7 +213,7 @@ module SupplyPricesHelper
   # How much more than the cheapest of all: "+NT$0.5 a piece"
   def supply_more_than_cheapest(entry, where, more)
     unit = where.per_piece? ? entry.pack_unit : entry.supply.unit
-    t("supplies.show.more_a", price: supply_price(more, entry.currency), unit: t("supplies.units.#{unit}_one"))
+    t("supplies.show.more_a", price: supply_price(more, entry.currency), unit: unit_word(unit))
   end
 
   # Where and when a brand was bought, and for how much: "PX Mart · Dec 3 · NT$115 for 4"

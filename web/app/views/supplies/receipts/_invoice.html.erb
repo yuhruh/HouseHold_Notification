@@ -125,7 +125,7 @@
                 </div>
                 <div>
                   <%= label_tag "#{id}_unit", t(".new_unit"), class: "block text-xs font-semibold" %>
-                  <%= select_tag "#{name}[unit]", options_for_select(Supply::UNITS.map { [ t("supplies.units.#{it}_other"), it ] }, line["unit"].presence || "piece"), id: "#{id}_unit", class: "w-full rounded-md border border-gray-400 bg-white px-2 py-1" %>
+                  <%= select_tag "#{name}[unit]", options_for_select(Supply::UNITS.map { [ unit_word(it, :other), it ] }, line["unit"].presence || "piece"), id: "#{id}_unit", class: "w-full rounded-md border border-gray-400 bg-white px-2 py-1" %>
                 </div>
               </div>
               <div data-new-category-target="field" <%= "hidden" unless new_category %>>

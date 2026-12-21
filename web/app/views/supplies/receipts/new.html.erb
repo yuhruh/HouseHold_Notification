@@ -107,7 +107,7 @@
                     <li class="flex flex-wrap items-center justify-between gap-2">
                       <span class="min-w-0 text-sm">
                         <span class="block font-semibold text-gray-900 [overflow-wrap:anywhere]"><%= brand || supply.name %></span>
-                        <span class="block text-xs"><%= safe_join([ t("supplies.units.#{supply.unit}", count: purchase.quantity),
+                        <span class="block text-xs"><%= safe_join([ unit_count(supply.unit, purchase.quantity),
                                                                    t(brand && !brand.casecmp?(supply.name) ? ".now_in_brand" : ".now_in", item: supply.name) ], " · ") %></span>
                       </span>
                       <%= link_to t(".open_item", item: supply.name), household_supply_path(Current.household, supply), data: { turbo_frame: "_top" },

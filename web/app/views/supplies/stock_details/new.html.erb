@@ -9,13 +9,13 @@
 <% title = if @entering then t("supplies.stock_details.new.title_enter", amount:, item: @supply.name)
            elsif several then t("supplies.stock_details.new.title_choose", amount:)
            else t("supplies.stock_details.new.title_confirm", amount:) end %>
-<% unit = t("supplies.units.#{@supply.unit}_other") %>
+<% unit = unit_word(@supply.unit, :other) %>
 <% save = "btn-press inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-blue-200 px-3.5 py-2 font-medium text-gray-900" %>
 <% price_line = ->(price) { safe_join([ l(price.purchased_on, format: :short), supply_count(@supply, price.quantity), supply_cost(price), price.store.presence ].compact, " · ") } %>
 <%= render layout: "shared/modal_or_page", locals: { title:, icon: "expense.png" } do %>
   <% if @entering %>
     <%= form_with model: @purchase, url: household_supply_stock_details_path(Current.household, @supply), class: "space-y-4",
-          data: { turbo_frame: "_top", **supply_paid_data(unit: t("supplies.units.#{@supply.unit}_one")), controller: "paid-currency ledger-box", action: "input->ledger-box#toggle" } do |form| %>
+          data: { turbo_frame: "_top", **supply_paid_data(unit: unit_word(@supply.unit)), controller: "paid-currency ledger-box", action: "input->ledger-box#toggle" } do |form| %>
       <%= render "supplies/stock_details/errors", purchase: @purchase %>
       <p class="text-sm text-gray-700"><%= t("supplies.stock_details.new.intro_enter", date:) %></p>
       <div class="grid grid-cols-2 gap-3">

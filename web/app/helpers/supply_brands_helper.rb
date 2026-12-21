@@ -2,12 +2,12 @@
 module SupplyBrandsHelper
   # One brand's count in its own word: "1 box" in an item counted in packs, else the item's unit
   def supply_brand_count(supply, brand)
-    supply.in_packs? ? t("supplies.units.#{supply.pack_word_for(brand.key)}", count: brand.left) : supply_count(supply, brand.left)
+    supply.in_packs? ? unit_count(supply.pack_word_for(brand.key), brand.left) : supply_count(supply, brand.left)
   end
 
   # Inventory's word after one brand's box: "boxes", or the item's unit ("packs", "pieces")
   def supply_brand_unit(supply, brand)
-    t("supplies.units.#{supply.in_packs? ? supply.pack_word_for(brand.key) : supply.unit}_other")
+    unit_word(supply.in_packs? ? supply.pack_word_for(brand.key) : supply.unit, :other)
   end
 
   # The picks made in one "Which one did you use?" menu (counts, oldest first) that took from one of its
@@ -137,6 +137,6 @@ module SupplyBrandsHelper
       return size && t("supplies.brands.inside", count: supply_packs_of(supply, brand.left, size, supply.pack_word_for(brand.key)))
     end
     size, inner = supply.pack_sizes[brand.key] if supply.in_packs?
-    t("supplies.brands.inside", count: t("supplies.units.#{inner}", count: brand.left * size)) if size
+    t("supplies.brands.inside", count: unit_count(inner, brand.left * size)) if size
   end
 end

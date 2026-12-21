@@ -4,9 +4,9 @@
 <% content_for :title, title %>
 <% inner = @to == :pieces ? @supply.pack_sizes.values.first.last : @supply.unit %>
 <% packed = @to == :pieces ? @supply.unit : @supply.packed_in %>
-<% packs = ->(count, word = packed) { t("supplies.units.#{word}", count:) } %>
+<% packs = ->(count, word = packed) { unit_count(word, count) } %>
 <% word = ->(line) { @supply.pack_word_for(line.key) } %>
-<% pieces = ->(count) { t("supplies.units.#{inner}", count:) } %>
+<% pieces = ->(count) { unit_count(inner, count) } %>
 <%= render layout: "shared/modal_or_page", locals: { title:, icon: "edit.png" } do %>
   <div class="space-y-4">
     <table class="w-full border-collapse text-sm">
@@ -26,9 +26,9 @@
         </tr>
       </tfoot>
     </table>
-    <p class="text-sm text-gray-700"><%= t("supplies.counted_in.new.note_#{@to}", piece: t("supplies.units.#{inner}_one"), pack: t("supplies.units.#{packed}_one")) %></p>
+    <p class="text-sm text-gray-700"><%= t("supplies.counted_in.new.note_#{@to}", piece: unit_word(inner), pack: unit_word(packed)) %></p>
     <div class="flex flex-wrap items-center gap-3">
-      <%= button_to t("supplies.counted_in.new.confirm_#{@to}", pieces: t("supplies.units.#{inner}_other"), packs: t("supplies.units.#{packed}_other")),
+      <%= button_to t("supplies.counted_in.new.confirm_#{@to}", pieces: unit_word(inner, :other), packs: unit_word(packed, :other)),
             household_supply_counted_in_path(Current.household, @supply), params: { to: @to }, form: { data: { turbo_frame: "_top" } },
             class: "btn-press inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-blue-200 px-3.5 py-2 font-medium text-gray-900" %>
       <%= link_to t("supplies.counted_in.new.keep"), params[:from] == "item" ? household_supply_path(Current.household, @supply) : edit_household_supply_path(Current.household, @supply), data: { turbo_frame: "_top" },

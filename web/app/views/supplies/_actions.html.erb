@@ -37,15 +37,20 @@
   <% state = local_assigns[:menu_state] %>
   <% picked = state ? state[:picked] : [] %>
   <% keep = { from: menu, picked: picked.map(&:id) } %>
-  <% unit = t("supplies.units.#{supply.unit}_other") %>
+  <% unit = unit_word(supply.unit, :other) %>
   <% batched = brands.list.any?(&:several_batches?) %>
   <% asks = !(brands.several? || batched) && !used_up %>
+  <%# Counted in pieces, bought in boxes of one size (Supplies::OpenBox): the ⌄ menu can make "Used 1 box"
+      the main button. Then it takes the open box's rest, or a whole box when none is part used; with a
+      part-used box and sealed ones left, it asks which (finished the open box, or used a whole new one) %>
+  <% open_box = Supplies::OpenBox.for(supply, forecast) unless brands.several? || batched %>
+  <% box = open_box&.takes_box? || false %>
   <div class="contents" data-controller="used-ask used-picks">
   <div data-used-ask-target="buttons" class="flex shrink-0 items-center gap-2" title="<%= t("supplies.actions.used_up_hint") if used_up %>">
     <% if (brands.several? || batched) && !used_up %>
       <details class="group <%= wide %>" data-controller="dropdown" data-action="toggle->dropdown#reveal toggle->used-picks#closed" data-dropdown-fit-value="<%= menu == :row %>" <%= "open data-kept" if state %>>
-        <summary data-tip="used_one" aria-label="<%= t("supplies.actions.used_one_label", button: supply_used_one(supply), item: supply.name) %>" class="<%= minus %> block list-none text-center group-open:bg-gray-200 [&::-webkit-details-marker]:hidden">
-          <%= supply_used_one(supply) %>
+        <summary data-tip="used_one" aria-label="<%= t("supplies.actions.used_one_label", button: supply_used_one(supply, box: false), item: supply.name) %>" class="<%= minus %> block list-none text-center group-open:bg-gray-200 [&::-webkit-details-marker]:hidden">
+          <%= supply_used_one(supply, box: false) %>
         </summary>
         <div data-dropdown-target="panel" class="pointer-events-none absolute z-10 pb-28 <%= place %>">
         <div data-controller="used-amount" class="card-raised pointer-events-auto flex flex-col gap-2.5 rounded-2xl bg-white p-3 pr-3.5 pb-4 text-left text-gray-900">
@@ -101,10 +106,10 @@
       </details>
     <% else %>
       <div class="flex items-stretch <%= wide %>">
-        <%= button_to counts, params: { used_one: 1 }, disabled: used_up, form_class: "button_to flex flex-1",
-              form: { data: { turbo_stream: true, action: "submit->used-ask#ask" } }, "aria-label": t("supplies.actions.used_one_label", button: supply_used_one(supply), item: supply.name),
+        <%= button_to counts, params: { used_one: 1, **(box ? { amount: open_box.box_amount } : {}) }, disabled: used_up, form_class: "button_to flex flex-1",
+              form: { data: { turbo_stream: true, action: "submit->used-ask#ask" } }, "aria-label": t("supplies.actions.used_one_label", button: supply_used_one(supply, box:), item: supply.name),
               class: "#{key} flex-1 rounded-l-xl pr-2.5 pl-3 disabled:cursor-not-allowed disabled:opacity-50", data: { tip: ("used_one" unless used_up) } do %>
-          <%= supply_used_one(supply) %>
+          <%= supply_used_one(supply, box:) %>
         <% end %>
         <% more = t("supplies.used_more.open", item: supply.name) %>
         <% if used_up %>
@@ -122,11 +127,11 @@
               <p class="text-sm font-extrabold"><%= question %></p>
               <div class="grid grid-cols-4 gap-2" role="radiogroup" aria-label="<%= question %>">
                 <% packs = supply_pack_amounts(supply, forecast) %>
-                <% (packs.any? ? ([ 2, 3 ] + packs.keys).uniq.first(4) : [ 2, 3, 4, 6 ]).each do |amount| %>
+                <% (packs.any? ? ((box ? [ 1, 2, 3 ] : [ 2, 3 ]) + packs.keys).uniq.first(4) : [ 2, 3, 4, 6 ]).each do |amount| %>
                   <label class="<%= amount > supply.level ? "cursor-not-allowed" : "cursor-pointer" %>">
                     <%= radio_button_tag :amount, amount, false, id: nil, disabled: amount > supply.level, class: "peer sr-only",
                           "aria-label": supply_count(supply, amount), data: { used_more_target: "choice", action: "used-more#pick" } %>
-                    <span aria-hidden="true" class="btn-press flex min-h-11 w-full items-center justify-center rounded-xl bg-white text-lg font-extrabold text-gray-900 [--press:3px] peer-checked:bg-blue-200 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-blue-600 peer-disabled:opacity-40 <%= "flex-col leading-tight" if packs.key?(amount) %>"><%= amount %><% if packs.key?(amount) %><span class="text-[11px] font-semibold text-gray-600"><%= t("supplies.counted_in.a_pack", pack: t("supplies.units.#{packs[amount]}_one")) %></span><% end %></span>
+                    <span aria-hidden="true" class="btn-press flex min-h-11 w-full items-center justify-center rounded-xl bg-white text-lg font-extrabold text-gray-900 [--press:3px] peer-checked:bg-blue-200 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-blue-600 peer-disabled:opacity-40 <%= "flex-col leading-tight" if packs.key?(amount) %>"><%= amount %><% if packs.key?(amount) %><span class="text-[11px] font-semibold text-gray-600"><%= t("supplies.counted_in.a_pack", pack: unit_word(packs[amount])) %></span><% end %></span>
                   </label>
                 <% end %>
               </div>
@@ -140,7 +145,15 @@
                       data-template="<%= t("supplies.used_more.save_amount", amount: "__AMOUNT__") %>"
                       data-one="<%= supply_count(supply, 1) %>" data-many="<%= supply_count(supply, "__N__") %>"
                       class="btn-press w-full cursor-pointer rounded-xl bg-blue-200 px-3.5 py-2.5 text-sm font-bold text-gray-900 disabled:cursor-not-allowed disabled:opacity-50"><%= t("supplies.used_more.save") %></button>
-              <p data-used-more-target="left" class="text-xs text-gray-700"><%= t("supplies.used_more.left", left: supply_left(supply, forecast)) %></p>
+              <p data-used-more-target="left" class="text-xs text-gray-700"><%= open_box ? t("supplies.open_box.now", left: supply_box_left(open_box)) : t("supplies.used_more.left", left: supply_left(supply, forecast)) %></p>
+              <% if open_box %>
+                <%# Swaps which one the main button takes; sent to its own place, so nothing is used %>
+                <button type="submit" formaction="<%= household_supply_used_button_path(Current.household, supply) %>" formmethod="post" formnovalidate
+                        name="takes" value="<%= box ? "piece" : "pack" %>" data-used-button
+                        class="-mx-1 cursor-pointer rounded-lg border-t border-gray-200 px-1 pt-2.5 text-left text-sm font-bold text-blue-900 hover:bg-blue-50">
+                  <%= t("supplies.open_box.swap", button: supply_used_one(supply, box: !box)) %>
+                </button>
+              <% end %>
             <% end %>
             </div>
           </details>
@@ -154,11 +167,25 @@
   </div>
   <% if asks %>
     <div data-used-ask-target="panel" data-action="keydown.esc->used-ask#cancel" hidden class="flex basis-full flex-col gap-2 rounded-xl border-2 border-(--card-line) bg-white p-2.5 text-gray-900">
-      <p class="text-[15px] font-extrabold [overflow-wrap:anywhere]"><%= t("supplies.used_ask.question", amount: supply_count(supply, 1), item: supply.name) %></p>
+      <p class="text-[15px] font-extrabold [overflow-wrap:anywhere]"><%= t("supplies.used_ask.question", amount: box ? unit_count(supply.packed_in, 1) : supply_count(supply, 1), item: supply.name) %></p>
+      <% if box && open_box.asks_which_box? %>
+        <%# A part-used box is open: which box was it? Each choice saves at once %>
+        <% [ [ open_box.rest, t("supplies.open_box.finished", word: unit_word(open_box.word)), unit_count(open_box.word, open_box.full) ],
+             [ open_box.size, t("supplies.open_box.whole", word: unit_word(open_box.word)),
+               t("supplies.open_box.left", word: unit_word(open_box.word), boxes: unit_count(open_box.word, open_box.full - 1), rest: unit_count(open_box.inner, open_box.rest)) ] ].each_with_index do |(amount, title, after), index| %>
+          <%= button_to counts, params: { used_one: 1, amount: }, form: { data: { turbo_stream: true } }, data: (index.zero? ? { used_ask_target: "yes" } : {}),
+                class: "btn-press flex w-full cursor-pointer flex-col items-start rounded-xl #{index.zero? ? 'bg-blue-200' : 'bg-white'} px-3 py-2 text-left text-gray-900" do %>
+            <span class="text-sm font-bold"><%= title %></span>
+            <span class="text-xs text-gray-700"><%= t("supplies.open_box.choice_detail", amount: unit_count(open_box.inner, amount), after:) %></span>
+          <% end %>
+        <% end %>
+        <button type="button" data-action="used-ask#cancel" class="btn-press min-h-11 cursor-pointer rounded-xl bg-gray-100 px-3 text-sm font-bold text-gray-900 lg:min-h-9"><%= t("supplies.used_ask.cancel") %></button>
+      <% else %>
       <div class="flex gap-2">
         <button type="button" data-action="used-ask#cancel" class="btn-press min-h-11 flex-1 cursor-pointer rounded-xl bg-gray-100 px-3 text-sm font-bold text-gray-900 lg:min-h-9"><%= t("supplies.used_ask.cancel") %></button>
         <button type="button" data-action="used-ask#yes" data-used-ask-target="yes" class="btn-press min-h-11 flex-1 cursor-pointer rounded-xl bg-blue-200 px-3 text-sm font-bold text-gray-900 lg:min-h-9"><%= t("supplies.used_ask.yes") %></button>
       </div>
+      <% end %>
     </div>
   <% end %>
   <% if local_assigns[:line] %>

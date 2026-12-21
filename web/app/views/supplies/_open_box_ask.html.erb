@@ -1,0 +1,29 @@
+<%# Used just emptied the open box (Supplies::OpenBox#asks?): open a new one? Amber, since it's still
+    to do. "Opened a new box" makes one of the boxes the open one; "Not yet" puts it off to one
+    reminder tomorrow morning (Supplies::Alerts). `box_line`: what was just done, with Undo after Opened (and after the Used button's swap) %>
+<%# locals: (supply:, box:, box_line: nil) %>
+<% path = household_supply_open_box_path(Current.household, supply) %>
+<% if box_line %>
+  <div role="status" data-open-box-line class="flex items-center gap-2 rounded-lg border-[1.5px] border-emerald-300 bg-emerald-50 py-1.5 pr-1.5 pl-2.5 text-sm font-bold text-emerald-900">
+    <svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>
+    <span class="min-h-8 min-w-0 flex-1 content-center [overflow-wrap:anywhere]"><%= box_line[:text] %></span>
+    <% if box_line[:swap_back] %>
+      <%= button_to t("supplies.toast.undo"), household_supply_used_button_path(Current.household, supply), params: { takes: box_line[:swap_back] }, form: { data: { turbo_stream: true } },
+            class: "btn-press cursor-pointer rounded-lg bg-white px-2.5 py-1 text-sm font-bold text-gray-900 [--press:2px]" %>
+    <% elsif box_line[:undo] %>
+      <%= button_to t("supplies.toast.undo"), path, method: :delete, form: { data: { turbo_stream: true } },
+            class: "btn-press cursor-pointer rounded-lg bg-white px-2.5 py-1 text-sm font-bold text-gray-900 [--press:2px]" %>
+    <% end %>
+  </div>
+<% elsif box.asks? %>
+  <div data-open-box-ask class="space-y-2 rounded-xl border-2 border-amber-500 bg-amber-50 px-3 py-2.5 text-amber-950">
+    <p class="font-extrabold"><%= t("supplies.open_box.ask_title", word: unit_word(box.word)) %></p>
+    <p class="text-sm"><%= t("supplies.open_box.ask_left", word_one: unit_word(box.word), boxes: unit_count(box.word, box.full), size: unit_count(box.inner, box.size)) %></p>
+    <div class="flex flex-wrap gap-2">
+      <%= button_to t("supplies.open_box.opened", word: unit_word(box.word)), path, form: { data: { turbo_stream: true } },
+            class: "btn-press cursor-pointer rounded-xl bg-amber-200 px-3.5 py-1.5 text-sm font-bold text-amber-950" %>
+      <%= button_to t("supplies.open_box.not_yet"), path, params: { later: 1 }, form: { data: { turbo_stream: true } },
+            class: "btn-press cursor-pointer rounded-xl bg-white px-3.5 py-1.5 text-sm font-bold text-gray-900" %>
+    </div>
+  </div>
+<% end %>

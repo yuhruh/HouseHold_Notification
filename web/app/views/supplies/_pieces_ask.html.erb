@@ -5,9 +5,9 @@
 <% count_by = Supplies::CountBy.new(supply) %>
 <% lines = count_by.lines %>
 <% inner = supply.pack_sizes.values.first.last %>
-<% sizes = supply.pack_sizes.map { |key, (size, _)| [ size, supply.pack_word_for(key) ] }.uniq.sort.map { |size, word| t("supplies.pieces_ask.size", pack: t("supplies.counted_in.a_pack", pack: t("supplies.units.#{word}_one")), size:) } %>
+<% sizes = supply.pack_sizes.map { |key, (size, _)| [ size, supply.pack_word_for(key) ] }.uniq.sort.map { |size, word| t("supplies.pieces_ask.size", pack: t("supplies.counted_in.a_pack", pack: unit_word(word)), size:) } %>
 <% total = lines.sum(&:pieces) %>
-<% pieces = t("supplies.units.#{inner}", count: total) %>
+<% pieces = unit_count(inner, total) %>
 <div class="space-y-2 rounded-xl border-2 border-blue-800 bg-blue-50 p-3 text-sm text-blue-950" role="group" aria-labelledby="<%= dom_id(supply, :pieces_ask) %>">
   <p id="<%= dom_id(supply, :pieces_ask) %>"><strong><%= t("supplies.pieces_ask.title", sizes: sizes.to_sentence(locale: I18n.locale), left: supply_left(supply, forecast)) %></strong>
     <%= t("supplies.pieces_ask.body", item: supply.name, pieces:) %></p>

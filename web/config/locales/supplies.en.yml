@@ -10,6 +10,9 @@ en:
       supply: "Supply item"
       supply_category: "Supply category"
     attributes:
+      supply_unit:
+        one: "One"
+        other: "Many"
       supply_category:
         name_zh: "Name (Chinese)"
         name_en: "Name (English)"
@@ -156,7 +159,52 @@ en:
       pick_one: "Pick one of the colours."
     update:
       saved: "Your colour is saved."
+  supply_units:
+    create:
+      blank: "Type the unit's name."
+      not_inside: "%{unit} can't be inside a pack. Pick it under Counted in instead."
   supplies:
+    # "＋ New unit…" at the end of a unit list, and its small box (supplies/_new_unit_box)
+    # Counted in pieces, bought in boxes of one size: boxes and the open one (Supplies::OpenBox)
+    open_box:
+      now: "Now: %{left}"
+      left: "%{boxes} + %{rest} in the open %{word}"
+      only_open: "%{rest} in the open %{word}"
+      plus_open: "+ %{rest} in the open %{word}"
+      in_the_open: "in the open %{word}"
+      open_line: "Open %{word}: %{rest} of %{size} left"
+      none_open: "No %{word} open"
+      in_all: "%{count} in all"
+      ask_title: "The open %{word} is empty. Open a new one?"
+      ask_left: "%{boxes} left, %{size} each."
+      opened: "Opened a new %{word}"
+      not_yet: "Not yet"
+      opened_line: "Opened a new %{word} · %{left} left unopened"
+      later_line: "OK. If it's still not open, you'll get one reminder tomorrow morning."
+      undone: "Undone: no box opened."
+      used: "Used %{amount} · %{left}"
+      used_opened: "Used %{amount} · opened a new %{word}, %{rest} left in it"
+      finished: "Finished the open %{word}"
+      whole: "Used a whole new %{word}"
+      choice_detail: "%{amount} · then %{after}"
+      swap: "⇄ Make “%{button}” the button"
+      swapped: "“%{button}” is the button now, for everyone in the household"
+      takes: "The Used button takes"
+      takes_hint: "The other one stays in the ⌄ menu beside it."
+      takes_one: "1 %{word}"
+    new_unit:
+      option: "＋ New unit…"
+      title: "New unit"
+      one: "One"
+      other: "Many"
+      word: "Unit"
+      one_example: "tablet"
+      other_example: "tablets"
+      preview: "Shows as: %{one} · %{other}"
+      everyone: "Everyone in your household gets it in this list."
+      cancel: "Cancel"
+      add: "Add"
+      offline: "Couldn't save it. Check your connection and try again."
     total: "Total: %{total}"
     units:
       piece:
@@ -180,6 +228,29 @@ en:
       bag:
         one: "%{count} bag"
         other: "%{count} bags"
+      tablet:
+        one: "%{count} tablet"
+        other: "%{count} tablets"
+      capsule:
+        one: "%{count} capsule"
+        other: "%{count} capsules"
+      sachet:
+        one: "%{count} sachet"
+        other: "%{count} sachets"
+      sheet:
+        one: "%{count} sheet"
+        other: "%{count} sheets"
+      tube:
+        one: "%{count} tube"
+        other: "%{count} tubes"
+      pair:
+        one: "%{count} pair"
+        other: "%{count} pairs"
+      # A household's own unit (SupplyUnit): its words for one and for many
+      own:
+        one: "%{count} %{one}"
+        other: "%{count} %{other}"
+      own_count: "%{count} %{word}"
       piece_one: "piece"
       piece_other: "pieces"
       roll_one: "roll"
@@ -194,6 +265,18 @@ en:
       box_other: "boxes"
       bag_one: "bag"
       bag_other: "bags"
+      tablet_one: "tablet"
+      tablet_other: "tablets"
+      capsule_one: "capsule"
+      capsule_other: "capsules"
+      sachet_one: "sachet"
+      sachet_other: "sachets"
+      sheet_one: "sheet"
+      sheet_other: "sheets"
+      tube_one: "tube"
+      tube_other: "tubes"
+      pair_one: "pair"
+      pair_other: "pairs"
     status:
       out: "Out"
       buy_now: "Restock now"
@@ -388,6 +471,7 @@ en:
       title:
         one: "%{household}: 1 supply needs attention"
         other: "%{household}: %{count} supplies need attention"
+      open_box: "%{item}: the open %{word} is empty. Open a new one: %{left} left."
       generic: "Something in your supplies needs restocking or is about to expire."
       low: "%{item}: about %{left} left, should run out around %{date}. Buy by %{buy_by}."
       at_level: "%{item}: down to %{left}."

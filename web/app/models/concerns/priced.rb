@@ -27,7 +27,7 @@ module Priced
 
     validates :product_name, length: { maximum: PRODUCT_NAME_MAX }
     validates :pack_size, numericality: { only_integer: true, in: 2..999 }, allow_nil: true
-    validates :pack_unit, inclusion: { in: Supply::PACK_UNITS }, allow_nil: true
+    validate { errors.add(:pack_unit, :inclusion) unless pack_unit.nil? || Supplies::Units.valid?(pack_unit, supply&.household, inside: true) }
     validates :pack_name, inclusion: { in: Supply::PACKS }, allow_nil: true
     validates :purchased_on, presence: true
     validates :quantity, numericality: { only_integer: true, greater_than: 0, less_than: 100_000 }

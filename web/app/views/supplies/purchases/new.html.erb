@@ -17,13 +17,13 @@
 <% packed = @supply.packed_in %>
 <%# Bought in packs, boxes or bags, how many is asked in what this product comes in: "Quantity (boxes)" %>
 <% word = @supply.bought_in_packs? ? @purchase.pack_word : @supply.unit %>
-<% units = { one: t("supplies.units.#{word}_one"), other: t("supplies.units.#{word}_other") } %>
+<% units = { one: unit_word(word), other: unit_word(word, :other) } %>
 <%# For the line's numbers as they change: "%{count} packs" in both forms, and the line itself; each
     word's forms, for "Quantity (boxes)" and, counted in packs, "17 packs + 1 box now + 1 box = …" %>
-<% counts = { one: t("supplies.units.#{@supply.unit}.one"), other: t("supplies.units.#{@supply.unit}.other"),
+<% counts = { one: unit_template(@supply.unit, :one), other: unit_template(@supply.unit, :other),
               line: t("supplies.purchases.form.result", now: "%{now}", added: "%{added}", total: "%{total}"),
               quantity: t("supplies.purchases.form.quantity", unit: "%{unit}"), pieces: t("supplies.purchases.form.in_pieces", count: "%{count}"),
-              unit: @supply.unit, words: Supply::PACKS.to_h { [ it, { one: t("supplies.units.#{it}.one"), other: t("supplies.units.#{it}.other"), plural: t("supplies.units.#{it}_other") } ] } } %>
+              unit: @supply.unit, words: Supply::PACKS.to_h { [ it, { one: unit_template(it, :one), other: unit_template(it, :other), plural: unit_word(it, :other) } ] } } %>
 <%# Counted in packs: what each word has now, from what each product has left ({ "pack" => 17, "box" => 1 }) %>
 <% stock = @supply.in_packs? ? @supply.brands.list.select { it.left.positive? }.group_by { @supply.pack_word_for(it.key) }.transform_values { it.sum(&:left) } : {} %>
 <% chip = "min-h-9 cursor-pointer rounded-full border-2 border-gray-400 bg-white px-3 text-left text-sm font-semibold text-gray-900 aria-pressed:border-blue-800 aria-pressed:bg-blue-100 aria-pressed:text-blue-900" %>

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -987,15 +987,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_130000) do
     t.string "former_names", default: [], null: false, array: true
     t.string "packed_in"
     t.datetime "pieces_declined_at"
+    t.boolean "used_takes_pack", default: false, null: false
+    t.datetime "box_opened_at"
+    t.datetime "box_later_at"
+    t.datetime "box_reminded_at"
     t.index ["created_by_id"], name: "index_supplies_on_created_by_id"
     t.index ["household_id"], name: "index_supplies_on_household_id"
     t.index ["supply_category_id"], name: "index_supplies_on_supply_category_id"
+    t.check_constraint "(unit::text = ANY (ARRAY['piece'::character varying, 'roll'::character varying, 'bottle'::character varying, 'can'::character varying, 'pack'::character varying, 'box'::character varying, 'bag'::character varying, 'tablet'::character varying, 'capsule'::character varying, 'sachet'::character varying, 'sheet'::character varying, 'tube'::character varying, 'pair'::character varying]::text[])) OR unit::text ~ '^u[0-9]+$'::text", name: "supplies_unit"
     t.check_constraint "alert_state::text = ANY (ARRAY['ok'::character varying, 'low'::character varying, 'out'::character varying]::text[])", name: "supplies_alert_state"
     t.check_constraint "alert_when_left >= 0", name: "supplies_alert_when_left_not_negative"
     t.check_constraint "guess_days_per_unit IS NULL OR guess_days_per_unit >= 1", name: "supplies_guess_days"
     t.check_constraint "lead_days >= 0 AND lead_days <= 30", name: "supplies_lead_days"
     t.check_constraint "level >= 0", name: "supplies_level_not_negative"
-    t.check_constraint "unit::text = ANY (ARRAY['piece'::character varying, 'roll'::character varying, 'bottle'::character varying, 'can'::character varying, 'pack'::character varying, 'box'::character varying, 'bag'::character varying]::text[])", name: "supplies_unit"
   end
 
   create_table "supply_barcodes", force: :cascade do |t|
@@ -1090,7 +1094,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_130000) do
     t.check_constraint "(paid_currency IS NULL) = (paid_total IS NULL)", name: "supply_prices_paid_currency_and_total"
     t.check_constraint "pack_name IS NULL OR (pack_name::text = ANY (ARRAY['pack'::character varying, 'box'::character varying, 'bag'::character varying]::text[]))", name: "supply_prices_pack_name"
     t.check_constraint "pack_size IS NULL OR pack_size >= 2", name: "supply_prices_pack_size"
-    t.check_constraint "pack_unit IS NULL OR (pack_unit::text = ANY (ARRAY['piece'::character varying, 'roll'::character varying, 'bottle'::character varying, 'can'::character varying]::text[]))", name: "supply_prices_pack_unit"
+    t.check_constraint "pack_unit IS NULL OR (pack_unit::text = ANY (ARRAY['piece'::character varying, 'roll'::character varying, 'bottle'::character varying, 'can'::character varying, 'tablet'::character varying, 'capsule'::character varying, 'sachet'::character varying, 'sheet'::character varying, 'tube'::character varying, 'pair'::character varying]::text[])) OR pack_unit::text ~ '^u[0-9]+$'::text", name: "supply_prices_pack_unit"
     t.check_constraint "paid_by::text = ANY (ARRAY['card'::character varying, 'cash'::character varying]::text[])", name: "supply_prices_paid_by_known"
     t.check_constraint "quantity > 0", name: "supply_prices_quantity_positive"
     t.check_constraint "total_price >= 0::numeric", name: "supply_prices_total_not_negative"
@@ -1132,10 +1136,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_130000) do
     t.check_constraint "left_before >= 0", name: "supply_purchases_left_before_not_negative"
     t.check_constraint "pack_name IS NULL OR (pack_name::text = ANY (ARRAY['pack'::character varying, 'box'::character varying, 'bag'::character varying]::text[]))", name: "supply_purchases_pack_name"
     t.check_constraint "pack_size IS NULL OR pack_size >= 2", name: "supply_purchases_pack_size"
-    t.check_constraint "pack_unit IS NULL OR (pack_unit::text = ANY (ARRAY['piece'::character varying, 'roll'::character varying, 'bottle'::character varying, 'can'::character varying]::text[]))", name: "supply_purchases_pack_unit"
+    t.check_constraint "pack_unit IS NULL OR (pack_unit::text = ANY (ARRAY['piece'::character varying, 'roll'::character varying, 'bottle'::character varying, 'can'::character varying, 'tablet'::character varying, 'capsule'::character varying, 'sachet'::character varying, 'sheet'::character varying, 'tube'::character varying, 'pair'::character varying]::text[])) OR pack_unit::text ~ '^u[0-9]+$'::text", name: "supply_purchases_pack_unit"
     t.check_constraint "paid_by::text = ANY (ARRAY['card'::character varying, 'cash'::character varying]::text[])", name: "supply_purchases_paid_by_known"
     t.check_constraint "quantity > 0", name: "supply_purchases_quantity_positive"
     t.check_constraint "total_price >= 0::numeric", name: "supply_purchases_total_not_negative"
+  end
+
+  create_table "supply_units", force: :cascade do |t|
+    t.bigint "household_id", null: false
+    t.string "one", null: false
+    t.string "other", null: false
+    t.bigint "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "household_id, lower((one)::text)", name: "index_supply_units_on_household_and_one", unique: true
+    t.index ["created_by_id"], name: "index_supply_units_on_created_by_id"
+    t.index ["household_id"], name: "index_supply_units_on_household_id"
   end
 
   create_table "users", force: :cascade do |t|
@@ -1317,6 +1333,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_130000) do
   add_foreign_key "supply_purchases", "records", on_delete: :nullify
   add_foreign_key "supply_purchases", "supplies"
   add_foreign_key "supply_purchases", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "supply_units", "households"
+  add_foreign_key "supply_units", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "users", "households", column: "last_household_id", on_delete: :nullify
   add_foreign_key "utility_accounts", "categories"
   add_foreign_key "utility_accounts", "households"

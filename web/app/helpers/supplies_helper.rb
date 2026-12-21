@@ -24,9 +24,31 @@ module SuppliesHelper
 
   def supply_tone(status, part) = TONE.fetch(TONE_OF.fetch(status)).fetch(part)
 
+  # A unit's word ("piece", or :other "pieces") and a number of it ("3 pieces"), built-in or the
+  # household's own (Supplies::Units)
+  def unit_word(key, form = :one) = Supplies::Units.word(key, form)
+  def unit_count(key, count) = Supplies::Units.count(key, count)
+  def unit_template(key, form) = Supplies::Units.template(key, form)
+
+  # The unit lists on the item forms: the built-in units, then the household's own
+  def supply_unit_options(inside: false)
+    keys = inside ? Supplies::Units.inside(Current.household) : Supplies::Units.counted_in(Current.household)
+    keys.map { [ unit_word(it, :other), it ] }
+  end
+
+  # The data attributes of a unit list's wrapper for "＋ New unit…" (new-unit; supplies/_new_unit_box)
+  def supply_new_unit_data(inside: false)
+    { controller: "new-unit", new_unit_url_value: household_supply_units_path(Current.household), new_unit_label_value: t("supplies.new_unit.option"),
+      new_unit_preview_value: t("supplies.new_unit.preview", one: unit_count_preview(:one), other: unit_count_preview(:other)),
+      new_unit_plural_value: I18n.locale.to_s.start_with?("en"), new_unit_inside_value: inside, new_unit_offline: t("supplies.new_unit.offline") }
+  end
+
+  # "1 %{one}" / "30 %{other}", the preview's numbers in this language's word order
+  def unit_count_preview(form) = t("supplies.units.own_count", count: form == :one ? 1 : 30, word: "%{#{form}}")
+
   # "3 rolls", "1 bottle" ("~2 rolls" when it's an estimate between counts)
   def supply_count(supply, count, estimate: false)
-    text = t("supplies.units.#{supply.unit}", count:)
+    text = unit_count(supply.unit, count)
     estimate && count.positive? ? "~#{text}" : text
   end
 
@@ -52,11 +74,24 @@ module SuppliesHelper
   # { "pack" => 17, "box" => 1 } as "17 packs + 1 box", `first`'s word first
   def supply_words(by_word, first:)
     by_word.sort_by { |word, _| [ word == first ? 0 : 1, Supply::PACKS.index(word) || 9 ] }
-           .map { |word, count| t("supplies.units.#{word}", count:) }.join(" + ")
+           .map { |word, count| unit_count(word, count) }.join(" + ")
   end
 
   # What the take-one-off button says, in the item's own unit: "Used 1 bottle", "Used 1 roll"
-  def supply_used_one(supply) = t("supplies.actions.used_one", amount: supply_count(supply, 1))
+  # With "Used 1 box" as the main button (Supply#takes_box?): "Used 1 box"
+  def supply_used_one(supply, box: supply.takes_box?)
+    t("supplies.actions.used_one", amount: box ? unit_count(supply.packed_in, 1) : supply_count(supply, 1))
+  end
+
+  # Counted in pieces, bought in boxes of one size (Supplies::OpenBox): "3 boxes + 12 tablets in the
+  # open box", "3 boxes", "12 tablets in the open box" ("~" first when it's an estimate)
+  def supply_box_left(box)
+    text = if box.full.zero? then t("supplies.open_box.only_open", word: unit_word(box.word), rest: unit_count(box.inner, box.rest))
+    elsif box.open? then t("supplies.open_box.left", word: unit_word(box.word), boxes: unit_count(box.word, box.full), rest: unit_count(box.inner, box.rest))
+    else unit_count(box.word, box.full)
+    end
+    box.estimated? ? "~#{text}" : text
+  end
 
   # The All list's Left column: just the number over the bar ("9", "~2" for an estimate), like the Total
   # at the bar's other end; a screen reader still gets the unit ("9 bottles")

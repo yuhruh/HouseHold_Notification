@@ -46,7 +46,8 @@
     <%= form.text_field :name, required: true, maxlength: 60, autofocus: supply.name.blank?, class: filled.("name") %>
     <% if scan[:original_name].present? %><p class="mt-1 text-xs text-gray-600"><%= t("supplies.form.original_name", name: scan[:original_name]) %></p><% end %>
   </div>
-  <div class="space-y-4" data-controller="new-category">
+  <%# new-unit: "＋ New unit…" at the end of Counted in (supplies/_new_unit_box) %>
+  <%= tag.div class: "space-y-4", data: { **(switch_to ? {} : supply_new_unit_data), controller: [ "new-category", ("new-unit" unless switch_to) ].compact.join(" ") } do %>
     <%# With the Counted in cards below, the category has the row to itself %>
     <div class="grid <%= switch_to ? "grid-cols-1" : "grid-cols-2" %> gap-3">
       <div>
@@ -62,8 +63,8 @@
           <%= hidden_field_tag nil, supply.packed_in || supply.unit, id: nil, name: nil, data: { pack_size_target: "unit" } %>
         <% else %>
           <%= form.label :unit, class: "block text-sm font-medium" %>
-          <%= form.select :unit, Supply::UNITS.map { [ t("supplies.units.#{it}_other"), it ] }, {}, class: filled.("unit"),
-                data: { pack_size_target: "unit", action: "pack-size#toggle" } %>
+          <%= form.select :unit, supply_unit_options, {}, class: filled.("unit"),
+                data: { pack_size_target: "unit", action: "pack-size#toggle", new_unit_target: "select", unit_list: "counted_in" } %>
         <% end %>
       </div>
     </div>
@@ -72,8 +73,24 @@
       <%= text_field_tag :new_category_name, new_category, maxlength: 40, required: !new_category.nil?, class: field, data: { new_category_target: "input" } %>
       <p class="mt-1 text-xs text-gray-600"><%= t("supplies.form.new_category_hint") %></p>
     </div>
-  </div>
+    <% unless switch_to %><%= render "supplies/new_unit_box" %><% end %>
+  <% end %>
   <% if switch_to %><%= render "supplies/counted_in_cards", supply:, count_by:, switch_to: %><% end %>
+  <% if supply.persisted? && supply.box_size %>
+    <%# Counted in pieces, bought in boxes of one size: which one the Used button takes (the other is in its ⌄ menu) %>
+    <fieldset>
+      <legend class="text-sm font-medium"><%= t("supplies.open_box.takes") %></legend>
+      <div class="mt-1 inline-flex overflow-hidden rounded-xl border-2 border-gray-800">
+        <% [ [ false, supply.unit ], [ true, supply.packed_in ] ].each_with_index do |(value, word), index| %>
+          <label class="cursor-pointer <%= "border-l-2 border-gray-800" if index.positive? %>">
+            <%= form.radio_button :used_takes_pack, value, class: "peer sr-only" %>
+            <span class="block px-4 py-2 text-sm font-bold peer-checked:bg-blue-200 peer-focus-visible:outline-2 peer-focus-visible:-outline-offset-4 peer-focus-visible:outline-blue-600"><%= t("supplies.open_box.takes_one", word: unit_word(word)) %></span>
+          </label>
+        <% end %>
+      </div>
+      <p class="mt-1 text-xs text-gray-600"><%= t("supplies.open_box.takes_hint") %></p>
+    </fieldset>
+  <% end %>
   <% if supply.new_record? %>
     <%= render "supplies/new_stock", form:, supply:, purchase: local_assigns[:purchase] || SupplyPurchase.new(purchased_on: Current.household.today) %>
   <% else %>

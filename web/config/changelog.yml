@@ -3,6 +3,16 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.71.0"
+  date: 2026-12-21
+  en:
+    - "Supplies: more units to count in (tablets, capsules, sachets, sheets, tubes, pairs), and your own. Pick “＋ New unit…” at the end of Counted in or “It comes in … of”, type the word for one and for many, and Add. Everyone in your household gets it in those lists from then on; other households never see it."
+    - "An item bought in boxes of one size and counted in what's inside (a box of 30 tablets) shows what's left as boxes and the open one: “3 boxes + 12 tablets in the open box”, with a piece of the bar per box. When Used empties the open box, it asks “Open a new one?”: Opened a new box, or Not yet (one reminder the next morning)."
+    - "Use whole boxes? The Used ⌄ menu can make “Used 1 box” the main button (or set it in Edit item). With a box part used, it asks whether you finished the open box or used a whole new one."
+  zh-TW:
+    - "日用品：可以用更多單位計算（錠、顆、小包、張、條、雙），也可以自己新增。在「單位」或「一…有…」清單最後選「＋ 新增單位…」，輸入名稱後按「新增」。之後家裡每個人都會在這些清單看到它；其他家庭看不到。"
+    - "一盒一盒買、但以裡面的數量計算的品項（例如一盒 30 錠），會顯示成幾盒加上開封的那盒：「3 盒 ＋ 開封的那盒還有 12 錠」，進度條每盒一段。開封的那盒用完時，會問「要開新的一盒嗎？」：可以按「開了新的一盒」或「先不用」（隔天早上提醒一次）。"
+    - "習慣整盒整盒用？「用掉」旁的 ⌄ 選單可以把主要按鈕改成「用掉 1 盒」（也可以在編輯品項設定）。開封的那盒用到一半時，會問你是用完開封的那盒，還是用了整整一盒新的。"
 - version: "1.70.1"
   date: 2026-12-20
   en:

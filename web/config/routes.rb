@@ -131,6 +131,7 @@ Rails.application.routes.draw do
       post :archive, on: :member
       resource :my_color, only: %i[edit update], controller: "supply_category_colors"
     end
+    resources :supply_units, only: :create
     resources :supplies do
       collection do
         get :restock, to: "supplies/purchases#pick"
@@ -152,6 +153,8 @@ Rails.application.routes.draw do
       resource :combine, only: %i[new create], controller: "supplies/combines"
       resource :counted_in, only: %i[new create], controller: "supplies/counted_in"
       resource :keep_packs, only: :create, controller: "supplies/keep_packs"
+      resource :open_box, only: %i[create destroy], controller: "supplies/open_boxes"
+      resource :used_button, only: :create, controller: "supplies/used_buttons"
       resource :plan, only: :show, controller: "supplies/plans"
     end
     resources :payment_methods, except: :show do

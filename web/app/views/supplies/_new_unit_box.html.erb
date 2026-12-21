@@ -1,0 +1,26 @@
+<%# The small box "＋ New unit…" opens under a unit list (new-unit): the word for one and for many
+    (Chinese has one word, so only one field), how it will read, and Add. Its fields have no names,
+    so the item form never sends them. Hidden until picked; without JavaScript the list has no such line %>
+<% plural = I18n.locale.to_s.start_with?("en") %>
+<% field = "block w-full rounded-md border border-gray-400 px-3 py-2 shadow-sm focus:outline-blue-600" %>
+<div data-new-unit-target="box" hidden role="group" aria-labelledby="<%= id = "new_unit_#{SecureRandom.hex(3)}" %>"
+     class="card-raised mt-2 space-y-2.5 rounded-2xl bg-white p-3 text-gray-900">
+  <p id="<%= id %>" class="text-sm font-extrabold"><%= t("supplies.new_unit.title") %></p>
+  <div class="grid <%= plural ? "grid-cols-2" : "grid-cols-1" %> gap-2">
+    <label class="block text-xs font-bold"><%= t(plural ? "supplies.new_unit.one" : "supplies.new_unit.word") %>
+      <input type="text" maxlength="20" autocomplete="off" class="<%= field %> mt-1 text-base font-normal" placeholder="<%= t("supplies.new_unit.one_example") %>"
+             data-new-unit-target="one" data-action="input->new-unit#typedOne keydown->new-unit#key"></label>
+    <% if plural %>
+      <label class="block text-xs font-bold"><%= t("supplies.new_unit.other") %>
+        <input type="text" maxlength="20" autocomplete="off" class="<%= field %> mt-1 text-base font-normal" placeholder="<%= t("supplies.new_unit.other_example") %>"
+               data-new-unit-target="other" data-action="input->new-unit#typedOther keydown->new-unit#key"></label>
+    <% end %>
+  </div>
+  <p data-new-unit-target="preview" hidden class="rounded-lg bg-blue-50 px-2.5 py-1.5 text-sm font-semibold text-blue-950"></p>
+  <p class="text-xs text-gray-600"><%= t("supplies.new_unit.everyone") %></p>
+  <p data-new-unit-target="error" hidden role="alert" class="text-sm font-semibold text-red-700"></p>
+  <div class="flex justify-end gap-2">
+    <button type="button" data-action="new-unit#cancel" class="btn-press cursor-pointer rounded-xl bg-gray-100 px-3.5 py-1.5 text-sm font-bold"><%= t("supplies.new_unit.cancel") %></button>
+    <button type="button" data-new-unit-target="add" data-action="new-unit#add" disabled class="btn-press cursor-pointer rounded-xl bg-blue-200 px-3.5 py-1.5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50"><%= t("supplies.new_unit.add") %></button>
+  </div>
+</div>

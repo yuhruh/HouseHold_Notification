@@ -17,7 +17,7 @@
   <div class="flex items-start justify-between gap-3">
     <div class="min-w-0">
       <h1 class="text-2xl font-bold sm:text-3xl"><%= @supply.name %></h1>
-      <p class="text-sm text-gray-600"><%= t("supplies.show.subtitle", unit: t("supplies.units.#{@supply.unit}_one"), kind: @supply.category.name) %><% if @supply.archived_at %> · <%= t("supplies.show.archived") %><% end %></p>
+      <p class="text-sm text-gray-600"><%= t("supplies.show.subtitle", unit: unit_word(@supply.unit), kind: @supply.category.name) %><% if @supply.archived_at %> · <%= t("supplies.show.archived") %><% end %></p>
       <%# Whose other stars the item has %>
       <div id="<%= dom_id(@supply, :starred_by) %>" class="mt-2 empty:hidden"><%= supply_starred_by(@supply) %></div>
     </div>

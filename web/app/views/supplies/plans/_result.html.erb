@@ -45,7 +45,7 @@
     <% case state %>
     <% when :ask %>
       <p class="<%= title %>"><%= t("supplies.plan.ask_waiting_title") %></p>
-      <p class="text-sm"><%= t("supplies.plan.ask_waiting_hint", unit: t("supplies.units.#{supply.unit}_one")) %></p>
+      <p class="text-sm"><%= t("supplies.plan.ask_waiting_hint", unit: unit_word(supply.unit)) %></p>
     <% when :waiting %>
       <p class="<%= title %>"><%= t("supplies.plan.waiting_title") %></p>
       <p class="text-sm"><%= t("supplies.plan.waiting_hint") %></p>

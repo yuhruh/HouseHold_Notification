@@ -10,6 +10,9 @@ zh-TW:
       supply: "日用品"
       supply_category: "日用品類別"
     attributes:
+      supply_unit:
+        one: "單位"
+        other: "單位"
       supply_category:
         name_zh: "名稱（中文）"
         name_en: "名稱（英文）"
@@ -156,7 +159,50 @@ zh-TW:
       pick_one: "請選一個顏色。"
     update:
       saved: "已儲存你的顏色。"
+  supply_units:
+    create:
+      blank: "請輸入單位名稱。"
+      not_inside: "%{unit}不能放在包裝裡面，請在「單位」選它。"
   supplies:
+    open_box:
+      now: "現在：%{left}"
+      left: "%{boxes} ＋ 開封的那%{word}還有 %{rest}"
+      only_open: "開封的那%{word}還有 %{rest}"
+      plus_open: "＋ 開封的那%{word}還有 %{rest}"
+      in_the_open: "（開封的那%{word}）"
+      open_line: "開封的%{word}：還剩 %{rest}／%{size}"
+      none_open: "沒有開封的%{word}"
+      in_all: "共 %{count}"
+      ask_title: "開封的那%{word}用完了，要開新的一%{word}嗎？"
+      ask_left: "還有 %{boxes}，每%{word_one}%{size}。"
+      opened: "開了新的一%{word}"
+      not_yet: "先不用"
+      opened_line: "開了新的一%{word} · 還有 %{left} 沒開"
+      later_line: "好的。如果還沒開，明天早上會提醒你一次。"
+      undone: "已復原：沒有開新的。"
+      used: "用掉 %{amount} · %{left}"
+      used_opened: "用掉 %{amount} · 開了新的一%{word}，裡面還有 %{rest}"
+      finished: "用完開封的那%{word}"
+      whole: "用了整整一%{word}新的"
+      choice_detail: "%{amount} · 之後 %{after}"
+      swap: "⇄ 把按鈕改成「%{button}」"
+      swapped: "按鈕已改成「%{button}」，家裡每個人都一樣"
+      takes: "「用了」按鈕一次扣"
+      takes_hint: "另一個仍在旁邊的 ⌄ 選單裡。"
+      takes_one: "1 %{word}"
+    new_unit:
+      option: "＋ 新增單位…"
+      title: "新增單位"
+      one: "一個"
+      other: "多個"
+      word: "單位"
+      one_example: "錠"
+      other_example: "錠"
+      preview: "顯示為：%{one} · %{other}"
+      everyone: "家裡每個人都會在這個清單看到它。"
+      cancel: "取消"
+      add: "新增"
+      offline: "沒存到，請檢查網路後再試一次。"
     total: "總數：%{total}"
     units:
       piece:
@@ -180,6 +226,28 @@ zh-TW:
       bag:
         one: "%{count} 袋"
         other: "%{count} 袋"
+      tablet:
+        one: "%{count} 錠"
+        other: "%{count} 錠"
+      capsule:
+        one: "%{count} 顆"
+        other: "%{count} 顆"
+      sachet:
+        one: "%{count} 小包"
+        other: "%{count} 小包"
+      sheet:
+        one: "%{count} 張"
+        other: "%{count} 張"
+      tube:
+        one: "%{count} 條"
+        other: "%{count} 條"
+      pair:
+        one: "%{count} 雙"
+        other: "%{count} 雙"
+      own:
+        one: "%{count} %{one}"
+        other: "%{count} %{other}"
+      own_count: "%{count} %{word}"
       piece_one: "個"
       piece_other: "個"
       roll_one: "捲"
@@ -194,6 +262,18 @@ zh-TW:
       box_other: "盒"
       bag_one: "袋"
       bag_other: "袋"
+      tablet_one: "錠"
+      tablet_other: "錠"
+      capsule_one: "顆"
+      capsule_other: "顆"
+      sachet_one: "小包"
+      sachet_other: "小包"
+      sheet_one: "張"
+      sheet_other: "張"
+      tube_one: "條"
+      tube_other: "條"
+      pair_one: "雙"
+      pair_other: "雙"
     status:
       out: "用完了"
       buy_now: "該補貨"
@@ -387,6 +467,7 @@ zh-TW:
       title:
         one: "%{household}：1 項日用品需要注意"
         other: "%{household}：%{count} 項日用品需要注意"
+      open_box: "%{item}：開封的那%{word}用完了，記得開新的一%{word}（還有 %{left}）。"
       generic: "有日用品該補貨或快過期了。"
       low: "%{item}：大約剩 %{left}，預計 %{date} 左右用完。請在 %{buy_by} 前補貨。"
       at_level: "%{item}：只剩 %{left}。"

@@ -3,6 +3,8 @@ module Supplies
   #   low    — on the buy-by date, or down to "alert me when only N left" (ok → low)
   #   out    — on the run-out date (→ out), asking for a count
   #   expiry — once per batch, when some of it should still be left on its expiry date
+  #   open_box — once, the morning after "Not yet" to "The open box is empty. Open a new one?"
+  #              (Supplies::OpenBox), when nothing was opened or counted since
   # An item that no longer needs buying goes back to ok, so its next run-out alerts again.
   # Returns the alert lines (empty when there's nothing to say); each line is worded in whatever
   # locale is current when #text is called, so every member reads it in their own language.
@@ -11,9 +13,10 @@ module Supplies
 
     Line = Data.define(:supply, :kind, :left, :run_out_on, :buy_by, :last_purchase, :expires_on) do
       def text
-        count = I18n.t("supplies.units.#{supply.unit}", count: left)
+        count = Supplies::Units.count(supply.unit, left)
         case kind
         when :out then I18n.t("supplies.alerts.out", item: supply.name)
+        when :open_box then I18n.t("supplies.alerts.open_box", item: supply.name, word: Units.word(supply.packed_in), left: Units.count(supply.packed_in, left))
         when :expiry then I18n.t("supplies.alerts.expiry", item: supply.name, left: count, date: I18n.l(expires_on, format: :short))
         else
           main = if run_out_on
@@ -39,7 +42,7 @@ module Supplies
     def call
       @household.supplies.active.includes(:category, :purchases, :counts).order(:name).flat_map do |supply|
         forecast = supply.forecast(today: @today)
-        stock_lines(supply, forecast) + expiry_lines(supply, forecast)
+        stock_lines(supply, forecast) + expiry_lines(supply, forecast) + open_box_lines(supply, forecast)
       end
     end
 
@@ -63,6 +66,19 @@ module Supplies
         supply.update!(alert_state: "ok", alerted_at: nil) if supply.alert_state != "ok" && !forecast.needs_buying?
         []
       end
+    end
+
+    def open_box_lines(supply, forecast)
+      later = supply.box_later_at
+      return [] if later.nil? || later < supply.level_at || supply.box_reminded_at&.>=(later)
+      return [] if supply.box_opened_at && supply.box_opened_at >= supply.level_at
+      return [] unless later.in_time_zone(ActiveSupport::TimeZone[@household.time_zone] || Time.zone).to_date < @today
+
+      box = OpenBox.for(supply, forecast)
+      return [] unless box && !box.open? && box.left.positive?
+
+      supply.update!(box_reminded_at: Time.current)
+      [ line(supply, :open_box, left: box.full) ]
     end
 
     def expiry_lines(supply, forecast)

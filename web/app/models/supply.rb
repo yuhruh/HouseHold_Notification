@@ -3,11 +3,12 @@
 # used, when it runs out and when to buy more come from Supplies::Forecast; alert_state makes each
 # restock alert go once (Supplies::Alerts).
 class Supply < ApplicationRecord
-  UNITS = %w[piece roll bottle can pack box bag].freeze
+  UNITS = %w[piece roll bottle can pack box bag tablet capsule sachet sheet tube pair].freeze
   # Counted in one of these, each purchase can say what was in each ("Each pack has 4 pieces", per
   # brand: Priced), for the price per piece. "Used 1 pack", the count and the forecast stay in packs
   PACKS = %w[pack box bag].freeze
-  PACK_UNITS = %w[piece roll bottle can].freeze
+  # What can be inside them. A household's own units (SupplyUnit, "u12") count as both
+  PACK_UNITS = %w[piece roll bottle can tablet capsule sachet sheet tube pair].freeze
   ALERT_STATES = %w[ok low out].freeze
   # Expiry alerts: a week ahead in a category that goes off quickly, everything else a month
   PERISHABLE_EXPIRY_WINDOW_DAYS = 7
@@ -27,7 +28,7 @@ class Supply < ApplicationRecord
   normalizes :name, with: ->(name) { name.to_s.squish }
 
   validates :name, presence: true, length: { maximum: 60 }
-  validates :unit, inclusion: { in: UNITS }
+  validate { errors.add(:unit, :inclusion) unless Supplies::Units.valid?(unit, household) }
   validates :alert_state, inclusion: { in: ALERT_STATES }
   validates :level, :alert_when_left, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than: 100_000 }
   validates :lead_days, numericality: { only_integer: true, in: 0..30 }
@@ -120,6 +121,17 @@ class Supply < ApplicationRecord
   def asks_for_pieces?
     in_packs? && pieces_declined_at.nil? && pack_sizes.values.map(&:first).uniq.size > 1 && Supplies::CountBy.new(self).direction == :pieces
   end
+
+  # Counted in pieces, bought in boxes of one size: that size (30, a box of 30 tablets), else nil.
+  # Its count shows as boxes and the open one (Supplies::OpenBox)
+  def box_size
+    return unless packed_in
+    sizes = pack_sizes.values.map(&:first).uniq
+    sizes.first if sizes.one?
+  end
+
+  # "Used 1 box" is the main button, in place of "Used 1 tablet" (Edit item, or the ⌄ menu's swap)
+  def takes_box? = used_takes_pack && box_size.present?
 
   # What "cheapest" compares: the price per piece when every purchase and old price says what's in
   # its pack (and the same kind: pieces, rolls…), so a pack of 20 at NT$12 a piece beats a pack of 4

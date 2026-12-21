@@ -4,7 +4,7 @@
 <% stores = Current.household.supply_purchases.where.not(store: nil).distinct.pluck(:store) | Current.household.supply_prices.where.not(store: nil).distinct.pluck(:store) %>
 <%= render layout: "shared/modal_or_page", locals: { title: t("supplies.prices.new.title", item: @supply.name), icon: "expense.png" } do %>
   <%= form_with model: @price, url: household_supply_prices_path(Current.household, @supply), class: "space-y-4",
-        data: { turbo_frame: "_top", **supply_paid_data(unit: t("supplies.units.#{@supply.unit}_one")), **supply_pack_data(@supply, prefilled: @pack_prefilled),
+        data: { turbo_frame: "_top", **supply_paid_data(unit: unit_word(@supply.unit)), **supply_pack_data(@supply, prefilled: @pack_prefilled),
                 controller: "paid-currency pack-size" } do |form| %>
     <% if @price.errors.any? %>
       <ul class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"><% @price.errors.full_messages.each do |m| %><li><%= m %></li><% end %></ul>
@@ -22,7 +22,7 @@
     </div>
     <div class="grid grid-cols-2 gap-3">
       <div>
-        <%= form.label :quantity, t("supplies.prices.new.quantity", unit: t("supplies.units.#{@supply.unit}_other")), class: "block text-sm font-medium" %>
+        <%= form.label :quantity, t("supplies.prices.new.quantity", unit: unit_word(@supply.unit, :other)), class: "block text-sm font-medium" %>
         <%= form.number_field :quantity, min: 1, step: 1, required: true, inputmode: "numeric", class: field, data: { paid_currency_target: "quantity", action: "input->paid-currency#render" } %>
       </div>
       <%= render "supplies/price_field", form:, record: @price, label: t("supplies.prices.new.total_price"), required: true %>

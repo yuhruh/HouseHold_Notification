@@ -47,7 +47,7 @@ class Supplies::PurchasesController < ApplicationController
     if attributes == :no_size
       # Counted in pieces, a product with no size can't be turned into pieces: ask for it
       @purchase = @supply.purchases.new(purchase_params)
-      @purchase.errors.add(:base, :needed_in_pieces, pack: t("supplies.units.#{@purchase.pack_word}_one"), pieces: t("supplies.units.#{@supply.unit}_other"))
+      @purchase.errors.add(:base, :needed_in_pieces, pack: helpers.unit_word(@purchase.pack_word), pieces: helpers.unit_word(@supply.unit, :other))
     else
       SupplyPurchase.transaction do
         @purchase = Supplies::LogPurchase.call(@supply, attributes, user: Current.user, add_to_ledger: params[:add_to_ledger] == "1")
@@ -55,7 +55,7 @@ class Supplies::PurchasesController < ApplicationController
       end
     end
     if @purchase.persisted?
-      notice = t(@purchase.record ? ".saved_with_ledger" : ".saved", count: @purchase.quantity, unit: t("supplies.units.#{@supply.unit}", count: @purchase.quantity), item: @supply.name)
+      notice = t(@purchase.record ? ".saved_with_ledger" : ".saved", count: @purchase.quantity, unit: helpers.unit_count(@supply.unit, @purchase.quantity), item: @supply.name)
       flash[:notice_more] = helpers.supply_use_first_note(@supply.reload, @purchase)
       redirect_to household_supply_path(Current.household, @supply), notice:, status: :see_other
     else

@@ -4,14 +4,14 @@
 <% title = t("supplies.combines.units.title", item: @other.name, target: @supply.name) %>
 <% content_for :title, title %>
 <% inner = @units.inner %>
-<% pieces = ->(count) { count ? t("supplies.units.#{inner}", count:) : "?" } %>
-<% words = ->(side) { supply_words(side.by_word, first: side.supply.pack_word) .presence || t("supplies.units.#{side.supply.pack_word || side.supply.unit}", count: 0) } %>
+<% pieces = ->(count) { count ? unit_count(inner, count) : "?" } %>
+<% words = ->(side) { supply_words(side.by_word, first: side.supply.pack_word) .presence || unit_count(side.supply.pack_word || side.supply.unit, 0) } %>
 <% field = "w-20 rounded-md border border-gray-400 px-3 py-2" %>
 <%= render layout: "shared/modal_or_page", locals: { title:, icon: "ledger.png" } do %>
   <%= form_with url: household_supply_combine_path(Current.household, @supply), data: { turbo_frame: "_top" }, class: "space-y-4" do %>
     <%= hidden_field_tag :from, @other.id, id: nil %>
     <% if @units.pieces? %>
-      <p class="text-sm"><%= t("supplies.combines.units.add_up", pieces: t("supplies.units.#{inner}_other")) %></p>
+      <p class="text-sm"><%= t("supplies.combines.units.add_up", pieces: unit_word(inner, :other)) %></p>
       <table class="w-full border-collapse text-sm">
         <tbody>
           <% [ @units.target, @units.source ].each do |side| %>
@@ -31,7 +31,7 @@
           <% product = key.presence || supply.name %>
           <% id = "size_#{supply.id}_#{index}" %>
           <div>
-            <label for="<%= id %>" class="block text-sm font-medium"><%= t("supplies.combines.units.size", product:, pack: t("supplies.counted_in.a_pack", pack: t("supplies.units.#{supply.pack_word_for(key)}_one")), pieces: t("supplies.units.#{inner}_other")) %></label>
+            <label for="<%= id %>" class="block text-sm font-medium"><%= t("supplies.combines.units.size", product:, pack: t("supplies.counted_in.a_pack", pack: unit_word(supply.pack_word_for(key))), pieces: unit_word(inner, :other)) %></label>
             <%= hidden_field_tag "keys[#{supply.id}][#{index}]", key, id: nil %>
             <%= number_field_tag "sizes[#{supply.id}][#{index}]", nil, id:, min: 2, max: 999, step: 1, required: true, inputmode: "numeric", class: "mt-1 #{field}" %>
           </div>

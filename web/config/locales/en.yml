@@ -259,6 +259,7 @@ en:
             - "Add or restock by scanning a product barcode or the e-invoice QR code, or by uploading a store's invoice PDF; every line is shown to check before it's saved."
             - "Each item keeps its History, Where to buy (the cheapest per piece first), several brands, batches with their expiry dates, and Plan a purchase to see if a pack would be used up in time."
             - "A daily message (09:00) of what to buy, what's probably out and what will expire before it's used."
+            - "Count in pieces, bottles, tablets, capsules and more, or add your own unit for the whole household. Bought in boxes of 30 tablets? It shows “3 boxes + 12 tablets in the open box”, asks you to open a new box when one is empty, and Used can take 1 tablet or 1 box."
         vehicles:
           title: "Vehicles"
           items:

@@ -7,10 +7,10 @@
 <% packed = switch_to == :pieces ? supply.unit : supply.packed_in %>
 <% inner = switch_to == :pieces ? supply.pack_sizes.values.first.last : supply.unit %>
 <% cards = [
-     [ :packs, t("supplies.counted_in.packs_title", packs: t("supplies.units.#{packed}_other")).upcase_first, t("supplies.counted_in.packs_hint", pack: t("supplies.units.#{packed}_one")),
-       supply_words(lines.group_by { supply.pack_word_for(it.key) }.transform_values { it.sum(&:packs) }, first: packed).presence || t("supplies.units.#{packed}", count: 0) ],
-     [ :pieces, t("supplies.counted_in.pieces_title", pieces: t("supplies.units.#{inner}_other")).upcase_first, t("supplies.counted_in.pieces_hint", piece: t("supplies.units.#{inner}_one"), pack: t("supplies.units.#{packed}_one")),
-       t("supplies.units.#{inner}", count: lines.sum(&:pieces)) ]
+     [ :packs, t("supplies.counted_in.packs_title", packs: unit_word(packed, :other)).upcase_first, t("supplies.counted_in.packs_hint", pack: unit_word(packed)),
+       supply_words(lines.group_by { supply.pack_word_for(it.key) }.transform_values { it.sum(&:packs) }, first: packed).presence || unit_count(packed, 0) ],
+     [ :pieces, t("supplies.counted_in.pieces_title", pieces: unit_word(inner, :other)).upcase_first, t("supplies.counted_in.pieces_hint", piece: unit_word(inner), pack: unit_word(packed)),
+       unit_count(inner, lines.sum(&:pieces)) ]
    ] %>
 <% card = "flex items-start gap-2.5 rounded-xl px-3 py-2.5" %>
 <div role="group" aria-labelledby="counted_in_cards">
@@ -35,6 +35,6 @@
     <% end %>
   </div>
   <% if sizes.size > 1 %>
-    <p class="mt-2 rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900"><%= t("supplies.counted_in.sizes_differ", sizes: sizes.to_sentence(locale: I18n.locale), pack: t("supplies.units.#{packed}_one")) %></p>
+    <p class="mt-2 rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900"><%= t("supplies.counted_in.sizes_differ", sizes: sizes.to_sentence(locale: I18n.locale), pack: unit_word(packed)) %></p>
   <% end %>
 </div>

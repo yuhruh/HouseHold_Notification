@@ -8,19 +8,20 @@
 <% labels = supply_pack_labels %>
 <% label_id = "#{form.object_name}_pack_size_label" %>
 <% word = form.object.pack_name || supply.pack_word || "pack" %>
-<div data-pack-size-target="row" <%= "hidden" if hidden %>>
+<%= tag.div data: { pack_size_target: "row", **supply_new_unit_data(inside: true) }, hidden: hidden do %>
   <p id="<%= label_id %>" class="text-sm font-medium"><%= t("supplies.form.comes_in") %>
     <% unless required %><span class="font-normal text-gray-600"><%= t("supplies.form.pack_size_optional") %></span><% end %></p>
   <div class="mt-1 flex flex-wrap items-center gap-2">
-    <%= form.select :pack_name, Supply::PACKS.map { [ t("supplies.counted_in.a_pack", pack: t("supplies.units.#{it}_one")), it ] }, { selected: word }, disabled: hidden,
+    <%= form.select :pack_name, Supply::PACKS.map { [ t("supplies.counted_in.a_pack", pack: unit_word(it)), it ] }, { selected: word }, disabled: hidden,
           "aria-label": t("supplies.form.pack_name"), data: { pack_size_target: "name", chosen: form.object.pack_name.present?, action: "change->pack-size#named" },
           class: "rounded-md border border-gray-400 px-3 py-2 shadow-sm focus:outline-blue-600" %>
     <span class="text-sm"><%= t("supplies.form.comes_in_of") %></span>
     <%= form.number_field :pack_size, min: 2, max: 999, step: 1, inputmode: "numeric", disabled: hidden, required:, "aria-labelledby": label_id,
           data: { pack_size_target: "size", action: "input->pack-size#typed" },
           class: "w-20 rounded-md border border-gray-400 px-3 py-2 shadow-sm focus:outline-blue-600" %>
-    <%= form.select :pack_unit, Supply::PACK_UNITS.map { [ t("supplies.units.#{it}_other"), it ] }, {}, disabled: hidden, "aria-label": t("supplies.form.pack_unit"),
-          data: { pack_size_target: "inner" }, class: "rounded-md border border-gray-400 px-3 py-2 shadow-sm focus:outline-blue-600" %>
+    <%= form.select :pack_unit, supply_unit_options(inside: true), {}, disabled: hidden, "aria-label": t("supplies.form.pack_unit"),
+          data: { pack_size_target: "inner", new_unit_target: "select", unit_list: "inside" }, class: "rounded-md border border-gray-400 px-3 py-2 shadow-sm focus:outline-blue-600" %>
   </div>
   <p class="mt-1 text-xs text-gray-600"><%= t(required ? "supplies.form.pack_size_hint_pieces" : "supplies.form.pack_size_hint") %></p>
-</div>
+  <%= render "supplies/new_unit_box" %>
+<% end %>

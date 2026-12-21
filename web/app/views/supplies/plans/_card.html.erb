@@ -38,7 +38,7 @@
     <% unless forecast.enough_data? %>
       <%# No usage rate yet: a guess for this check only (the item's own guess is set on Edit) %>
       <div class="space-y-1.5 rounded-xl border-[1.5px] border-dashed border-gray-500 bg-gray-50 p-3">
-        <label for="plan_days" class="block text-sm font-bold"><%= t("supplies.plan.ask_title", unit: t("supplies.units.#{supply.unit}_one")) %></label>
+        <label for="plan_days" class="block text-sm font-bold"><%= t("supplies.plan.ask_title", unit: unit_word(supply.unit)) %></label>
         <span class="flex items-center gap-2 text-sm font-semibold">
           <%= t("supplies.plan.ask_about") %>
           <input type="number" id="plan_days" name="days" value="<%= plan.days_per_unit %>" min="1" max="<%= Supplies::PlanPurchase::MAX %>" step="1" inputmode="numeric"

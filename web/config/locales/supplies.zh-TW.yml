@@ -407,8 +407,6 @@ zh-TW:
       open: "%{packs}又 %{rest}（已開）"
       open_only: "已開的剩 %{rest}"
       a_pack: "一%{pack}"
-      toggle: "%{unit} · %{count}"
-      toggle_switch: "改以%{unit}計算"
       new:
         title_pieces: "%{item} 改成以個數計算？"
         title_packs: "%{item} 改回以包計算？"

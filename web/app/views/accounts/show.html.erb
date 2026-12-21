@@ -186,8 +186,9 @@
     <p class="text-xs text-gray-500"><%= t(".bill_paid") %>: <%= t(".bill_paid_hint") %></p>
     <p class="text-xs text-gray-500"><%= t(".supply_alert") %>: <%= t(".supply_alert_hint") %></p>
     <div class="space-y-2 rounded-lg border px-4 py-3 text-sm" data-controller="push" data-push-vapid-public-key-value="<%= Vapid.public_key %>"
-         data-push-labels-value="<%= { enabled: t(".push_enabled"), disabled: t(".push_disabled"), denied: t(".push_denied"), unsupported: t(".push_unsupported"), failed: t(".push_failed") }.to_json %>">
+         data-push-labels-value="<%= { enabled: t(".push_enabled"), disabled: t(".push_disabled"), denied: t(".push_denied"), unsupported: t(".push_unsupported"), failed: t(".push_failed"), refused: t(".push_refused") }.to_json %>">
       <p class="font-medium"><%= t(".this_browser") %>: <span data-push-target="status">…</span></p>
+      <p hidden data-push-target="refusedHint" data-push-refused-hint class="text-gray-600"><%= t(".push_refused_hint") %></p>
       <button type="button" hidden data-push-target="enable" data-action="push#enable" class="btn-press rounded-xl bg-blue-200 text-gray-900 cursor-pointer px-3 py-1.5 font-medium"><%= t(".enable_push") %></button>
       <button type="button" hidden data-push-target="disable" data-action="push#disable" class="btn-press rounded-xl bg-white text-gray-900 cursor-pointer px-3 py-1.5"><%= t(".disable_push") %></button>
     </div>

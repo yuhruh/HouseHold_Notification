@@ -14,6 +14,7 @@ zh-TW:
     push:
       generic: "打開 App 查看需要處理的帳單。"
       no_device: "沒有任何裝置啟用通知"
+      refused: "%{date} 在 %{device} 試過開啟，但伺服器沒接受；不是他的設定問題"
       no_receipt: "24 小時內沒有裝置確認收到"
     digest:
       title:
@@ -148,6 +149,8 @@ zh-TW:
       push_denied: "已在瀏覽器設定中封鎖（點網址列左邊的圖示 → 權限 → 通知 → 允許）"
       push_unsupported: "這個瀏覽器無法接收推播通知"
       push_failed: "無法啟用，請再試一次"
+      push_refused: "推播服務沒被接受"
+      push_refused_hint: "不是你的設定問題，已回報。修好之前，請先用電子郵件收提醒。"
       push_show_amounts: "在通知（鎖定畫面）顯示帳單名稱與金額"
       push_tip: "提示：Android 請先安裝 App（選單 → 安裝應用程式），並允許 Chrome 在背景執行。省電設定請見使用說明。建議同時開啟電子郵件作為備用。"
       guide: "使用說明"

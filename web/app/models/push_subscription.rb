@@ -3,21 +3,25 @@ class PushSubscription < ApplicationRecord
   belongs_to :user
   belongs_to :session, optional: true
 
-  # The push services browsers subscribe to: Chrome, Edge, Brave, Opera and Samsung Internet (Google),
-  # Firefox (Mozilla), Safari (Apple) and older Edge (Windows). The app's server posts to the
-  # endpoint a browser hands in, so it has to be one of these, over HTTPS on the usual port, and
-  # never an address of someone's choosing.
-  PUSH_HOSTS = /\A(?:fcm\.googleapis\.com|android\.googleapis\.com|(?:[a-z0-9-]+\.)+push\.services\.mozilla\.com|
+  # The push services browsers subscribe to: Chrome, Edge, Brave, Opera and Samsung Internet (Google:
+  # fcm.googleapis.com, and for newer Chrome jmt17.google.com/fcm/…), Firefox (Mozilla), Safari (Apple)
+  # and older Edge (Windows). The app's server posts to the endpoint a browser hands in, so it has to be
+  # one of these, over HTTPS on the usual port, and never an address of someone's choosing.
+  PUSH_HOSTS = /\A(?:fcm\.googleapis\.com|android\.googleapis\.com|jmt\d+\.google\.com|(?:[a-z0-9-]+\.)+push\.services\.mozilla\.com|
     (?:[a-z0-9-]+\.)+push\.apple\.com|(?:[a-z0-9-]+\.)+notify\.windows\.com)\z/x
   # Browsers a member can have subscribed at once; a new one past this replaces the one unused longest
   MAX_PER_USER = 20
+  # A browser handed in an endpoint of a push service not in PUSH_HOSTS (reported, so the list can be fixed)
+  class Refused < StandardError; end
 
   validates :endpoint, :p256dh, :auth, presence: true
   validate(if: :will_save_change_to_endpoint?) { errors.add(:endpoint, :invalid) unless self.class.push_service?(endpoint) }
 
   def self.push_service?(endpoint)
     uri = URI.parse(endpoint.to_s)
-    uri.is_a?(URI::HTTPS) && uri.port == 443 && uri.userinfo.nil? && uri.host.to_s.downcase.match?(PUSH_HOSTS)
+    host = uri.host.to_s.downcase
+    uri.is_a?(URI::HTTPS) && uri.port == 443 && uri.userinfo.nil? && host.match?(PUSH_HOSTS) &&
+      (!host.end_with?(".google.com") || uri.path.start_with?("/fcm/"))
   rescue URI::InvalidURIError
     false
   end

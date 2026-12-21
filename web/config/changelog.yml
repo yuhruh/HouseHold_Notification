@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.73.2"
+  date: 2026-12-21
+  en:
+    - "Notifications: phones on a newer Chrome couldn't turn on push (“couldn't turn on; try again”, every time), so their reminders showed as not delivered. Fixed: open My Account once and the phone's notifications are saved."
+    - "If the server ever can't accept a browser's notifications, the page says it isn't your settings and to use email for now, and the owner's “wasn't delivered” line says the member tried, instead of “no device has notifications enabled”."
+  zh-TW:
+    - "通知：用新版 Chrome 的手機開不了推播（每次都顯示「無法啟用，請再試一次」），所以他們的提醒顯示沒送達。已修好：打開一次「我的帳號」，手機的通知就會存好。"
+    - "如果伺服器又無法接受某個瀏覽器的通知，頁面會說明不是你的設定問題、先用電子郵件收提醒；擁有者的「沒送達」也會寫成員試過開啟，而不是「沒有任何裝置啟用通知」。"
 - version: "1.73.1"
   date: 2026-12-21
   en:

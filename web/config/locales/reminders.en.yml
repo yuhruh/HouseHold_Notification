@@ -14,6 +14,7 @@ en:
     push:
       generic: "Open the app to see which bills need attention."
       no_device: "no device has notifications enabled"
+      refused: "tried to turn them on in %{device} on %{date}, but the server didn't accept it; not their settings"
       no_receipt: "no confirmation in 24h"
     digest:
       title:
@@ -148,6 +149,8 @@ en:
       push_denied: "blocked in browser settings (tap the icon left of the address bar → Permissions → Notifications → Allow)"
       push_unsupported: "this browser can't receive push notifications"
       push_failed: "couldn't turn on; try again"
+      push_refused: "the push service wasn't accepted"
+      push_refused_hint: "It isn't your settings, and it's been reported. Until it's fixed, get reminders by email."
       push_show_amounts: "Show bill names and amounts in notifications (lock screen)"
       push_tip: "Tip: on Android, install the app (menu → Install app) and allow Chrome to run in the background. Battery settings are in the guide. Keep email on too as a fallback."
       guide: "Getting Started Guide"

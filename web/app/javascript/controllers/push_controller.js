@@ -3,7 +3,7 @@ import { Controller } from "@hotwired/stimulus"
 // "Enable notifications" (PRD §16): permission is asked only from a tap; the subscription is
 // upserted on the server for the signed-in user.
 export default class extends Controller {
-  static targets = ["status", "enable", "disable"]
+  static targets = ["status", "enable", "disable", "refusedHint"]
   static values = { vapidPublicKey: String, labels: Object }
 
   async connect() {
@@ -15,7 +15,7 @@ export default class extends Controller {
 
     // A subscription made elsewhere (e.g. the M0 spike page) must also be registered for this user
     const response = await this.request("POST", "/push_subscriptions", { subscription: subscription.toJSON() })
-    this.render(response.ok ? "enabled" : "failed")
+    this.render(await this.outcome(response))
   }
 
   async enable() {
@@ -29,7 +29,7 @@ export default class extends Controller {
       applicationServerKey: this.urlBase64ToUint8Array(this.vapidPublicKeyValue)
     })
     const response = await this.request("POST", "/push_subscriptions", { subscription: subscription.toJSON() })
-    this.render(response.ok ? "enabled" : "failed")
+    this.render(await this.outcome(response))
     if (response.ok) window.location.reload()
   }
 
@@ -48,8 +48,16 @@ export default class extends Controller {
     return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window
   }
 
+  // "refused": the server doesn't take this browser's push service; trying again won't help
+  async outcome(response) {
+    if (response.ok) return "enabled"
+    const body = await response.json().catch(() => ({}))
+    return body.reason === "refused" ? "refused" : "failed"
+  }
+
   render(state) {
     this.statusTarget.textContent = this.labelsValue[state] || state
+    if (this.hasRefusedHintTarget) this.refusedHintTarget.hidden = state !== "refused"
     if (this.hasEnableTarget) this.enableTarget.hidden = state !== "disabled"
     if (this.hasDisableTarget) this.disableTarget.hidden = state !== "enabled"
   }

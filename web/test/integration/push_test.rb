@@ -65,13 +65,16 @@ class PushTest < ActionDispatch::IntegrationTest
   test "only a browser push service can be subscribed, so the server never posts anywhere else" do
     sign_in_as @alex
     [ "https://internal.example/hook", "http://fcm.googleapis.com/fcm/send/abc", "https://fcm.googleapis.com:8443/fcm/send/abc",
-      "https://fcm.googleapis.com@evil.example/x", "https://fcm.googleapis.com.evil.example/x", "https://10.0.0.5/", "not a url" ].each do |endpoint|
+      "https://fcm.googleapis.com@evil.example/x", "https://fcm.googleapis.com.evil.example/x", "https://10.0.0.5/", "not a url",
+      "https://jmt17.google.com/somewhere/else", "https://mail.google.com/fcm/send/abc", "https://jmt17.google.com.evil.example/fcm/send/abc" ].each do |endpoint|
       post push_subscriptions_path, params: subscription_params(endpoint), as: :json
       assert_response :unprocessable_content, endpoint
     end
     assert_equal 0, PushSubscription.count
 
-    [ "https://fcm.googleapis.com/fcm/send/abc", "https://updates.push.services.mozilla.com/wpush/v2/abc",
+    # newer Android Chrome hands in jmt17.google.com, like the phone that couldn't turn push on (made-up token)
+    [ "https://fcm.googleapis.com/fcm/send/abc", "https://jmt17.google.com/fcm/send/dQw4w9WgXcQ:APA91bFakeToken",
+      "https://updates.push.services.mozilla.com/wpush/v2/abc",
       "https://web.push.apple.com/abc", "https://wns2-by3p.notify.windows.com/w/?token=abc" ].each do |endpoint|
       post push_subscriptions_path, params: subscription_params(endpoint), as: :json
       assert_response :created, endpoint
@@ -140,6 +143,43 @@ class PushTest < ActionDispatch::IntegrationTest
     @alex.push_subscriptions.create!(endpoint: "https://fcm.googleapis.com/fcm/send/1", p256dh: "a", auth: "b")
     with_push { DeliverReminderJob.perform_now(push_delivery.id) }
     assert_equal "打開 App 查看需要處理的帳單。", JSON.parse(@calls.sole[:message])["body"]
+  end
+
+  test "a push service the app doesn't take: the page hears “refused”, and the owner's line says they tried" do
+    sign_in_as @alex
+    reports = []
+    subscriber = Object.new.tap { |o| o.define_singleton_method(:report) { |error, **| reports << error.message } }
+    Rails.error.subscribe(subscriber)
+    post push_subscriptions_path, params: subscription_params("https://push.example.net/send/abc"), as: :json,
+      headers: { "User-Agent" => "Mozilla/5.0 (Linux; Android 10; K) Chrome/143.0 Mobile" }
+    assert_response :unprocessable_content
+    assert_equal({ "reason" => "refused" }, response.parsed_body)
+    assert_equal [ "push service not accepted: push.example.net" ], reports
+    assert_equal "Android · Chrome", @alex.reload.push_refused_device
+
+    travel_to Time.utc(2026, 12, 21, 1) do
+      @alex.update_columns(push_refused_at: Time.current)
+      delivery = push_delivery
+      DeliverReminderJob.perform_now(delivery.id)
+      assert_equal "tried to turn them on in Android · Chrome on Dec 21, but the server didn't accept it; not their settings", delivery.reload.error
+    end
+
+    post push_subscriptions_path, params: subscription_params, as: :json
+    assert_response :created
+    assert_nil @alex.reload.push_refused_at, "once a browser is saved, the line goes back to the usual"
+
+    get account_path
+    assert_select "[data-push-refused-hint][hidden]", "不是你的設定問題，已回報。修好之前，請先用電子郵件收提醒。"
+    assert_match "推播服務沒被接受", css_select("[data-controller=push]").first["data-push-labels-value"]
+  ensure
+    Rails.error.unsubscribe(subscriber) if subscriber
+  end
+
+  test "a bad request is still just unprocessable, without “refused”" do
+    sign_in_as @alex
+    post push_subscriptions_path, params: { subscription: { endpoint: "https://fcm.googleapis.com/fcm/send/abc", keys: { p256dh: "", auth: "" } } }, as: :json
+    assert_response :unprocessable_content
+    assert_nil @alex.reload.push_refused_at
   end
 
   test "no device fails at once; a 410 deletes the subscription and fails" do

@@ -14,7 +14,7 @@ module Reminders
 
     def call
       subscriptions = @user.push_subscriptions.to_a
-      return fail!(I18n.t("reminders.push.no_device", locale: :en)) if subscriptions.empty?
+      return fail!(no_device_reason) if subscriptions.empty?
 
       payload = Reminders::PushPayload.for(@delivery)
       accepted = subscriptions.count { |subscription| send_to(subscription, payload) }
@@ -28,6 +28,15 @@ module Reminders
     private
 
     def send_to(subscription, payload) = Push::Device.deliver(subscription, payload, attempts: @delivery.delivery_attempts)
+
+    # "no device has notifications enabled", or, when they tried and the server turned it down, that it
+    # wasn't their settings
+    def no_device_reason
+      return I18n.t("reminders.push.no_device", locale: :en) unless @user.push_refused_at
+
+      I18n.t("reminders.push.refused", locale: :en, device: @user.push_refused_device,
+        date: I18n.l(@user.push_refused_at.in_time_zone(@user.time_zone.presence || "Asia/Taipei").to_date, format: "%b %-d", locale: :en))
+    end
 
     def fail!(reason)
       @delivery.update!(status: "failed", failed_at: Time.current, error: reason, owner_notified_at: nil,

@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.74.2"
+  date: 2026-12-22
+  en:
+    - "Supplies › All on a computer: in “Which one did you use?”, the first brand no longer touches the 1 · 2 · 3 · Other buttons. There's room under them and a thin line, and the brands scroll under that line."
+  zh-TW:
+    - "用品 › 全部（電腦版）：「用掉哪一個？」裡第一個品牌不會再貼著 1 · 2 · 3 · 其他 按鈕。按鈕下面多了空間和一條細線，品牌會在線下面捲動。"
 - version: "1.74.1"
   date: 2026-12-22
   en:

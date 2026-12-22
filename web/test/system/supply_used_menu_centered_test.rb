@@ -32,6 +32,15 @@ class SupplyUsedMenuCenteredTest < ActionDispatch::SystemTestCase
       assert_equal line.native, page.evaluate_script("document.elementFromPoint(arguments[0].getBoundingClientRect().left + 20, #{top + 10}).closest('button')", line).native, "#{brand} can be tapped"
     end
 
+    # The chips end 12px above a line, and the brands start under it, also when the list scrolls
+    pinned_top = card.find("[role=group]").find(:xpath, "ancestor::div[contains(@class, 'lg:sticky')]")
+    gap = ->(a, b) { page.evaluate_script("arguments[1].getBoundingClientRect().top - arguments[0].getBoundingClientRect().bottom", a, b) }
+    chips = card.find("[role=group]")
+    assert_operator gap.call(chips, card.find("button", text: "Brand A wipes")), :>=, 18, "room between the chips and the first brand"
+    assert_operator page.evaluate_script("arguments[0].getBoundingClientRect().bottom - arguments[1].getBoundingClientRect().bottom", pinned_top, chips), :>=, 12
+    page.execute_script("arguments[0].scrollTop = 40", card)
+    assert_operator page.evaluate_script("arguments[0].getBoundingClientRect().bottom - arguments[1].getBoundingClientRect().bottom", pinned_top, chips), :>=, 12, "still 12px of white under the chips"
+
     # A click on the dim closes it
     page.driver.browser.action.move_to_location(20, 400).click.perform
     assert_no_selector "details[data-centered]"

@@ -71,8 +71,12 @@
         <div data-controller="used-amount" class="card-raised pointer-events-auto flex flex-col gap-2.5 rounded-2xl bg-white p-3 pr-3.5 pb-4 text-left text-gray-900 <%= dialog_card %>">
           <%# In an All row on a computer the menu fits the window under the row and scrolls inside
               (dropdown#fit): the question and the 1 · 2 · 3 row stay on top. Nothing is drawn above them,
-              so pulling them up over the card's top padding (-mt-3, pt-3) covers nothing %>
-          <div class="flex flex-col gap-2.5 <%= "lg:sticky lg:top-0 lg:z-10 lg:-mt-3 lg:bg-white lg:pt-3 lg:pb-1" if menu == :row %>">
+              so pulling them up over the card's top padding (-mt-3, pt-3) covers nothing; -top-3 pins them at the
+              card's edge, since Chrome pins below a scrolling box's padding (top-0 sat 12px low, over the first
+              brand). They end 12px under
+              the chips in a thin line across the card (out to its edges: -ml-3 -mr-3.5), and the brands
+              scroll under that line %>
+          <div class="flex flex-col gap-2.5 <%= "lg:sticky lg:-top-3 lg:z-10 lg:-mt-3 lg:-mr-3.5 lg:-ml-3 lg:border-b lg:border-gray-200 lg:bg-white lg:pt-3 lg:pr-3.5 lg:pb-3 lg:pl-3" if menu == :row %>">
             <div class="flex min-h-9 items-center justify-between gap-2">
               <div class="min-w-0">
                 <p class="text-sm font-extrabold"><%= t("supplies.brands.which") %></p>

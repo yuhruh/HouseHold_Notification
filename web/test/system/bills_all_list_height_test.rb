@@ -19,6 +19,8 @@ class BillsAllListHeightSystemTest < ActionDispatch::SystemTestCase
   JS
 
   setup do
+    # The browser is shared, so a test that shrank the window would leave the next one phone-sized
+    page.current_window.resize_to(1351, 844)
     @home = households(:home)
     # Real-shaped bills, a long note that wraps, and enough bills for several pages
     seed_real_bills(@home, today: Time.zone.today)
@@ -53,7 +55,7 @@ class BillsAllListHeightSystemTest < ActionDispatch::SystemTestCase
     assert_equal pinned["heads"], after["heads"], "the column headings stay pinned"
     assert_operator after["rows"], :>=, 7
     assert_link href: /format=csv|records\.csv/
-    assert_equal 0, page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), "no sideways scrolling"
+    assert_equal 0, page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth"), "no sideways scrolling"
   end
 
   test "Filters opens over the list without moving it, and closes on Escape" do
@@ -74,7 +76,7 @@ class BillsAllListHeightSystemTest < ActionDispatch::SystemTestCase
     page.current_window.resize_to(1024, 768)
     visit household_records_path(@home)
     shot "1024"
-    assert_equal 0, page.evaluate_script("document.documentElement.scrollWidth - innerWidth"), "no sideways scrolling at 1024px"
+    assert_equal 0, page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth"), "no sideways scrolling at 1024px"
     assert_operator page.evaluate_script(VISIBLE)["rows"], :>=, 5
     page.current_window.resize_to(390, 844)
     visit household_records_path(@home)

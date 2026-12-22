@@ -46,7 +46,7 @@ en:
           reminders: "Email, in-app and push"
         charts:
           growth: "People signed up so far"
-          households: "Households in use, per %{bucket}"
+          households: "Households and people in use, per %{bucket}"
           visitors: "New visitors per %{bucket}, by where they came from"
         notes:
           growth: "One step up for each new person"

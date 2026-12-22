@@ -46,7 +46,7 @@ zh-TW:
           reminders: "Email、App 內和推播"
         charts:
           growth: "使用者累積"
-          households: "每%{bucket}有在用的帳本"
+          households: "每%{bucket}有在用的帳本和人"
           visitors: "每%{bucket}的新訪客，依來源"
         notes:
           growth: "每多一個人，線就往上一階"

@@ -78,9 +78,19 @@ class AdminStatsTest < ActionDispatch::IntegrationTest
     assert_equal 1, stats.tiles[:people].value
     assert_equal 1, stats.tiles[:households].value
     assert_equal 0, stats.tiles[:people].previous
+    assert_equal 1, stats.active_people_by_bucket[yesterday]
+    assert_equal 1, stats.active_households_by_bucket[yesterday]
+
+    # A second person in the same household: still one household, two people
+    home.supplies.create!(name: "Soap", unit: "bottle", level: 1, category: SupplyCategory.named(home, "洗髮精"),
+      created_by: users(:google_only), created_at: yesterday.in_time_zone(W::ZONE) + 11.hours)
+    W.build(yesterday, yesterday)
+    stats = Analytics::Stats.new("7d")
+    assert_equal 2, stats.active_people_by_bucket[yesterday]
+    assert_equal 1, stats.active_households_by_bucket[yesterday]
     combos = stats.combinations
-    assert_equal({ [ false, false, false, true ] => 1 }, combos[:rows].to_h)
-    assert_equal 1, combos[:per_area]["supplies"]
+    assert_equal({ [ false, false, false, true ] => 2 }, combos[:rows].to_h)
+    assert_equal 2, combos[:per_area]["supplies"]
     assert_equal({ visited: 1, saw_features: 1, tried_demo: 1, viewed_signup: 0, signed_up: 0, confirmed: 0, first_entry: 0 }, stats.funnel)
     assert_equal :day, stats.bucket
     assert_equal :week, Analytics::Stats.new("30d").bucket

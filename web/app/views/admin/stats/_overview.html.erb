@@ -17,7 +17,7 @@
     <% end %>
   <% end %>
   <%= render layout: "card", locals: { title: t("admin.stats.show.charts.households", bucket: t("admin.stats.show.buckets.#{s.bucket}")), note: t("admin.stats.show.notes.households") } do %>
-    <%= render "chart", title: t("admin.stats.show.charts.households", bucket: t("admin.stats.show.buckets.#{s.bucket}")), option: stats_bar_option(s.active_households_by_bucket, s) %>
+    <%= render "chart", title: t("admin.stats.show.charts.households", bucket: t("admin.stats.show.buckets.#{s.bucket}")), option: stats_in_use_option(s.active_households_by_bucket, s.active_people_by_bucket, s) %>
   <% end %>
   <%= render layout: "card", locals: { title: t("admin.stats.show.charts.visitors", bucket: t("admin.stats.show.buckets.#{s.bucket}")), note: t("admin.stats.show.notes.visitors") } do %>
     <% data = s.visitors_by_source %>

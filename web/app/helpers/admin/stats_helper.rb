@@ -69,11 +69,18 @@ module Admin::StatsHelper
     %w[direct invitation internal].include?(source) ? t("admin.stats.show.kinds.#{source}") : source
   end
 
-  def stats_bar_option(counts, stats)
-    { grid: { left: 36, right: 12, top: 16, bottom: 28 }, tooltip: { trigger: "axis" },
-      xAxis: { type: "category", data: counts.keys.map { stats_bucket_label(it, stats) } },
+  # Households in use as bars, people in use as a line over them: more people than households is a
+  # household used by several of its members
+  def stats_in_use_option(households, people, stats)
+    { grid: { left: 36, right: 16, top: 36, bottom: 28 }, tooltip: { trigger: "axis" }, legend: { top: 0 },
+      xAxis: { type: "category", data: households.keys.map { stats_bucket_label(it, stats) } },
       yAxis: { type: "value", minInterval: 1 },
-      series: [ { type: "bar", name: t("admin.stats.show.tiles.households"), data: counts.values, itemStyle: { color: COLORS["bars"], borderRadius: [ 4, 4, 0, 0 ] } } ] }
+      series: [
+        { type: "bar", name: t("admin.stats.show.tiles.households"), data: households.values,
+          itemStyle: { color: COLORS["bars"], borderRadius: [ 4, 4, 0, 0 ] }, label: { show: true, position: "insideTop", color: "#fff", fontWeight: "bold" } },
+        { type: "line", name: t("admin.stats.show.tiles.people"), data: households.keys.map { people[it].to_i }, symbolSize: 8,
+          itemStyle: { color: COLORS["growth"] }, lineStyle: { width: 2.5 }, label: { show: true, position: "top", color: COLORS["growth"], fontWeight: "bold" } }
+      ] }
   end
 
   def stats_growth_option(points)

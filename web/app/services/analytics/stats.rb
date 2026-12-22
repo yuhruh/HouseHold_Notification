@@ -59,6 +59,14 @@ module Analytics
       count_by_bucket(rows)
     end
 
+    # People who signed in or added something in each day, week or month: each person once, however
+    # many households they're in (the line over the households' bars)
+    def active_people_by_bucket
+      rows = FctUserAreaDay.where(date_key: keys).distinct.pluck(:date_key, :user_key) +
+        FctMemberSnapshot.where(date_key: keys, was_active: true).distinct.pluck(:date_key, :user_key)
+      count_by_bucket(rows)
+    end
+
     # All: people signed up so far, each day there was a new one (a step line from the first day)
     def growth
       counts = DimUser.where(is_demo: false).group(:signed_up_on).count

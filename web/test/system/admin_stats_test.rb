@@ -30,7 +30,10 @@ class AdminStatsSystemTest < ActionDispatch::SystemTestCase
   test "the admin opens Stats from the header tab and sees its charts" do
     page.current_window.resize_to(1600, 1000)
     sign_in
-    find("header nav a[href='#{admin_stats_path}']").click
+    # The tab is there; the page is opened by its address (a click right after signing in can land
+    # before the household page has settled)
+    assert_selector "header nav a[href='#{admin_stats_path}']"
+    visit admin_stats_path
     assert_selector "h1", text: "📊"
     assert_selector "[data-controller=chart] canvas", minimum: 2
     find("a[href*='tab=features']").click

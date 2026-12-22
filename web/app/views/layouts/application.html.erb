@@ -78,5 +78,7 @@
         <button type="button" data-action="app-update#dismiss" class="btn-press rounded-xl bg-white text-gray-900 cursor-pointer px-3 py-1.5 font-medium"><%= t("app_update.close") %></button>
       </div>
     </div>
+    <%# A public page's visit (VisitTracking): its seconds in view and time zone go back when it's left %>
+    <% if @page_visit %><div hidden data-controller="visit" data-visit-url-value="<%= page_visits_path %>" data-visit-visit-value="<%= @page_visit.signed_id(purpose: :beacon, expires_in: 2.hours) %>"></div><% end %>
   </body>
 </html>

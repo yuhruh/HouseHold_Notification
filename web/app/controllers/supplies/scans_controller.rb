@@ -19,6 +19,7 @@ class Supplies::ScansController < ApplicationController
       return redirect_to scan_household_supplies_path(Current.household), alert: t(".invalid"), status: :see_other
     end
 
+    count_feature("supplies.scan")
     result = Supplies::BarcodeLookup.call(Current.household, code)
     if result.known?
       redirect_to new_household_supply_purchase_path(Current.household, result.supply, scan: 1, barcode: code), notice: t(".known", item: result.supply.name), status: :see_other

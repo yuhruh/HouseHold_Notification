@@ -15,6 +15,8 @@ class BillScansController < ApplicationController
     scan = Records::BillBarcode.parse(params[:codes])
     return render json: { ok: false }, status: :unprocessable_content unless scan
 
+    count_feature("bills.scan")
+
     known = Current.household.biller_codes.find_by(code: scan.biller)
     # No billing month on the bill: the months of this category's latest record (地價稅: 1月-12月)
     last = known && !scan.billing_month && last_months(known.category_id)

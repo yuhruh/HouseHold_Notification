@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.74.0"
+  date: 2026-12-22
+  en:
+    - "Privacy: the app now counts, by itself, visits to its public pages (home, Features, the Guide) and how often features are used, to see which ones help. No IP address, no name and nothing you type is kept, nothing goes to another company, and the visits are deleted after 90 days. The privacy policy says exactly what is counted."
+  zh-TW:
+    - "隱私：本應用程式現在會自己統計公開頁面（首頁、功能介紹、入門指南）的造訪次數，以及各功能用了幾次，用來了解哪些功能有幫助。不存 IP 位址、名字或你輸入的內容，也不交給其他公司，造訪紀錄 90 天後刪除。隱私權政策寫了到底記錄哪些資料。"
 - version: "1.73.3"
   date: 2026-12-22
   en:

@@ -2,6 +2,7 @@
 # address has an account (PRD §10).
 class RegistrationsController < ApplicationController
   include AuthPage
+  include VisitTracking
 
   allow_unauthenticated_access
   before_action :redirect_signed_in_user
@@ -10,6 +11,7 @@ class RegistrationsController < ApplicationController
   def new
     # Prefilled from an invitation link (PRD §12a)
     @user = User.new(unconfirmed_email: params[:email])
+    track_visit("sign_up")
   end
 
   def create
@@ -24,6 +26,7 @@ class RegistrationsController < ApplicationController
       AuthMailer.with(user: existing, locale: existing.locale || locale).already_registered.deliver_later
     else
       @user.save!
+      finish_journey(@user)
       AuthMailer.with(user: @user, locale:).email_confirmation.deliver_later
     end
     remember_sign_up(existing ? nil : @user)

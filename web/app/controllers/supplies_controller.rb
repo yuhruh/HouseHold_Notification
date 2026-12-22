@@ -28,6 +28,7 @@ class SuppliesController < ApplicationController
     @categories_in_use = all.map { it.first.category }.uniq.sort_by { [ it.position, it.id ] }
     @chosen = @categories_in_use.select { chosen.include?(it.id) }
     @query = params[:q].to_s.strip
+    count_feature("supplies.search", once_a_day: true) if @query.present?
     @narrowed = @expiring || @chosen.any? || @query.present?
     all_only = @narrowed || params[:archived].present?
     # Supplies opens on All; an old "Buy soon" filter link opens To Buy, where those items are

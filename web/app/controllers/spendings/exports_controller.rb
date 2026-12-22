@@ -12,6 +12,7 @@ class Spendings::ExportsController < ApplicationController
     respond_to do |format|
       format.html
       format.csv do
+        count_feature("spending.export")
         scope, name = params[:find].present? ? [ find_search.scope, "find-#{Current.household.today.iso8601}" ] : chosen_dates
         export = Spendings::CsvExport.new(scope, name:)
         send_data export.to_csv, type: "text/csv; charset=utf-8", filename: export.filename

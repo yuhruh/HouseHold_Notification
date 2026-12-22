@@ -134,8 +134,10 @@ class Analytics::WarehouseTest < ActiveSupport::TestCase
   end
 
   test "every feature key the SQL can write is a dim_feature" do
-    written = Rails.root.join("db/analytics/fct_feature_use.sql").read.scan(/'((?:bills|spending|vehicles)\.\w+)'/).flatten.uniq
-    assert_equal W::FEATURES.keys.sort, written.sort
+    written = Rails.root.join("db/analytics/fct_feature_use.sql").read.scan(/'((?:bills|spending|vehicles|supplies)\.\w+)'/).flatten.uniq
+    assert_equal W::FEATURES.keys.sort, (written + FeatureUse::KEYS).sort
+    assert_empty written & FeatureUse::KEYS, "a feature is counted from history or as it happens, not both"
+    assert_equal FeatureUse::KEYS.sort, Analytics::DimFeature.tap { W.refresh_dimensions(DAY, DAY) }.where(from_history: false).pluck(:feature_key).sort
   end
 
   test "reminders per day and channel, with why they failed read from the English errors" do
@@ -202,5 +204,115 @@ class Analytics::WarehouseTest < ActiveSupport::TestCase
     assert_equal [ 20261201 ], Analytics::FctHouseholdDay.pluck(:date_key), "today waits for tomorrow night"
     assert Analytics::DimDate.exists?(date_key: 20261116), "35 days: 11/16 … 12/20"
     assert_not Analytics::DimDate.exists?(date_key: 20261115)
+  end
+
+  def add_supply(user: users(:alex))
+    @home.supplies.create!(name: "Lux", unit: "bottle", level: 1, category: SupplyCategory.named(@home, "洗髮精"), created_by: user)
+  end
+
+  def visit!(day: DAY, page: "home", source: "direct", zone: nil, seconds: nil, visitor: "v1")
+    PageVisit.create!(visited_on: day, page:, source:, device: "phone", visitor_hash: visitor, time_zone: zone, seconds:)
+  end
+
+  test "supplies: items added in the household's day and its features, counted from history" do
+    2.times { add_supply }
+    W.build(DAY, DAY)
+
+    assert_equal 2, home_day.supplies_added
+    assert_equal({ "supplies.add" => 2 }, Analytics::FctFeatureUse.where(date_key: 20261221).pluck(:feature_key, :uses).to_h)
+  end
+
+  test "features counted as they happen join those from history, demo households left out" do
+    FeatureUse.count!(@home, "spending.find")
+    FeatureUse.count!(@home, "spending.find")
+    FeatureUse.count!(@home, "supplies.scan")
+    assert_raises(ArgumentError) { FeatureUse.count!(@home, "spending.nope") }
+    users(:alex).update!(demo: true)
+    Current.session = users(:alex).sessions.create!
+    FeatureUse.count!(@home, "spending.find")
+    Current.session = nil
+    users(:alex).update!(demo: false)
+
+    W.build(DAY, DAY)
+    assert_equal({ "spending.find" => 2, "supplies.scan" => 1 }, Analytics::FctFeatureUse.where(date_key: 20261221).pluck(:feature_key, :uses).to_h.except("bills.add"))
+  end
+
+  test "one row per person, household, day and area: who uses which areas" do
+    add_spending
+    add_spending
+    add_supply(user: users(:google_only))
+    W.build(DAY, DAY)
+
+    rows = Analytics::FctUserAreaDay.where(date_key: 20261221).pluck(:user_key, :area).sort
+    assert_equal [ [ W.key(:user, users(:alex).id), "spending" ], [ W.key(:user, users(:google_only).id), "supplies" ] ].sort, rows
+    assert_equal [ W.key(:household, @home.id) ], Analytics::FctUserAreaDay.distinct.pluck(:household_key)
+  end
+
+  test "page visits: their country from the time zone, nothing else that points to a person" do
+    visit!(zone: "Europe/Madrid", seconds: 40)
+    visit!(page: "features", source: "google.com", visitor: "v2")
+    counts = W.build(DAY, DAY)
+
+    assert_equal 2, counts["fct_page_visit"]
+    madrid = Analytics::FctPageVisit.find_by!(seconds: 40)
+    assert_equal [ 20261221, "home", "direct", "ES" ], [ madrid.date_key, madrid.page, madrid.source_key, madrid.country_code ]
+    assert_nil Analytics::FctPageVisit.find_by!(visitor_hash: "v2").country_code
+    assert_equal({ "direct" => "direct", "google.com" => "search" }, Analytics::DimSource.pluck(:source_key, :kind).to_h)
+    assert_equal "Spain", Analytics::DimCountry.find_by!(country_code: "ES").name
+    assert_empty Analytics::FctPageVisit.column_names & %w[ip_address time_zone user_id journey_token]
+  end
+
+  test "rebuilding old days keeps the visit facts page_visits no longer has" do
+    old = W.today - W::KEEP_DAYS - 5
+    visit!(day: old)
+    travel_to(old.in_time_zone(W::ZONE) + 1.day) { W.build(old, old) }
+    assert_equal 1, Analytics::FctPageVisit.where(date_key: W.date_key(old)).count
+    assert_equal 1, W.prune["page_visits"]
+
+    W.build(old, DAY)
+    assert_equal 1, Analytics::FctPageVisit.where(date_key: W.date_key(old)).count
+  end
+
+  test "a way to sign up is one row whose steps only fill in, and stays when its journey is deleted" do
+    journey = SignupJourney.create!(token: "t1", source: "linkedin", landing: "home", device: "phone", first_seen_at: Time.current,
+      features_at: Time.current, time_zone: "Asia/Taipei")
+    W.build(DAY, DAY)
+    row = Analytics::FctSignupJourney.sole
+    assert_equal [ 20261221, "linkedin", "TW", true, nil, nil ], [ row.first_date_key, row.source_key, row.country_code, row.saw_features, row.signed_up_date_key, row.user_key ]
+
+    journey.update!(features_at: nil, signup_view_at: Time.current)
+    journey.signed_up!(users(:newbie))
+    W.build(DAY, DAY)
+    row.reload
+    assert row.saw_features, "a step never empties"
+    assert row.viewed_signup
+    assert_equal 20261221, row.signed_up_date_key
+    assert_equal W.key(:user, users(:newbie).id), row.user_key
+    assert_equal "linkedin", users(:newbie).reload.signup_source
+
+    users(:newbie).destroy!
+    assert_not SignupJourney.exists?(journey.id), "the journey goes with the account"
+    W.build(DAY, DAY)
+    assert_equal 1, Analytics::FctSignupJourney.count
+  end
+
+  test "prune deletes visits and unfinished journeys after 90 days, keeps the ones that signed up" do
+    old = W.today - W::KEEP_DAYS - 1
+    visit!(day: old)
+    visit!
+    SignupJourney.create!(token: "old", source: "direct", landing: "home", device: "phone", first_seen_at: old.in_time_zone(W::ZONE))
+    SignupJourney.create!(token: "new", source: "direct", landing: "home", device: "phone", first_seen_at: Time.current)
+    done = SignupJourney.create!(token: "done", source: "direct", landing: "home", device: "phone", first_seen_at: old.in_time_zone(W::ZONE), user: users(:newbie))
+
+    assert_equal({ "page_visits" => 1, "signup_journeys" => 1 }, W.prune)
+    assert_equal %w[done new], SignupJourney.order(:token).pluck(:token)
+    assert done.reload
+  end
+
+  test "sources: search, social, a site, a campaign, or as they are" do
+    { "google.com" => "search", "lm.facebook.com" => "social", "t.co" => "social", "linkedin" => "social", "line.me" => "social",
+      "example.org" => "referral", "portfolio" => "campaign", "direct" => "direct", "invitation" => "invitation" }.each do |source, kind|
+      assert_equal kind, W.source_kind(source), source
+    end
   end
 end

@@ -10,6 +10,7 @@ class Supplies::PlansController < ApplicationController
   def show
     @supply = Current.household.supplies.active.includes(:purchases, :counts).find(params[:supply_id])
     authorize @supply, :update?
+    count_feature("supplies.plan", once_a_day: true)
     @forecast = @supply.forecast
     @last = @supply.latest_purchase
     @plan = Supplies::PlanPurchase.new(@supply, forecast: @forecast, **Supplies::PlanPurchase.inputs(params, quantity: @last&.quantity))

@@ -24,6 +24,7 @@ class SpendingsController < ApplicationController
     # Export's sheet: each month's count, for the line over Download
     @export_months = mine.group(Arel.sql("TO_CHAR(spendings.spent_on, 'YYYY-MM')")).count.sort.to_h
     if params[:find].present?
+      count_feature("spending.find", once_a_day: true)
       find_context
     else
       @month = Spendings::Month.new(mine, month: @month_start, today:, kind: @kind)

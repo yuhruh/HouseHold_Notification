@@ -1,11 +1,13 @@
 class SessionsController < ApplicationController
   include AuthPage
+  include VisitTracking
 
   allow_unauthenticated_access only: %i[ new create ]
   before_action :redirect_signed_in_user, only: :new
   rate_limit to: 10, within: 3.minutes, only: :create, with: -> { redirect_to new_session_path, alert: t("auth.rate_limited") }
 
   def new
+    track_visit("sign_in")
   end
 
   # Looks up only the verified email_address, so unconfirmed sign-ups can't sign in (PRD §10).
@@ -16,6 +18,7 @@ class SessionsController < ApplicationController
     email_address, password = credentials[:email_address].to_s, credentials[:password].to_s
     if email_address.present? && (user = User.authenticate_by(email_address:, password:))
       start_new_session_for user
+      current_journey&.tried_demo! if user.demo
       redirect_to after_authentication_url
     else
       redirect_to new_session_path, alert: t(".invalid")

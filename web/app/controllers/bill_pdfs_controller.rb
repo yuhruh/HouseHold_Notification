@@ -12,6 +12,7 @@ class BillPdfsController < ApplicationController
   def create
     authorize Record, :create?
     bill = Records::BillPdfParser.call(params[:words].to_s)
+    count_feature("bills.scan")
     known = bill.biller && Current.household.biller_codes.find_by(code: bill.biller)
     months = bill.period_from ? [ bill.period_from.month, bill.period_to.month ] : (known && last_months(known.category_id))
     year = bill.period_from&.year || bill.due_on.year

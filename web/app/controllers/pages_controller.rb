@@ -1,7 +1,10 @@
 # Public pages: home, privacy policy (linked from the Google OAuth consent screens) and the family
 # onboarding guide and the features overview (text in the locale files).
 class PagesController < ApplicationController
+  include VisitTracking
+
   allow_unauthenticated_access
+  before_action { track_visit(action_name) }
 
   # Signed in: pending invitations first, then the last/first household, else onboarding (PRD §12a)
   def home

@@ -66,6 +66,7 @@ class FillUpsController < ApplicationController
     vehicle = vehicles.find { it.id.to_s == params[:vehicle_id] } || vehicles.first
     return redirect_to(new_household_vehicle_path(Current.household)) unless vehicle
     result = Vehicles::InvoiceFillUp.call(Current.household, params[:left], params[:right])
+    count_feature("vehicles.scan")
     case result.error
     when :invalid
       return redirect_to scan_household_fill_ups_path(Current.household, vehicle_id: vehicle.id), alert: t("fill_ups.scan.invalid"), status: :see_other
@@ -90,6 +91,7 @@ class FillUpsController < ApplicationController
   # The browser searches and sorts them by distance itself, so where you are never leaves the phone
   def stations
     authorize FillUp, :new?
+    count_feature("vehicles.stations")
     return unless stale?(etag: [ CpcStation.maximum(:updated_at), CpcStation.count ], public: false)
     expires_in 1.day
     render json: CpcStation.compact_list

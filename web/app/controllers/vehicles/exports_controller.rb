@@ -11,6 +11,7 @@ class Vehicles::ExportsController < ApplicationController
     respond_to do |format|
       format.html
       format.csv do
+        count_feature("vehicles.export")
         export = @choice.export
         send_data export.to_csv, type: "text/csv; charset=utf-8", filename: export.filename
       end

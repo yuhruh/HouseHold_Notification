@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -133,6 +133,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
     t.check_constraint "num_nonnulls(reminder_delivery_id, notification_id) = 1", name: "delivery_attempts_one_owner"
   end
 
+  create_table "dim_country", force: :cascade do |t|
+    t.string "country_code", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["country_code"], name: "index_dim_country_on_country_code", unique: true
+  end
+
   create_table "dim_date", primary_key: "date_key", id: :serial, comment: "Grain: one row = one calendar day (Asia/Taipei)", force: :cascade do |t|
     t.date "date", null: false
     t.date "week_start", null: false
@@ -145,6 +153,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
     t.string "feature_key", null: false
     t.string "area", null: false
     t.string "name", null: false
+    t.boolean "from_history", default: true, null: false
     t.index ["feature_key"], name: "index_dim_feature_on_feature_key", unique: true
   end
 
@@ -157,6 +166,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["household_key"], name: "index_dim_household_on_household_key", unique: true
+  end
+
+  create_table "dim_source", force: :cascade do |t|
+    t.string "source_key", null: false
+    t.string "kind", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["source_key"], name: "index_dim_source_on_source_key", unique: true
   end
 
   create_table "dim_user", comment: "Grain: one row = one person, by their key; no name or email", force: :cascade do |t|
@@ -243,6 +260,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
     t.integer "spendings_added", default: 0, null: false
     t.integer "fill_ups_added", default: 0, null: false
     t.integer "supplies_used", default: 0, null: false
+    t.integer "supplies_bought", default: 0, null: false
+    t.integer "supplies_added", default: 0, null: false
     t.index ["date_key", "household_key"], name: "index_fct_household_day_on_date_key_and_household_key", unique: true
   end
 
@@ -252,6 +271,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
     t.string "household_key", null: false
     t.boolean "was_active", default: false, null: false
     t.index ["date_key", "user_key", "household_key"], name: "index_fct_member_snapshot_grain", unique: true
+  end
+
+  create_table "fct_page_visit", force: :cascade do |t|
+    t.integer "date_key", null: false
+    t.string "page", null: false
+    t.string "source_key", null: false
+    t.string "device", null: false
+    t.string "country_code"
+    t.string "visitor_hash", null: false
+    t.integer "seconds"
+    t.index ["date_key"], name: "index_fct_page_visit_on_date_key"
   end
 
   create_table "fct_reminder_day", comment: "Grain: one row = one day x one channel (email, web_push, in_app)", force: :cascade do |t|
@@ -265,6 +295,41 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
     t.integer "failed_refused", default: 0, null: false
     t.integer "failed_other", default: 0, null: false
     t.index ["date_key", "channel"], name: "index_fct_reminder_day_on_date_key_and_channel", unique: true
+  end
+
+  create_table "fct_signup_journey", force: :cascade do |t|
+    t.string "journey_key", null: false
+    t.integer "first_date_key", null: false
+    t.string "source_key", null: false
+    t.string "landing", null: false
+    t.string "device", null: false
+    t.string "country_code"
+    t.boolean "saw_features", default: false, null: false
+    t.boolean "saw_guide", default: false, null: false
+    t.boolean "tried_demo", default: false, null: false
+    t.boolean "viewed_signup", default: false, null: false
+    t.integer "signed_up_date_key"
+    t.boolean "confirmed", default: false, null: false
+    t.boolean "first_entry", default: false, null: false
+    t.string "user_key"
+    t.index ["first_date_key"], name: "index_fct_signup_journey_on_first_date_key"
+    t.index ["journey_key"], name: "index_fct_signup_journey_on_journey_key", unique: true
+  end
+
+  create_table "fct_user_area_day", force: :cascade do |t|
+    t.integer "date_key", null: false
+    t.string "user_key", null: false
+    t.string "household_key", null: false
+    t.string "area", null: false
+    t.index ["date_key", "user_key", "household_key", "area"], name: "index_fct_user_area_day_grain", unique: true
+  end
+
+  create_table "feature_uses", force: :cascade do |t|
+    t.bigint "household_id", null: false
+    t.date "used_on", null: false
+    t.string "feature_key", null: false
+    t.integer "uses", default: 0, null: false
+    t.index ["household_id", "used_on", "feature_key"], name: "index_feature_uses_grain", unique: true
   end
 
   create_table "fill_up_imports", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -502,6 +567,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
     t.index ["household_id"], name: "index_notifications_on_household_id"
     t.index ["reminder_delivery_id"], name: "index_notifications_on_reminder_delivery_id"
     t.index ["user_id", "read_at", "created_at"], name: "index_notifications_on_user_id_and_read_at_and_created_at"
+  end
+
+  create_table "page_visits", force: :cascade do |t|
+    t.date "visited_on", null: false
+    t.string "page", null: false
+    t.string "source", null: false
+    t.string "device", null: false
+    t.string "visitor_hash", null: false
+    t.string "time_zone"
+    t.integer "seconds"
+    t.datetime "created_at", null: false
+    t.index ["visited_on"], name: "index_page_visits_on_visited_on"
   end
 
   create_table "payment_keywords", force: :cascade do |t|
@@ -789,6 +866,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
     t.datetime "reauthenticated_at"
     t.index ["expires_at"], name: "index_sessions_on_expires_at"
     t.index ["user_id"], name: "index_sessions_on_user_id"
+  end
+
+  create_table "signup_journeys", force: :cascade do |t|
+    t.string "token", null: false
+    t.string "source", null: false
+    t.string "landing", null: false
+    t.string "device", null: false
+    t.string "time_zone"
+    t.datetime "first_seen_at", null: false
+    t.datetime "features_at"
+    t.datetime "guide_at"
+    t.datetime "demo_at"
+    t.datetime "signup_view_at"
+    t.datetime "signed_up_at"
+    t.bigint "user_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["first_seen_at"], name: "index_signup_journeys_on_first_seen_at"
+    t.index ["token"], name: "index_signup_journeys_on_token", unique: true
+    t.index ["user_id"], name: "index_signup_journeys_on_user_id", unique: true
   end
 
   create_table "solid_cable_messages", force: :cascade do |t|
@@ -1253,6 +1350,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
     t.boolean "demo", default: false, null: false
     t.datetime "push_refused_at"
     t.string "push_refused_device"
+    t.string "signup_source"
     t.index ["email_address"], name: "index_users_on_email_address", unique: true, where: "(email_address IS NOT NULL)"
     t.index ["unconfirmed_email"], name: "index_users_on_unconfirmed_email"
     t.check_constraint "supply_palette::text = ANY (ARRAY['earthy'::character varying, 'clear'::character varying]::text[])", name: "users_supply_palette"
@@ -1318,6 +1416,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
   add_foreign_key "drive_backup_files", "drive_backups", on_delete: :cascade
   add_foreign_key "drive_backups", "households"
   add_foreign_key "drive_backups", "users", column: "connected_by_id"
+  add_foreign_key "feature_uses", "households"
   add_foreign_key "fill_up_imports", "households"
   add_foreign_key "fill_up_imports", "users", on_delete: :nullify
   add_foreign_key "fill_ups", "fill_up_imports", on_delete: :nullify
@@ -1378,6 +1477,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
   add_foreign_key "reminder_snoozes", "records", on_delete: :cascade
   add_foreign_key "reminder_snoozes", "users", on_delete: :cascade
   add_foreign_key "sessions", "users"
+  add_foreign_key "signup_journeys", "users", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

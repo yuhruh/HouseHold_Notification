@@ -15,6 +15,18 @@ class ApplicationController < ActionController::Base
 
   private
 
+  # One more use of a feature that leaves no other trace (FeatureUse). once_a_day: a search typed letter
+  # by letter, or a card that reloads as you type, counts once a day in this browser
+  def count_feature(key, once_a_day: false)
+    if once_a_day
+      mark, today = "feature.#{key}", Analytics::Warehouse.today.iso8601
+      return if session[mark] == today
+
+      session[mark] = today
+    end
+    FeatureUse.count!(Current.household, key)
+  end
+
   # The payment method a form may save (PaymentMethod is each member's own): one of yours, "new" (added with
   # the form, InlinePaymentMethod), or the one it has already, another member's included, kept as it is.
   # Any other id is dropped, so another member's method can't be picked by its id

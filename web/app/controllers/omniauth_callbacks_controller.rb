@@ -1,5 +1,6 @@
 class OmniauthCallbacksController < ApplicationController
   include AuthPage
+  include VisitTracking
 
   allow_unauthenticated_access
 
@@ -17,6 +18,7 @@ class OmniauthCallbacksController < ApplicationController
     when :conflict then redirect_to (linking_user ? root_path : new_session_path), alert: t(".conflict")
     else
       start_new_session_for(result.user) unless linking_user
+      finish_journey(result.user) if result.status == :created
       redirect_to handoff.return_to || root_path, notice: t(".#{result.status}")
     end
   end

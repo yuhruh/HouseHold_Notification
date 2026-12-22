@@ -35,6 +35,24 @@ module Admin::StatsHelper
     t("admin.stats.show.country_names.#{row[:code]}", default: row[:name] || row[:code])
   end
 
+  # The map: each country shaded by its count of people or visitors (5 shades, the most is the darkest),
+  # with its name and count on hover; countries with none stay grey
+  def stats_world_map(rows, metric)
+    counts = rows.select { it[:code] }.to_h { [ it[:code], it[metric] ] }
+    top = counts.values.max.to_i
+    shades = %w[fill-blue-200 fill-blue-300 fill-blue-500 fill-blue-700 fill-blue-900]
+    by_code = rows.index_by { it[:code] }
+    tag.svg(viewBox: "0 0 #{WorldMap::WIDTH} #{WorldMap::HEIGHT}", class: "mx-auto h-auto w-full max-w-4xl", role: "img",
+      "aria-label": t("admin.stats.show.countries.map_#{metric}")) do
+      safe_join(WorldMap.paths.map do |code, d|
+        count = counts[code].to_i
+        shade = count.positive? ? shades[[ (shades.size * count / top.to_f).ceil - 1, 0 ].max] : "fill-gray-200"
+        name = stats_country(by_code[code] || { code:, name: Analytics::DimCountry.name_of(code) })
+        tag.path(d:, class: "#{shade} stroke-white", "stroke-width": 0.15) { tag.title("#{name}: #{count}") }
+      end)
+    end
+  end
+
   def stats_bucket_label(day, stats)
     stats.bucket == :month ? day.strftime("%Y-%m") : "#{day.month}/#{day.day}"
   end

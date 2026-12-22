@@ -178,6 +178,11 @@ en:
           users: "People"
           active: "In use"
           unknown: "Unknown"
+          visitors: "Visitors"
+          map_title: "Map"
+          map_users: "Where people are"
+          map_visitors: "Where visitors are, in the period"
+          map_note: "The darker, the more. Not on the map: %{unknown} with no time zone known, and countries too small to draw. Country outlines: Natural Earth."
         country_names:
           TW: "Taiwan"
           "ES": "Spain"

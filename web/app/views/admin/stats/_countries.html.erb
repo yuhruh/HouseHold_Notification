@@ -1,5 +1,17 @@
 <% rows = s.countries %>
 <p class="text-sm text-gray-600"><%= t("admin.stats.show.countries.note") %></p>
+<% metric = params[:map] == "visitors" ? :visitors : :users %>
+<%= render layout: "card", locals: { title: t("admin.stats.show.countries.map_#{metric}") } do %>
+  <div class="flex gap-1.5 text-sm" role="group" aria-label="<%= t("admin.stats.show.countries.map_title") %>">
+    <% %i[users visitors].each do |m| %>
+      <%= link_to t("admin.stats.show.countries.#{m == :users ? 'users' : 'visitors'}"), link.(map: (m.to_s if m == :visitors)),
+            class: "btn-press press-sm rounded-full px-3 py-1 text-gray-900 #{metric == m ? 'bg-blue-200' : 'bg-white'}", "aria-current": (metric == m ? "true" : nil) %>
+    <% end %>
+  </div>
+  <%= stats_world_map(rows, metric) %>
+  <% unknown = rows.find { it[:code].nil? }&.dig(metric).to_i %>
+  <p class="text-xs text-gray-600"><%= t("admin.stats.show.countries.map_note", unknown:) %></p>
+<% end %>
 <%= render layout: "card", locals: { title: t("admin.stats.show.countries.title") } do %>
   <% most = rows.map { [ it[:users], it[:visitors] ].max }.max.to_i %>
   <div class="overflow-x-auto">

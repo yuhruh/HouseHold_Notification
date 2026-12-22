@@ -58,6 +58,11 @@ class AdminStatsTest < ActionDispatch::IntegrationTest
     assert_select "td", text: /google\.com/
     get admin_stats_path(tab: "countries")
     assert_select "td", text: /西班牙/
+    assert_select "svg path", minimum: 150
+    assert_select "svg path.fill-blue-900 title", text: /台灣/, count: 1
+    get admin_stats_path(tab: "countries", map: "visitors")
+    assert_select "svg path.fill-blue-900 title", text: /西班牙: 1/
+    assert_select "a[href*='map=visitors'][aria-current]"
   end
 
   test "counts: active people and households, who uses which areas, the funnel" do

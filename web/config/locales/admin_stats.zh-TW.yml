@@ -178,6 +178,11 @@ zh-TW:
           users: "使用者"
           active: "有在用"
           unknown: "不知道"
+          visitors: "訪客"
+          map_title: "地圖"
+          map_users: "使用者在哪裡"
+          map_visitors: "這段時間的訪客在哪裡"
+          map_note: "顏色越深，人越多。地圖上沒有的：不知道時區的 %{unknown} 位，以及小到畫不出來的國家。國界資料：Natural Earth。"
         country_names:
           TW: "台灣"
           ES: "西班牙"

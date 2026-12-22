@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.74.3"
+  date: 2026-12-22
+  en:
+    - "Supplies › All on a computer 1024–1279px wide: a long category no longer runs over the Left bar. At that width there's no Last bought column; the store and the price per unit are a small line under the status, which gives the item's name and category more room. A category still too long ends in “…”, with its full name on hover."
+  zh-TW:
+    - "用品 › 全部（電腦寬度 1024–1279px）：比較長的分類不會再蓋到「剩餘」的長條。這個寬度沒有「上次購買」欄，商店和單價改成狀態下面的一行小字，讓用品名稱和分類有更多空間。還是太長的分類會以「…」結尾，滑鼠移上去可以看到全名。"
 - version: "1.74.2"
   date: 2026-12-22
   en:

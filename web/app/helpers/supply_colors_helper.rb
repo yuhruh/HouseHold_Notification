@@ -50,7 +50,7 @@ module SupplyColorsHelper
   # The category under an item's name (All rows, To Buy and Favorites cards): a pill in its colour
   def supply_category_pill(category)
     look = supply_category_tone(category)
-    tag.span(category.name, class: "inline-flex items-center whitespace-nowrap rounded-full border-[1.5px] px-2 text-xs leading-[18px] font-bold align-middle #{look[:fill]} #{look[:line]} #{look[:ink]} dark:brightness-[0.85]")
+    tag.span(category.name, title: category.name, class: "inline-block min-w-0 max-w-full truncate rounded-full border-[1.5px] px-2 text-xs leading-[18px] font-bold align-middle #{look[:fill]} #{look[:line]} #{look[:ink]} dark:brightness-[0.85]")
   end
 
   # A round swatch: a category's colour in the Settings list, a palette's on its switch

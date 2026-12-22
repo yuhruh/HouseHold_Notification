@@ -552,6 +552,7 @@ zh-TW:
       col_left: "剩餘"
       col_status: "狀態"
       col_last: "上次購買"
+      col_status_last: "狀態 · 上次購買"
       col_actions: "操作"
       archived:
         one: "1 項已封存"

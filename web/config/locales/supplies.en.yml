@@ -556,6 +556,7 @@ en:
       col_left: "Left"
       col_status: "Status"
       col_last: "Last bought"
+      col_status_last: "Status · last bought"
       col_actions: "Actions"
       archived:
         one: "1 archived item"

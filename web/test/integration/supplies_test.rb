@@ -240,7 +240,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     # All: other people's stars after the category; the item page names them
     get household_supplies_path(@home, tab: "all")
     assert_select "li#row_supply_#{soap.id} p span[title='Sam 加的星星']"
-    assert_select "li#row_supply_#{plain.id} span[title]", 0
+    assert_select "li#row_supply_#{plain.id} span[title$='的星星']", 0
     get household_supply_path(@home, coffee)
     assert_select "#favorite_supply_#{coffee.id} input[name=_method][value=delete]"
     assert_select "#starred_by_supply_#{coffee.id} p", text: /也加了星\s*Sam/
@@ -286,7 +286,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "nav[aria-label=誰加的星]", 0, "one person stars here: nothing to tell apart"
     get household_supplies_path(@home, tab: "all")
     assert_select "li#row_supply_#{star.id} span[title='Alex 加的星星']"
-    assert_select "li#row_supply_#{plain.id} span[title]", 0
+    assert_select "li#row_supply_#{plain.id} span[title$='的星星']", 0
     get household_supply_path(@home, star)
     assert_select "#starred_by_supply_#{star.id} p", text: /加星的人\s*Alex/
 

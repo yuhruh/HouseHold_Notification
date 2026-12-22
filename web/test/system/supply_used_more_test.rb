@@ -7,6 +7,10 @@ class SupplyUsedMoreTest < ActionDispatch::SystemTestCase
 
   SHOTS = ENV["USED_MORE_SHOTS"]
 
+  # Phone width, whatever an earlier test sharing this 390×844 browser left it at (a computer-width window
+  # opens these menus differently: in the middle, with a ✕)
+  setup { page.current_window.resize_to(390, 844) }
+
   def sign_in
     visit new_session_path
     find("input[type=email]").set("alex@example.com")
@@ -151,7 +155,7 @@ class SupplyUsedMoreTest < ActionDispatch::SystemTestCase
       shot "8-two-picks"
     end
     assert_no_selector "[data-controller=supply-toast]"
-    find("#{row} button[data-action='dropdown#hide']").click
+    find("#{row} button[data-action='dropdown#hide']", text: "Done").click
 
     assert_no_selector "#{row} details[open]"
     within(row) do

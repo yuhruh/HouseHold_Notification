@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.74.1"
+  date: 2026-12-22
+  en:
+    - "Supplies › All on a computer: on a short window, “Which one did you use?” and “How many did you use?” were cut off under the row, showing only the question. When there isn't room under the row, they now open in the middle of the window over a dimmed page, with the item's name, so every choice is in sight. ✕, Escape or a click outside closes them."
+  zh-TW:
+    - "用品 › 全部（電腦版）：視窗比較矮時，「用掉哪一個？」和「用掉了幾個？」會被切掉，只看得到問題。現在列下方空間不夠時，會改開在視窗中間、背景變暗，並寫出用品名稱，所有選項都看得到。按 ✕、Esc 或點外面就會關閉。"
 - version: "1.74.0"
   date: 2026-12-22
   en:

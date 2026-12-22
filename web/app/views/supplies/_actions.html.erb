@@ -37,6 +37,17 @@
   <% wide = "lg:w-[10.5rem] lg:min-w-0" if menu == :row %>
   <% fit = "min-w-0 truncate" if menu == :row %>
   <% state = local_assigns[:menu_state] %>
+  <%# An All row's menu on a short computer window: a dialog in the middle of the window over a dimmed page
+      (dropdown#fit sets data-centered on the <details> when there's no room under the row). The item's
+      name and a ✕ show only then, since the row is under the dim %>
+  <% centered = "lg:group-data-centered:pointer-events-auto lg:group-data-centered:fixed lg:group-data-centered:inset-0 lg:group-data-centered:z-50 lg:group-data-centered:m-0 lg:group-data-centered:flex lg:group-data-centered:w-auto lg:group-data-centered:items-center lg:group-data-centered:justify-center lg:group-data-centered:bg-gray-900/40 lg:group-data-centered:p-4" if menu == :row %>
+  <% dialog_card = "lg:group-data-centered:w-96" if menu == :row %>
+  <% close_x = capture do %>
+    <% if menu == :row %>
+      <button type="button" data-action="dropdown#hide" aria-label="<%= t("supplies.brands.close") %>" class="btn-press hidden shrink-0 cursor-pointer rounded-xl bg-white px-2.5 py-1 text-sm font-bold text-gray-900 [--press:2px] lg:group-data-centered:block">✕</button>
+    <% end %>
+  <% end %>
+  <% item_name = (tag.p(supply.name, class: "hidden text-xs font-semibold text-gray-700 [overflow-wrap:anywhere] lg:group-data-centered:block") if menu == :row) %>
   <% picked = state ? state[:picked] : [] %>
   <% keep = { from: menu, picked: picked.map(&:id) } %>
   <% unit = unit_word(supply.unit, :other) %>
@@ -56,17 +67,23 @@
         <summary data-tip="used_one" aria-label="<%= t("supplies.actions.used_one_label", button: supply_used_one(supply, box: false), item: supply.name) %>" <%= tag.attributes(title: (supply_used_one(supply, box: false) if fit)) %> class="<%= minus %> <%= fit %> block list-none text-center group-open:bg-gray-200 [&::-webkit-details-marker]:hidden">
           <%= supply_used_one(supply, box: false) %>
         </summary>
-        <div data-dropdown-target="panel" class="pointer-events-none absolute z-10 pb-28 <%= place %>">
-        <div data-controller="used-amount" class="card-raised pointer-events-auto flex flex-col gap-2.5 rounded-2xl bg-white p-3 pr-3.5 pb-4 text-left text-gray-900">
+        <div data-dropdown-target="panel" data-action="click->dropdown#backdrop" class="pointer-events-none absolute z-10 pb-28 <%= place %> <%= centered %>">
+        <div data-controller="used-amount" class="card-raised pointer-events-auto flex flex-col gap-2.5 rounded-2xl bg-white p-3 pr-3.5 pb-4 text-left text-gray-900 <%= dialog_card %>">
           <%# In an All row on a computer the menu fits the window under the row and scrolls inside
               (dropdown#fit): the question and the 1 · 2 · 3 row stay on top. Nothing is drawn above them,
               so pulling them up over the card's top padding (-mt-3, pt-3) covers nothing %>
           <div class="flex flex-col gap-2.5 <%= "lg:sticky lg:top-0 lg:z-10 lg:-mt-3 lg:bg-white lg:pt-3 lg:pb-1" if menu == :row %>">
             <div class="flex min-h-9 items-center justify-between gap-2">
-              <p class="text-sm font-extrabold"><%= t("supplies.brands.which") %></p>
-              <% if picked.any? %>
-                <button type="button" data-action="dropdown#hide" class="btn-press cursor-pointer rounded-xl bg-blue-200 px-4 py-1.5 text-sm font-bold text-gray-900"><%= t("supplies.brands.done") %></button>
-              <% end %>
+              <div class="min-w-0">
+                <p class="text-sm font-extrabold"><%= t("supplies.brands.which") %></p>
+                <%= item_name %>
+              </div>
+              <span class="flex shrink-0 items-center gap-2">
+                <% if picked.any? %>
+                  <button type="button" data-action="dropdown#hide" class="btn-press cursor-pointer rounded-xl bg-blue-200 px-4 py-1.5 text-sm font-bold text-gray-900"><%= t("supplies.brands.done") %></button>
+                <% end %>
+                <%= close_x %>
+              </span>
             </div>
             <%= render "supplies/used_amount_row", supply:, unit:, forecast: %>
           </div>
@@ -124,12 +141,18 @@
             <summary aria-label="<%= more %>" class="<%= key %> block list-none rounded-r-xl px-2 group-open:bg-gray-200 [&::-webkit-details-marker]:hidden">
               <svg aria-hidden="true" class="inline-block h-4 w-4 align-[-3px] group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
             </summary>
-            <div data-dropdown-target="panel" class="pointer-events-none absolute z-10 pb-28 <%= place %>">
+            <div data-dropdown-target="panel" data-action="click->dropdown#backdrop" class="pointer-events-none absolute z-10 pb-28 <%= place %> <%= centered %>">
             <% question = t("supplies.used_more.question", unit:) %>
             <%= form_with url: counts, data: { turbo_stream: true, controller: "used-more", used_more_level_value: supply.level },
-                  class: "card-raised pointer-events-auto flex flex-col gap-2.5 rounded-2xl bg-white p-3 pr-3.5 pb-4 text-left text-gray-900" do %>
+                  class: "card-raised pointer-events-auto flex flex-col gap-2.5 rounded-2xl bg-white p-3 pr-3.5 pb-4 text-left text-gray-900 #{dialog_card}" do %>
               <%= hidden_field_tag :used_one, 1, id: nil %>
-              <p class="text-sm font-extrabold"><%= question %></p>
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-sm font-extrabold"><%= question %></p>
+                  <%= item_name %>
+                </div>
+                <%= close_x %>
+              </div>
               <div class="grid grid-cols-4 gap-2" role="radiogroup" aria-label="<%= question %>">
                 <% packs = supply_pack_amounts(supply, forecast) %>
                 <% (packs.any? ? ((box ? [ 1, 2, 3 ] : [ 2, 3 ]) + packs.keys).uniq.first(4) : [ 2, 3, 4, 6 ]).each do |amount| %>

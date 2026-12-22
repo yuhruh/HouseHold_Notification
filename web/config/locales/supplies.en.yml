@@ -318,6 +318,7 @@ en:
       used_now: "✓ Used %{count} just now"
       undo_label: "Undo: used %{count} %{product}"
       done: "Done"
+      close: "Close"
       oldest: "Oldest"
       expires_first: "Expires first"
       expired: "Expired"

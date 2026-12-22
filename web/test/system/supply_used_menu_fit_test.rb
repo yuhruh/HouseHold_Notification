@@ -1,9 +1,10 @@
 require "test_helper"
 
 # On a computer, an All row's "Which one did you use?" stays under its row and fits the window,
-# scrolling inside, instead of scrolling the page under the pinned filters (dropdown#fit)
+# scrolling inside, instead of scrolling the page under the pinned filters (dropdown#fit), when at least
+# 300px are left under the row (less: supply_used_menu_centered_test)
 class SupplyUsedMenuFitTest < ActionDispatch::SystemTestCase
-  driven_by :selenium, using: :headless_chrome, screen_size: [ 1280, 950 ]
+  driven_by :selenium, using: :headless_chrome, screen_size: [ 1280, 1050 ]
 
   setup do
     @home = households(:home)
@@ -40,6 +41,6 @@ class SupplyUsedMenuFitTest < ActionDispatch::SystemTestCase
     page.execute_script("arguments[0].scrollTop = arguments[0].scrollHeight", card)
     card_top = page.evaluate_script("arguments[0].getBoundingClientRect().top", card)
     # (the question's row, tall enough for Done beside it after a pick)
-    assert_in_delta card_top, page.evaluate_script("arguments[0].parentElement.getBoundingClientRect().top", question), 30
+    assert_in_delta card_top, page.evaluate_script("arguments[0].closest('.min-h-9').getBoundingClientRect().top", question), 30
   end
 end

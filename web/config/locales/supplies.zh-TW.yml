@@ -315,6 +315,7 @@ zh-TW:
       used_now: "✓ 剛用掉 %{count}"
       undo_label: "復原：%{product} 用掉 %{count}"
       done: "完成"
+      close: "關閉"
       oldest: "最早買的"
       expires_first: "最快到期"
       expired: "已過期"

@@ -19,6 +19,7 @@
    when "notifications" then :inbox
    when "pages" then (:guide if action_name == "guide")
    when "abouts" then :about
+   when "admin/stats" then :stats
    end %>
 <% due = nav_household ? nav_household.records.where(settled: false, due_on: ..Date.current).count : 0 %>
 <% writer = nav_household && Current.user.memberships.find_by(household: nav_household)&.can_write? %>
@@ -47,6 +48,10 @@
           <%= link_to household_vehicles_path(nav_household), class: "inline-flex items-center gap-1 rounded-lg px-2 py-1 hover:underline hover:font-bold #{'bg-blue-100 font-bold text-blue-900' if bills_page == :vehicles}", "aria-current": (bills_page == :vehicles ? "page" : nil) do %>
             <%= nav_label(vehicles_tab_picture(nav_household), t("layouts.header.vehicles")) %>
           <% end %>
+          <%# 📊 Stats: only for the people in ADMIN_EMAILS (User#admin?); on a phone it's in your menu %>
+          <% if Current.user.admin? %>
+            <%= link_to nav_label("📊", t("layouts.header.stats")), admin_stats_path, class: "inline-flex items-center gap-1 rounded-lg px-2 py-1 hover:underline hover:font-bold #{'bg-blue-100 font-bold text-blue-900' if nav_page == :stats}", "aria-current": (nav_page == :stats ? "page" : nil) %>
+          <% end %>
         </nav>
       <% elsif pending.positive? %>
         <%= link_to t("layouts.header.invitations", count: pending), invitations_path, class: "rounded-md bg-amber-100 px-2 py-1 text-amber-900" %>
@@ -73,7 +78,7 @@
           </div>
         </details>
       <% end %>
-      <%= render "layouts/you_menu", nav_page:, here: %i[account guide about].include?(nav_page) %>
+      <%= render "layouts/you_menu", nav_page:, here: %i[account guide about stats].include?(nav_page) %>
     </div>
   </div>
 </header>

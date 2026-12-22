@@ -349,6 +349,7 @@ zh-TW:
     back_spending: "‹ 回到花費"
     back_previous: "‹ 回到上一頁"
     header:
+      stats: "統計"
       records: "記錄"
       settings: "設定"
       account: "我的帳戶"

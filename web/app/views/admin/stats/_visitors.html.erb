@@ -1,0 +1,107 @@
+<% pages = s.pages %>
+<% funnel = s.funnel %>
+<p class="text-sm text-gray-600"><%= t("admin.stats.show.visitors.privacy") %></p>
+<div class="grid gap-4 lg:grid-cols-2">
+  <%= render layout: "card", locals: { title: t("admin.stats.show.charts.visitors", bucket: t("admin.stats.show.buckets.#{s.bucket}")) } do %>
+    <% data = s.visitors_by_source %>
+    <% if data[:series].any? %>
+      <%= render "chart", title: t("admin.stats.show.charts.visitors", bucket: t("admin.stats.show.buckets.#{s.bucket}")), option: stats_visitors_option(data, s) %>
+    <% else %>
+      <p class="text-sm text-gray-600"><%= t("admin.stats.show.visitors.none") %></p>
+    <% end %>
+  <% end %>
+  <%= render layout: "card", locals: { title: t("admin.stats.show.visitors.funnel_title"), note: t("admin.stats.show.visitors.funnel_note") } do %>
+    <% first = funnel[:visited] %>
+    <ol class="space-y-1.5 text-sm">
+      <% previous = nil %>
+      <% funnel.each do |step, count| %>
+        <li class="grid grid-cols-[minmax(0,10rem)_1fr_2.5rem_3.5rem] items-center gap-2">
+          <span><%= t("admin.stats.show.funnel.#{step}") %></span>
+          <span class="block h-3 overflow-hidden rounded bg-gray-100"><span class="block h-full rounded bg-blue-500" style="width: <%= first.zero? ? 0 : (100.0 * count / first).round %>%"></span></span>
+          <span class="text-right font-bold"><%= count %></span>
+          <span class="text-right text-xs text-gray-600"><%= "#{count} / #{previous}" if previous&.positive? %></span>
+        </li>
+        <% previous = count %>
+      <% end %>
+    </ol>
+  <% end %>
+</div>
+
+<%= render layout: "card", locals: { title: t("admin.stats.show.visitors.pages_title"), note: t("admin.stats.show.visitors.pages_note") } do %>
+  <% if pages.any? %>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead><tr class="border-b border-gray-400 text-left">
+          <th class="py-1 pr-3"><%= t("admin.stats.show.visitors.page") %></th><th class="py-1 pr-3 text-right"><%= t("admin.stats.show.visitors.visitors") %></th><th class="py-1 pr-3 text-right"><%= t("admin.stats.show.visitors.views") %></th>
+          <th class="py-1 pr-3 text-right"><%= t("admin.stats.show.visitors.landed") %></th><th class="py-1 pr-3 text-right"><%= t("admin.stats.show.visitors.median") %></th><th class="py-1 text-right"><%= t("admin.stats.show.visitors.quick") %></th>
+        </tr></thead>
+        <tbody>
+          <% pages.each do |row| %>
+            <tr class="border-b border-gray-100">
+              <td class="py-1 pr-3"><%= stats_page_name(row[:page]) %></td><td class="py-1 pr-3 text-right font-bold"><%= row[:visitors] %></td><td class="py-1 pr-3 text-right"><%= row[:views] %></td>
+              <td class="py-1 pr-3 text-right"><%= row[:landed] %></td><td class="py-1 pr-3 text-right"><%= stats_seconds(row[:median]) %></td>
+              <td class="py-1 text-right"><%= row[:timed].positive? ? stats_ratio(row[:quick], row[:timed]) : "—" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <p class="text-sm text-gray-600"><%= t("admin.stats.show.visitors.none") %></p>
+  <% end %>
+<% end %>
+
+<div class="grid gap-4 lg:grid-cols-2">
+  <%= render layout: "card", locals: { title: t("admin.stats.show.visitors.sources_title") } do %>
+    <% sources = s.sources %>
+    <% if sources.any? %>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead><tr class="border-b border-gray-400 text-left">
+            <th class="py-1 pr-3"><%= t("admin.stats.show.visitors.source") %></th><th class="py-1 pr-3 text-right"><%= t("admin.stats.show.funnel.visited_short") %></th><th class="py-1 pr-3 text-right"><%= t("admin.stats.show.funnel.tried_demo") %></th>
+            <th class="py-1 pr-3 text-right"><%= t("admin.stats.show.funnel.signed_up") %></th><th class="py-1 text-right"><%= t("admin.stats.show.funnel.first_entry") %></th>
+          </tr></thead>
+          <tbody>
+            <% sources.each do |row| %>
+              <tr class="border-b border-gray-100">
+                <td class="py-1 pr-3"><%= stats_source_name(row[:source], row[:kind]) %> <span class="text-xs text-gray-600"><%= t("admin.stats.show.kinds.#{row[:kind]}") unless %w[direct invitation internal].include?(row[:source]) || row[:kind].nil? %></span></td>
+                <td class="py-1 pr-3 text-right"><%= row[:visited] %></td><td class="py-1 pr-3 text-right"><%= row[:tried_demo] %></td>
+                <td class="py-1 pr-3 text-right font-bold"><%= row[:signed_up] %></td><td class="py-1 text-right"><%= row[:first_entry] %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <p class="text-sm text-gray-600"><%= t("admin.stats.show.visitors.none") %></p>
+    <% end %>
+  <% end %>
+  <%= render layout: "card", locals: { title: t("admin.stats.show.visitors.recent_title") } do %>
+    <% recent = s.recent_signups %>
+    <% if recent.any? %>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead><tr class="border-b border-gray-400 text-left">
+            <th class="py-1 pr-3"><%= t("admin.stats.show.visitors.signed_up_on") %></th><th class="py-1 pr-3"><%= t("admin.stats.show.visitors.source") %></th><th class="py-1 pr-3"><%= t("admin.stats.show.countries.country") %></th>
+            <th class="py-1 pr-3"><%= t("admin.stats.show.visitors.first_seen") %></th><th class="py-1"><%= t("admin.stats.show.visitors.steps") %></th>
+          </tr></thead>
+          <tbody>
+            <% recent.each do |row| %>
+              <tr class="border-b border-gray-100">
+                <td class="py-1 pr-3 whitespace-nowrap"><%= "#{row[:signed_up_on].month}/#{row[:signed_up_on].day}" %></td>
+                <td class="py-1 pr-3"><%= stats_source_name(row[:source], nil) %></td>
+                <td class="py-1 pr-3 whitespace-nowrap"><%= stats_flag(row[:country]) %> <%= stats_country({ code: row[:country] }) %></td>
+                <td class="py-1 pr-3 whitespace-nowrap"><%= "#{row[:first_seen_on].month}/#{row[:first_seen_on].day}" %> · <%= stats_page_name(row[:landing]) %></td>
+                <td class="py-1 whitespace-nowrap" aria-label="<%= row[:steps].select { _2 }.keys.map { t("admin.stats.show.funnel.#{it}") }.join(", ") %>">
+                  <% row[:steps].each do |step, done| %><span class="mr-0.5 inline-block h-2.5 w-2.5 rounded-full <%= done ? 'bg-blue-600' : 'bg-gray-200' %>" title="<%= t("admin.stats.show.funnel.#{step}") %>"></span><% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <p class="text-sm text-gray-600"><%= t("admin.stats.show.visitors.no_signups") %></p>
+    <% end %>
+  <% end %>
+</div>

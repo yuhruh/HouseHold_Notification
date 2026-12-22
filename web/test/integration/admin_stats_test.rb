@@ -1,0 +1,85 @@
+require "test_helper"
+
+class AdminStatsTest < ActionDispatch::IntegrationTest
+  W = Analytics::Warehouse
+
+  setup do
+    travel_to Time.find_zone("Asia/Taipei").local(2026, 12, 21, 10)
+    @admin = users(:alex)
+    ENV["ADMIN_EMAILS"] = " Someone@Example.com , #{@admin.email_address.upcase} "
+  end
+
+  teardown { ENV.delete("ADMIN_EMAILS") }
+
+  def yesterday = Date.new(2026, 12, 20)
+
+  test "only the people in ADMIN_EMAILS are admins, never the demo account" do
+    assert @admin.admin?
+    assert_not users(:google_only).admin?
+    @admin.update!(demo: true)
+    assert_not @admin.admin?
+    ENV.delete("ADMIN_EMAILS")
+    assert_not users(:google_only).admin?
+  end
+
+  test "anyone else gets the 404 page and no tab, signed in or not" do
+    get admin_stats_path
+    assert_response :not_found
+
+    sign_in_as users(:google_only)
+    get admin_stats_path
+    assert_response :not_found
+    get account_path
+    assert_select "a[href=?]", admin_stats_path, count: 0
+  end
+
+  test "the admin sees the tab and every tab of the page, in each period" do
+    households(:home).supplies.create!(name: "Lux", unit: "bottle", level: 1, category: SupplyCategory.named(households(:home), "洗髮精"),
+      created_by: @admin, created_at: yesterday.in_time_zone(W::ZONE) + 9.hours)
+    PageVisit.create!(visited_on: yesterday, page: "features", source: "google.com", device: "phone", visitor_hash: "a", seconds: 30, time_zone: "Europe/Madrid")
+    SignupJourney.create!(token: "t", source: "google.com", landing: "features", device: "phone", time_zone: "Europe/Madrid",
+      first_seen_at: yesterday.in_time_zone(W::ZONE) + 10.hours, features_at: Time.current).signed_up!(users(:newbie))
+    W.build(yesterday - 30, yesterday)
+
+    sign_in_as @admin
+    get account_path
+    assert_select "a[href=?]", admin_stats_path, minimum: 1
+
+    Admin::StatsController::TABS.each do |tab|
+      Analytics::Stats::PERIODS.each do |period|
+        get admin_stats_path(tab:, period:)
+        assert_response :success, "#{tab} #{period}"
+      end
+    end
+
+    get admin_stats_path(tab: "features", by: "household")
+    assert_select "td", text: "新增品項"
+    get admin_stats_path(tab: "visitors")
+    assert_select "td", text: /google\.com/
+    get admin_stats_path(tab: "countries")
+    assert_select "td", text: /西班牙/
+  end
+
+  test "counts: active people and households, who uses which areas, the funnel" do
+    home = households(:home)
+    home.supplies.create!(name: "Lux", unit: "bottle", level: 1, category: SupplyCategory.named(home, "洗髮精"),
+      created_by: @admin, created_at: yesterday.in_time_zone(W::ZONE) + 9.hours)
+    SignupJourney.create!(token: "t", source: "linkedin", landing: "home", device: "phone",
+      first_seen_at: yesterday.in_time_zone(W::ZONE), features_at: Time.current, demo_at: Time.current)
+    W.build(yesterday - 6, yesterday)
+
+    stats = Analytics::Stats.new("7d")
+    assert_equal (yesterday - 6)..yesterday, stats.days
+    assert_equal 1, stats.tiles[:people].value
+    assert_equal 1, stats.tiles[:households].value
+    assert_equal 0, stats.tiles[:people].previous
+    combos = stats.combinations
+    assert_equal({ [ false, false, false, true ] => 1 }, combos[:rows].to_h)
+    assert_equal 1, combos[:per_area]["supplies"]
+    assert_equal({ visited: 1, saw_features: 1, tried_demo: 1, viewed_signup: 0, signed_up: 0, confirmed: 0, first_entry: 0 }, stats.funnel)
+    assert_equal :day, stats.bucket
+    assert_equal :week, Analytics::Stats.new("30d").bucket
+    assert_equal 12, Analytics::Stats.new("12m").buckets.size
+    assert_nil Analytics::Stats.new("all").previous_days
+  end
+end

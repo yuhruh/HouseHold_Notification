@@ -1,0 +1,15 @@
+<%# An ECharts chart (chart_controller) with its numbers as a table under it %>
+<div class="<%= local_assigns[:css] || 'h-64' %> w-full" role="img" aria-label="<%= title %>" data-controller="chart" data-chart-option-value="<%= option.to_json %>"></div>
+<details class="text-sm">
+  <summary class="cursor-pointer text-gray-600"><%= t("admin.stats.show.as_table") %></summary>
+  <div class="mt-2 overflow-x-auto">
+    <table class="w-full text-left">
+      <thead><tr class="border-b border-gray-400"><th class="pr-3"></th><% option[:series].each do |series| %><th class="pr-3 text-right"><%= series[:name] %></th><% end %></tr></thead>
+      <tbody>
+        <% option[:xAxis][:data].each_with_index do |label, i| %>
+          <tr class="border-b border-gray-100"><th class="pr-3 font-normal"><%= label %></th><% option[:series].each do |series| %><td class="pr-3 text-right"><%= series[:data][i] %></td><% end %></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</details>

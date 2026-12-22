@@ -1,0 +1,24 @@
+<% rows = s.countries %>
+<p class="text-sm text-gray-600"><%= t("admin.stats.show.countries.note") %></p>
+<%= render layout: "card", locals: { title: t("admin.stats.show.countries.title") } do %>
+  <% most = rows.map { [ it[:users], it[:visitors] ].max }.max.to_i %>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead><tr class="border-b border-gray-400 text-left">
+        <th class="py-1 pr-3"><%= t("admin.stats.show.countries.country") %></th><th class="w-1/4 py-1 pr-3"></th>
+        <th class="py-1 pr-3 text-right"><%= t("admin.stats.show.countries.users") %></th><th class="py-1 pr-3 text-right"><%= t("admin.stats.show.countries.active") %></th>
+        <th class="py-1 pr-3 text-right"><%= t("admin.stats.show.funnel.visited_short") %></th><th class="py-1 pr-3 text-right"><%= t("admin.stats.show.funnel.tried_demo") %></th><th class="py-1 text-right"><%= t("admin.stats.show.funnel.signed_up") %></th>
+      </tr></thead>
+      <tbody>
+        <% rows.each do |row| %>
+          <tr class="border-b border-gray-100">
+            <td class="py-1 pr-3 whitespace-nowrap"><%= stats_flag(row[:code]) %> <%= stats_country(row) %></td>
+            <td class="py-1 pr-3"><span class="block h-3 overflow-hidden rounded bg-gray-100"><span class="block h-full rounded bg-blue-500" style="width: <%= most.zero? ? 0 : (100.0 * [ row[:users], row[:visitors] ].max / most).round %>%"></span></span></td>
+            <td class="py-1 pr-3 text-right font-bold"><%= row[:users] %></td><td class="py-1 pr-3 text-right"><%= row[:active] %></td>
+            <td class="py-1 pr-3 text-right"><%= row[:visitors] %></td><td class="py-1 pr-3 text-right"><%= row[:tried_demo] %></td><td class="py-1 text-right"><%= row[:signed_up] %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

@@ -220,6 +220,10 @@ Rails.application.routes.draw do
   end
 
   get "privacy" => "pages#privacy"
+  # 📊 Stats: the whole app's counts, for the people in ADMIN_EMAILS only (404 for anyone else)
+  namespace :admin do
+    resource :stats, only: :show
+  end
   # The public pages' beacon: seconds in view and time zone (VisitTracking, visit_controller.js)
   post "visits" => "page_visits#create", as: :page_visits
   get "guide" => "pages#guide"

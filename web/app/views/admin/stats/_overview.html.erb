@@ -1,0 +1,30 @@
+<% tiles = s.tiles %>
+<div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+  <% tiles.each do |key, tile| %>
+    <div class="flex flex-col gap-1 rounded-lg border-2 border-taupe-600 p-3">
+      <span class="text-sm font-semibold"><%= t("admin.stats.show.tiles.#{key}") %></span>
+      <span class="text-2xl"><%= stats_ratio(tile.value, tile.total) %></span>
+      <span class="text-xs text-gray-600"><%= t("admin.stats.show.hints.#{key}") %></span>
+      <%= stats_change(tile, s) %>
+    </div>
+  <% end %>
+</div>
+
+<div class="grid gap-4 lg:grid-cols-2">
+  <% if s.period == "all" %>
+    <%= render layout: "card", locals: { title: t("admin.stats.show.charts.growth"), note: t("admin.stats.show.notes.growth") } do %>
+      <%= render "chart", title: t("admin.stats.show.charts.growth"), option: stats_growth_option(s.growth) %>
+    <% end %>
+  <% end %>
+  <%= render layout: "card", locals: { title: t("admin.stats.show.charts.households", bucket: t("admin.stats.show.buckets.#{s.bucket}")), note: t("admin.stats.show.notes.households") } do %>
+    <%= render "chart", title: t("admin.stats.show.charts.households", bucket: t("admin.stats.show.buckets.#{s.bucket}")), option: stats_bar_option(s.active_households_by_bucket, s) %>
+  <% end %>
+  <%= render layout: "card", locals: { title: t("admin.stats.show.charts.visitors", bucket: t("admin.stats.show.buckets.#{s.bucket}")), note: t("admin.stats.show.notes.visitors") } do %>
+    <% data = s.visitors_by_source %>
+    <% if data[:series].any? %>
+      <%= render "chart", title: t("admin.stats.show.charts.visitors", bucket: t("admin.stats.show.buckets.#{s.bucket}")), option: stats_visitors_option(data, s) %>
+    <% else %>
+      <p class="text-sm text-gray-600"><%= t("admin.stats.show.visitors.none") %></p>
+    <% end %>
+  <% end %>
+</div>

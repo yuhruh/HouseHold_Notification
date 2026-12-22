@@ -20,6 +20,10 @@
       <span class="flex min-w-0 flex-col"><span class="truncate font-bold"><%= name %></span><% if user.display_name.present? && user.email_address.present? %><span class="truncate text-xs text-gray-600"><%= user.email_address %></span><% end %></span>
     </div>
     <span aria-hidden="true" class="my-1 h-px bg-gray-200"></span>
+    <%# 📊 Stats, for the people in ADMIN_EMAILS: here under 1550px, a header tab above it %>
+    <% if user.admin? %>
+      <%= link_to nav_label("📊", t("layouts.header.stats")), admin_stats_path, class: "#{row} min-[1550px]:hidden #{'bg-blue-100 font-bold text-blue-900' if nav_page == :stats}", "aria-current": (nav_page == :stats ? "page" : nil) %>
+    <% end %>
     <%= link_to nav_label("account.png", t("layouts.header.account")), account_path, class: "#{row} #{'bg-blue-100 font-bold text-blue-900' if nav_page == :account}" %>
     <%# Theme and language reload the whole page (no Turbo): data-theme and lang live on <html> %>
     <div class="flex min-h-11 items-center gap-3 px-3 py-1">

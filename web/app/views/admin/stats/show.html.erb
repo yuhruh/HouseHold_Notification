@@ -1,0 +1,26 @@
+<%# 📊 Stats (Admin::StatsController): the whole app, from the analytics star schema. Tabs and the period
+    are links, so the address says what's shown and Back works %>
+<% content_for :title, t(".title") %>
+<% s = @stats %>
+<% link = ->(**changes) { admin_stats_path({ tab: @tab, period: s.period, by: (s.by if s.by == "household") }.merge(changes).compact) } %>
+<div class="w-full space-y-5 py-4">
+  <div class="space-y-1 text-center">
+    <h1 class="flex items-center justify-center gap-3 text-3xl font-bold"><span aria-hidden="true">📊</span><span><%= t(".title") %></span></h1>
+    <p class="text-sm text-gray-600"><%= t(".subtitle", from: l(s.from, format: :long), to: l(s.to, format: :long)) %></p>
+  </div>
+
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <nav class="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1" aria-label="<%= t(".title") %>">
+      <% Admin::StatsController::TABS.each do |tab| %>
+        <%= link_to t(".tabs.#{tab}"), link.(tab:), class: "shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 font-medium #{@tab == tab ? 'bg-blue-100 font-bold text-blue-900' : 'hover:underline'}", "aria-current": (@tab == tab ? "page" : nil) %>
+      <% end %>
+    </nav>
+    <div class="flex flex-wrap gap-1.5 text-sm" role="group" aria-label="<%= t(".period") %>">
+      <% Analytics::Stats::PERIODS.each do |period| %>
+        <%= link_to t(".periods.#{period}"), link.(period:), class: "btn-press press-sm rounded-full px-3 py-1 text-gray-900 #{s.period == period ? 'bg-blue-200' : 'bg-white'}", "aria-current": (s.period == period ? "true" : nil) %>
+      <% end %>
+    </div>
+  </div>
+
+  <%= render @tab, s:, link: %>
+</div>

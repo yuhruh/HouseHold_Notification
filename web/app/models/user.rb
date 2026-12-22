@@ -56,6 +56,14 @@ class User < ApplicationRecord
 
   scope :stale_unconfirmed, -> { where(email_address: nil, created_at: ...UNCONFIRMED_TTL.ago).where.missing(:identities) }
 
+  # The 📊 Stats page (Admin::StatsController) is theirs: the addresses in the ADMIN_EMAILS variable
+  # (commas between), set on the server only. Never the demo account; none when it isn't set
+  def admin?
+    email_address.present? && !demo && self.class.admin_emails.include?(email_address.downcase)
+  end
+
+  def self.admin_emails = ENV.fetch("ADMIN_EMAILS", "").split(",").map { it.strip.downcase }.reject(&:empty?)
+
   def self.valid_time_zone(name)
     TZInfo::Timezone.all_identifiers.include?(name) ? name : DEFAULT_TIME_ZONE
   end

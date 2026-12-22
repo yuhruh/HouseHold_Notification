@@ -1,0 +1,8 @@
+<%# A card with a title, an optional tag at the right, and its contents %>
+<section class="space-y-3 rounded-lg border-2 border-taupe-600 p-3 <%= local_assigns[:css] %>">
+  <div class="flex flex-wrap items-baseline justify-between gap-2">
+    <h2 class="font-semibold"><%= title %></h2>
+    <% if local_assigns[:note] %><span class="text-xs text-gray-600"><%= note %></span><% end %>
+  </div>
+  <%= yield %>
+</section>

@@ -350,6 +350,7 @@ en:
     back_previous: "‹ Back to Previous Page"
     header:
       records: "Records"
+      stats: "Stats"
       settings: "Settings"
       account: "My Account"
       guide: "Getting Started"

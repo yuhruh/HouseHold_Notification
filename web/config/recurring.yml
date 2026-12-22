@@ -58,3 +58,10 @@ production:
   notification_cleanup:
     class: NotificationCleanupJob
     schedule: "45 3 * * * Asia/Taipei"
+  # The analytics star schema: the last 35 days rebuilt nightly, and who was seen today, hourly
+  analytics_nightly:
+    class: AnalyticsNightlyJob
+    schedule: "15 4 * * * Asia/Taipei"
+  analytics_snapshot:
+    class: AnalyticsSnapshotJob
+    schedule: "50 * * * *"

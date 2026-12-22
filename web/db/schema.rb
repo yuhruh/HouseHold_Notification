@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -133,6 +133,42 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_130000) do
     t.check_constraint "num_nonnulls(reminder_delivery_id, notification_id) = 1", name: "delivery_attempts_one_owner"
   end
 
+  create_table "dim_date", primary_key: "date_key", id: :serial, comment: "Grain: one row = one calendar day (Asia/Taipei)", force: :cascade do |t|
+    t.date "date", null: false
+    t.date "week_start", null: false
+    t.date "month_start", null: false
+    t.boolean "is_weekend", null: false
+    t.index ["date"], name: "index_dim_date_on_date", unique: true
+  end
+
+  create_table "dim_feature", comment: "Grain: one row = one feature of one area (bills, spending, vehicles)", force: :cascade do |t|
+    t.string "feature_key", null: false
+    t.string "area", null: false
+    t.string "name", null: false
+    t.index ["feature_key"], name: "index_dim_feature_on_feature_key", unique: true
+  end
+
+  create_table "dim_household", comment: "Grain: one row = one household, by its key; no name", force: :cascade do |t|
+    t.string "household_key", null: false
+    t.date "created_on", null: false
+    t.integer "member_count", default: 0, null: false
+    t.string "country_code"
+    t.boolean "is_demo", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["household_key"], name: "index_dim_household_on_household_key", unique: true
+  end
+
+  create_table "dim_user", comment: "Grain: one row = one person, by their key; no name or email", force: :cascade do |t|
+    t.string "user_key", null: false
+    t.date "signed_up_on", null: false
+    t.string "country_code"
+    t.boolean "is_demo", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_key"], name: "index_dim_user_on_user_key", unique: true
+  end
+
   create_table "drive_backup_files", force: :cascade do |t|
     t.bigint "drive_backup_id", null: false
     t.bigint "blob_id", null: false
@@ -187,6 +223,48 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_130000) do
     t.date "published_on", null: false
     t.datetime "fetched_at", null: false
     t.index ["base", "quote", "rated_on"], name: "index_exchange_rates_on_base_and_quote_and_rated_on", unique: true
+  end
+
+  create_table "fct_feature_use", comment: "Grain: one row = one household x one day x one feature used that day", force: :cascade do |t|
+    t.integer "date_key", null: false
+    t.string "household_key", null: false
+    t.string "feature_key", null: false
+    t.integer "uses", default: 0, null: false
+    t.index ["date_key", "household_key", "feature_key"], name: "index_fct_feature_use_grain", unique: true
+  end
+
+  create_table "fct_household_day", comment: "Grain: one row = one household x one day with any activity", force: :cascade do |t|
+    t.integer "date_key", null: false
+    t.string "household_key", null: false
+    t.integer "bills_added", default: 0, null: false
+    t.integer "bills_imported", default: 0, null: false
+    t.integer "bills_paid_on_time", default: 0, null: false
+    t.integer "bills_paid_late", default: 0, null: false
+    t.integer "spendings_added", default: 0, null: false
+    t.integer "fill_ups_added", default: 0, null: false
+    t.integer "supplies_used", default: 0, null: false
+    t.index ["date_key", "household_key"], name: "index_fct_household_day_on_date_key_and_household_key", unique: true
+  end
+
+  create_table "fct_member_snapshot", comment: "Periodic snapshot. Grain: one row = one member x one household x one day; was_active = seen that day", force: :cascade do |t|
+    t.integer "date_key", null: false
+    t.string "user_key", null: false
+    t.string "household_key", null: false
+    t.boolean "was_active", default: false, null: false
+    t.index ["date_key", "user_key", "household_key"], name: "index_fct_member_snapshot_grain", unique: true
+  end
+
+  create_table "fct_reminder_day", comment: "Grain: one row = one day x one channel (email, web_push, in_app)", force: :cascade do |t|
+    t.integer "date_key", null: false
+    t.string "channel", null: false
+    t.integer "sent", default: 0, null: false
+    t.integer "failed", default: 0, null: false
+    t.integer "resolved", default: 0, null: false
+    t.integer "resent", default: 0, null: false
+    t.integer "failed_no_device", default: 0, null: false
+    t.integer "failed_refused", default: 0, null: false
+    t.integer "failed_other", default: 0, null: false
+    t.index ["date_key", "channel"], name: "index_fct_reminder_day_on_date_key_and_channel", unique: true
   end
 
   create_table "fill_up_imports", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

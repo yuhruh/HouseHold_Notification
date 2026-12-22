@@ -7,10 +7,13 @@ export default class extends Controller {
   // fit: an All row's menu on a computer (Supplies: "Which one did you use?"), under its row with the
   // filters and column headings pinned above. It stays there and fits the window, scrolling inside,
   // instead of scrolling the page, which would push the row and the menu's top under the pinned bar
-  static values = { fit: Boolean }
+  // wide: closes this way on a computer only, where the panel floats over the list (Bills › All's Filters);
+  // on a phone it's part of the page and stays open
+  static values = { fit: Boolean, wide: Boolean }
 
   connect() {
     this.close = (event) => {
+      if (this.wideValue && !window.matchMedia("(min-width: 1024px)").matches) return
       if (event.type === "keydown" ? event.key === "Escape" : !this.element.contains(event.target)) {
         this.element.open = false
       }

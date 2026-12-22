@@ -1,34 +1,43 @@
-<%# Bills › All: every record as compact rows, with Export CSV of what the filters show and Import above
-    the list. Search and filters stay folded behind the Filters button until needed; the ones in use
-    show as tags that remove themselves. New Record is in the header %>
+<%# Bills › All: every record as compact rows, with Export CSV of what the filters show and Import. On a
+    phone those sit above the list; on a computer the filters, totals and buttons are a panel on its left,
+    so the list gets the height. Search and filters stay folded behind the Filters button until needed; the
+    ones in use show as tags that remove themselves. New Record is in the header %>
 <% content_for :title, t("records.bills_switch.all_title") %>
 <% records = @filter.page_records %>
 <% owing = @filter.params[:status] == "outstanding" %>
 <% writer = policy(Record).write? %>
 <% chips = filter_chips(@filter) %>
-<% cols = "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_6rem_9rem]" %>
-<div class="w-full space-y-6 py-4 lg:pt-0">
+<% cols = "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_7.5rem_5rem_8rem]" %>
+<%# One currency: the totals say it once, in the heading, so the panel's rows stay on one line %>
+<% currencies = @filter.summary.map(&:currency).uniq %>
+<% currency_class = currencies.one? ? "text-gray-500 lg:hidden" : "text-gray-500" %>
+<%# At least a window tall on a computer, so the left panel fits beside a short list %>
+<div class="w-full space-y-6 py-4 lg:min-h-[calc(100dvh-var(--header-h)-7rem)] lg:pt-0">
   <%= render "shared/flash" %>
-  <%# On a computer everything above the bills, column headings included, stays pinned under the header
-      while the bills scroll under it (opaque, a little wider to hide the cards' shadow), 12px apart; a phone scrolls it all %>
-  <div class="space-y-6 lg:space-y-3 lg:sticky lg:top-(--header-h) lg:z-20 lg:mb-0! lg:-mx-2 lg:bg-mauve-100 lg:px-2 lg:pt-4">
-  <%= render "bills_switch", current: :all, to_pay: @to_pay %>
+  <%# On a computer the title and tabs, the scheduled note, the left panel and the column headings stay pinned
+      under the header while the bills scroll under them (opaque, a little wider to hide the cards' shadow).
+      The panel hangs below this block, beside the bills, so it adds no height; a phone scrolls it all %>
+  <div data-pinned class="space-y-6 lg:space-y-2.5 lg:sticky lg:top-(--header-h) lg:z-30 lg:mb-0! lg:-mx-2 lg:bg-mauve-100 lg:px-2 lg:pt-2">
+  <%= render "bills_switch", current: :all, to_pay: @to_pay, beside: true %>
   <%# Recurring bills not created yet aren't records, so they're not listed here: say so, and where they are %>
   <% if (scheduled = @to_pay.scheduled).any? %>
-    <%= link_to household_coming_up_path(Current.household), class: "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border-2 border-sky-300 bg-sky-50 px-4 py-2.5 text-sm font-semibold text-sky-900 hover:bg-sky-100 dark:bg-sky-50/60" do %>
-      <span><%= t(".scheduled", count: scheduled.size, names: scheduled.first(3).map { "#{it.template.title} (#{it.period})" }.join("、") + (scheduled.size > 3 ? "…" : "")) %></span>
+    <%= link_to household_coming_up_path(Current.household), class: "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border-2 border-sky-300 bg-sky-50 px-4 py-2.5 text-sm font-semibold text-sky-900 hover:bg-sky-100 lg:flex-nowrap lg:py-0.5 lg:text-[13px] dark:bg-sky-50/60" do %>
+      <span class="min-w-0 lg:truncate"><%= t(".scheduled", count: scheduled.size, names: scheduled.first(3).map { "#{it.template.title} (#{it.period})" }.join("、") + (scheduled.size > 3 ? "…" : "")) %></span>
       <span class="whitespace-nowrap"><%= t("pending.show.see_coming_up") %> ›</span>
     <% end %>
   <% end %>
 
-  <div class="space-y-3">
-  <details class="group">
-    <summary class="btn-press press-sm inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl bg-gray-200 px-3.5 py-2 font-medium text-gray-900 group-open:bg-blue-100 [&::-webkit-details-marker]:hidden">
+  <div class="lg:relative">
+  <%# The left panel: as tall as the window allows, then the part under Filters scrolls. Filters opens over the list %>
+  <div class="space-y-6 lg:absolute lg:left-0 lg:top-0 lg:flex lg:max-h-[calc(100dvh-var(--header-h)-var(--tabbar-h)-7rem)] lg:w-62 lg:flex-col lg:gap-3.5 lg:space-y-0">
+  <div class="space-y-3 lg:shrink-0">
+  <details class="group lg:relative" data-controller="dropdown" data-dropdown-wide-value="true">
+    <summary class="btn-press press-sm inline-flex min-h-11 lg:flex lg:min-h-10 cursor-pointer list-none items-center gap-2 rounded-xl bg-gray-200 px-3.5 py-2 font-medium text-gray-900 group-open:bg-blue-100 [&::-webkit-details-marker]:hidden">
       <%= image_tag "icons/filter.png", alt: "", class: "h-5 w-5 object-contain" %><span><%= t(".filters") %></span>
       <% if chips.any? %><span class="rounded-full bg-blue-700 px-1.5 text-xs font-bold text-white" aria-label="<%= t(".filters_on", count: chips.size) %>"><%= chips.size %></span><% end %>
       <svg class="h-4 w-4 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
     </summary>
-  <%= form_with url: household_records_path(Current.household), method: :get, class: "card-raised mt-3 grid grid-cols-2 items-start gap-2 rounded-xl bg-white p-4 text-sm sm:grid-cols-3 lg:grid-cols-6" do |f| %>
+  <%= form_with url: household_records_path(Current.household), method: :get, class: "card-raised mt-3 grid grid-cols-2 items-start gap-2 rounded-xl bg-white p-4 text-sm sm:grid-cols-3 lg:absolute lg:left-0 lg:top-full lg:z-10 lg:w-[44rem]" do |f| %>
     <% p = @filter.params %>
     <%= f.search_field :q, value: p[:q], placeholder: t(".search"), class: "col-span-full h-11 rounded-md border border-gray-400 px-3 text-base", "aria-label": t(".search") %>
     <%= f.select :year, @filter.years, { include_blank: t(".all_years"), selected: p[:year] }, class: "h-9 rounded-md border border-gray-400 px-2", "aria-label": t(".year") %>
@@ -57,20 +66,22 @@
   <% end %>
   </div>
 
+  <%# The small padding keeps the cards' shadows and focus rings from being cut off where this part scrolls %>
+  <div class="space-y-6 lg:-m-1.5 lg:min-h-0 lg:space-y-3.5 lg:overflow-y-auto lg:p-1.5">
   <section aria-label="<%= t(".summary") %>" class="card-raised overflow-x-auto rounded-xl bg-white">
     <table class="w-full text-sm border-separate border-spacing-0">
       <thead class="bg-gray-50 text-left [&_th]:border-b [&_th]:border-gray-400">
         <tr>
-          <th class="px-3 py-2 lg:py-1.5"><%= t(".by_period") %></th><th class="px-3 py-2 text-right lg:py-1.5"><%= t(".paid") %></th>
+          <th class="px-3 py-2 lg:py-1.5"><%= t(".by_period") %></th><th class="px-3 py-2 text-right lg:py-1.5"><%= t(".paid") %><% if currencies.one? %> <span class="hidden font-semibold text-gray-500 lg:inline"><%= currencies.first %></span><% end %></th>
         </tr>
       </thead>
       <tbody>
         <% @filter.summary.each do |row| %>
-          <tr><td class="px-3 py-1.5 lg:py-1"><%= record_type_label(row.record_type) %> <span class="text-gray-500"><%= row.currency %></span></td>
+          <tr><td class="px-3 py-1.5 lg:py-1"><%= record_type_label(row.record_type) %> <span class="<%= currency_class %>"><%= row.currency %></span></td>
             <td class="px-3 py-1.5 text-right lg:py-1"><%= amount_link(row, @filter.params, :paid) %></td></tr>
         <% end %>
         <% @filter.totals.each do |row| %>
-          <tr class="font-semibold"><td class="px-3 py-1.5 lg:py-1"><%= t(".total") %> <span class="text-gray-500"><%= row.currency %></span></td>
+          <tr class="font-semibold"><td class="px-3 py-1.5 lg:py-1"><%= t(".total") %> <span class="<%= currency_class %>"><%= row.currency %></span></td>
             <td class="px-3 py-1.5 text-right lg:py-1"><%= amount_link(row, @filter.params, :paid) %></td></tr>
         <% end %>
       </tbody>
@@ -78,7 +89,7 @@
   </section>
 
   <% if (amount = @filter.params[:amount]) %>
-    <p class="flex flex-wrap justify-end items-center gap-2 text-sm">
+    <p class="flex flex-wrap justify-end items-center gap-2 text-sm lg:justify-start">
       <span class="rounded-full bg-blue-50 px-3 py-1 text-blue-900"><%= t(".amount_filter.#{amount}") %><%= " · #{@filter.params[:currency]}" if @filter.params[:currency] %></span>
       <%= link_to t(".amount_filter.remove"), household_records_path(Current.household, @filter.params.except(:amount, :currency)), class: "text-blue-700 underline" %>
     </p>
@@ -86,28 +97,34 @@
 
   <% if records.any? %>
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <p class="text-sm text-gray-600"><%= t(".count", count: @filter.total) %></p>
-      <span class="flex flex-wrap items-center gap-2">
+      <%# The panel leaves the count to the page links under the list ("1–20 of 126") %>
+      <p class="text-sm text-gray-600 lg:hidden"><%= t(".count", count: @filter.total) %></p>
+      <span class="flex flex-wrap items-center gap-2 lg:w-full lg:flex-col lg:items-stretch lg:gap-3">
         <%= link_to nav_label("export.png", t(".export_count", count: @filter.total)), household_records_path(Current.household, @filter.params.merge(format: :csv)), class: "btn-press press-sm inline-flex items-center gap-1.5 rounded-xl bg-amber-100 px-3 py-1.5 text-sm font-medium text-gray-900" %>
         <% if writer %><%= link_to nav_label("import.png", t(".import_csv")), new_household_import_path(Current.household), class: "btn-press press-sm inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-sm font-medium text-gray-900" %><% end %>
         <%= render "per_page", filter: @filter %>
       </span>
     </div>
+  <% end %>
+  </div>
+  </div>
+  <% if records.any? %>
     <%# The column headings: the top of the bills card, pinned with the rest; a phone has none %>
-    <div aria-hidden="true" class="hidden gap-3 rounded-t-xl border-x-2 border-t-2 border-b border-(--card-line) border-b-gray-200 bg-gray-50 px-4 py-2 text-sm font-semibold lg:py-1.5 shadow-[4px_0_0_var(--card-line)] lg:grid <%= cols %>">
+    <div aria-hidden="true" class="hidden gap-3 lg:ml-66 rounded-t-xl border-x-2 border-t-2 border-b border-(--card-line) border-b-gray-200 bg-gray-50 px-4 py-2 text-sm font-semibold lg:py-1.5 shadow-[4px_0_0_var(--card-line)] lg:grid <%= cols %>">
       <span><%= t(".columns.item") %></span><span><%= t(".columns.period") %></span><span><%= t(".columns.date") %></span>
       <span><%= t(".status") %></span><span class="text-right"><%= t(".columns.amount") %></span>
     </div>
   <% end %>
   </div>
+  </div>
 
   <% if records.empty? && !@filter.active? && Current.household.records.none? %>
-    <%= render "records/empty_hint", note: t(".empty") %>
+    <div class="lg:ml-66 lg:pt-1"><%= render "records/empty_hint", note: t(".empty") %></div>
   <% elsif records.empty? %>
-    <p class="text-gray-600"><%= @filter.active? ? t(".no_match") : t(".empty") %></p>
+    <p class="text-gray-600 lg:ml-66 lg:pt-2"><%= @filter.active? ? t(".no_match") : t(".empty") %></p>
   <% else %>
     <%# One row per record: item, period, due or paid date, amount, status; columns from lg, stacked on a phone %>
-    <ul class="card-raised divide-y divide-gray-200 overflow-hidden rounded-xl bg-white lg:rounded-t-none lg:border-t-0!">
+    <ul class="card-raised divide-y divide-gray-200 overflow-hidden rounded-xl bg-white lg:ml-66 lg:rounded-t-none lg:border-t-0!">
       <% records.each do |record| %>
         <%# Maintenance: what it cost once done, its expected cost until then; bills: what was paid, else what's due %>
         <% amount = record.settled ? (record.amount_paid || record.amount_required) : record.amount_required %>
@@ -141,7 +158,7 @@
       <% end %>
     </ul>
     <%# On a computer the page links stay pinned at the bottom (above the tab bar under 1550px) while the bills scroll %>
-    <div class="lg:sticky lg:bottom-(--tabbar-h) lg:z-20 lg:-mx-2 lg:bg-mauve-100 lg:px-2 lg:py-2">
+    <div class="lg:sticky lg:bottom-(--tabbar-h) lg:z-20 lg:-mr-2 lg:ml-64 lg:bg-mauve-100 lg:px-2 lg:py-1.5">
       <%= render "pagination", filter: @filter %>
     </div>
   <% end %>

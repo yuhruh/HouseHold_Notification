@@ -1,0 +1,38 @@
+<%# How far new visitors got, by where they came from: one line per place (All first), its 7 steps as small
+    upright bars on one scale (All's new visitors is the tallest), each with its number, and how many signed
+    up at the end. On a phone the bars go under the name. rows: Analytics::Stats#funnel_by_place %>
+<% steps = Analytics::Stats::FUNNEL %>
+<% top = rows.first[:steps][:visited].nonzero? || 1 %>
+<div class="text-sm" data-funnel-places>
+  <div class="grid grid-cols-1 gap-x-2 sm:grid-cols-[8rem_1fr_5.5rem]" aria-hidden="true">
+    <span class="hidden sm:block"></span>
+    <span class="grid grid-cols-7 text-center text-[11px] leading-3 font-bold text-gray-600">
+      <% steps.each do |step| %><span class="px-0.5"><%= t("admin.stats.show.funnel_short.#{step}") %></span><% end %>
+    </span>
+  </div>
+  <ol>
+    <% rows.each do |row| %>
+      <% name = stats_place_name(row[:place], row[:kind]) %>
+      <% color = stats_place_color(row[:place], row[:kind]) %>
+      <% counts = row[:steps] %>
+      <li class="grid grid-cols-[1fr_auto] items-end gap-x-2 border-b py-1.5 sm:grid-cols-[8rem_1fr_5.5rem] <%= row[:place] == 'all' ? 'border-gray-300' : 'border-gray-100' %>"
+          data-place="<%= row[:place] %>" aria-label="<%= name %>: <%= steps.map { "#{t("admin.stats.show.funnel.#{it}")} #{counts[it]}" }.join(", ") %>">
+        <span class="flex min-w-0 items-center gap-1.5 self-center <%= 'font-bold' if row[:place] == 'all' %>">
+          <span class="h-2.5 w-2.5 shrink-0 rounded-sm" style="background: <%= color %>"></span><span class="min-w-0 leading-tight break-words"><%= name %></span>
+        </span>
+        <span class="order-last col-span-2 grid h-16 grid-cols-7 items-end sm:order-none sm:col-span-1" aria-hidden="true">
+          <% previous = nil %>
+          <% steps.each do |step| %>
+            <% count = counts[step] %>
+            <span class="flex flex-col items-center justify-end gap-0.5" title="<%= t("admin.stats.show.funnel.#{step}") %>: <%= previous ? t("admin.stats.show.visitors.of", count:, total: previous) : count %>">
+              <span class="block w-5 rounded-t-sm" data-bar style="height: <%= (4 + 40.0 * count / top).round %>px; background: <%= count.positive? ? color : '#e5e7eb' %>"></span>
+              <span class="text-[11px] leading-3 font-bold"><%= count %></span>
+            </span>
+            <% previous = count %>
+          <% end %>
+        </span>
+        <span class="self-center text-right text-xs whitespace-nowrap text-gray-700"><%= t("admin.stats.show.visitors.signed_up_end_html", count: counts[:signed_up]) %></span>
+      </li>
+    <% end %>
+  </ol>
+</div>

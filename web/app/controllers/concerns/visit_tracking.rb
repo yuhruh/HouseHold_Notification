@@ -8,6 +8,8 @@ module VisitTracking
   extend ActiveSupport::Concern
 
   JOURNEY_COOKIE = :journey
+  # A phone app's own browser names the app, and often sends no referrer (LinkedIn's lnkd.in hides it)
+  IN_APP = { "linkedin" => /LinkedInApp/i, "line" => %r{\bLine/}, "facebook" => /FBAN|FBAV|FB_IAB|FBIOS/, "instagram" => /Instagram/ }.freeze
   BOT = %r{bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|whatsapp|telegram|curl|wget|python|http-?client|java/|okhttp|headless|lighthouse|pingdom|uptime|monitor}i
 
   private
@@ -52,16 +54,18 @@ module VisitTracking
 
     def bot_request? = request.user_agent.blank? || request.user_agent.match?(BOT)
 
-    # ?utm_source= first, then the site the link was on, else "direct". Moving between this site's own
-    # pages is "internal"
+    # ?utm_source= first, then the site the link was on, then the app whose own browser it is, else
+    # "direct". Moving between this site's own pages is "internal". Stats groups a site's names into one
+    # place (lnkd.in, linkedin.com and the LinkedIn app are all LinkedIn: Analytics::Warehouse.place)
     def visit_source
       utm = params[:utm_source].to_s.downcase.gsub(/[^a-z0-9._-]/, "").first(40)
       return utm if utm.present?
 
       host = (URI.parse(request.referer.to_s).host rescue nil).to_s.downcase.delete_prefix("www.")
-      return "direct" if host.blank?
+      return "internal" if host.present? && host == request.host.to_s.downcase.delete_prefix("www.")
+      return host.first(100) if host.present?
 
-      host == request.host.to_s.downcase.delete_prefix("www.") ? "internal" : host.first(100)
+      IN_APP.find { |_, agent| request.user_agent.to_s.match?(agent) }&.first || "direct"
     end
 
     def visit_device

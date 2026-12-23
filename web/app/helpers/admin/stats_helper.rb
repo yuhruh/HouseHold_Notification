@@ -69,6 +69,20 @@ module Admin::StatsHelper
     %w[direct invitation internal].include?(source) ? t("admin.stats.show.kinds.#{source}") : source
   end
 
+  # A place from Analytics::Warehouse.place: its brand's name and colour, else the kind's (a site is itself)
+  PLACE_NAMES = { "linkedin" => "LinkedIn", "line" => "LINE", "facebook" => "Facebook", "instagram" => "Instagram", "x" => "X",
+                  "threads" => "Threads", "google" => "Google", "bing" => "Bing", "youtube" => "YouTube" }.freeze
+  PLACE_COLORS = { "all" => "#3b82f6", "other" => "#9ca3af", "linkedin" => "#0a66c2", "line" => "#06c755", "facebook" => "#1877f2",
+                   "instagram" => "#e1306c", "x" => "#111827", "threads" => "#111827", "google" => "#ea4335", "youtube" => "#ff0000" }.freeze
+
+  def stats_place_name(place, kind)
+    return t("admin.stats.show.places.#{place}") if %w[all other].include?(place)
+
+    PLACE_NAMES[place] || stats_source_name(place, kind)
+  end
+
+  def stats_place_color(place, kind) = PLACE_COLORS[place] || COLORS[kind] || COLORS["referral"]
+
   # Households in use as bars, people in use as a line over them: more people than households is a
   # household used by several of its members
   def stats_in_use_option(households, people, stats)

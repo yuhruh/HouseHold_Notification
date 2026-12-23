@@ -143,6 +143,17 @@ en:
           sign_in: "Sign in"
           sign_up: "Sign up"
           invitation: "Invitation link"
+        funnel_short:
+          visited: "Visited"
+          saw_features: "Features"
+          tried_demo: "Demo"
+          viewed_signup: "Sign-up page"
+          signed_up: "Signed up"
+          confirmed: "Email OK"
+          first_entry: "Added"
+        places:
+          all: "All"
+          other: "Other"
         kinds:
           direct: "Direct or bookmark"
           internal: "This site"
@@ -154,7 +165,11 @@ en:
         visitors:
           privacy: "Counted by the app itself: a visitor counts once a day, bots and prefetches don't count, and no IP address or cookie from another company is used."
           none: "No visits in this period. Visits are counted from the day this went live."
-          funnel_title: "How far new visitors got"
+          funnel_title: "How far new visitors got, by where they came from"
+          of: "%{count} of %{total}"
+          signed_up_end_html:
+            one: "<b>1</b> signed up"
+            other: "<b>%{count}</b> signed up"
           funnel_note: "Visitors who first came in the period"
           pages_title: "Public pages"
           pages_note: "Time on page is the median: a tab left open doesn't pull it up"
@@ -164,7 +179,6 @@ en:
           landed: "Started here"
           median: "Time on page"
           quick: "Left within 10 s"
-          sources_title: "Where they came from"
           source: "From"
           recent_title: "Latest sign-ups (no names)"
           signed_up_on: "Signed up"

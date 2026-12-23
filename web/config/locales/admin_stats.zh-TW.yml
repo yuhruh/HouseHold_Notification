@@ -143,6 +143,17 @@ zh-TW:
           sign_in: "登入"
           sign_up: "註冊"
           invitation: "邀請連結"
+        funnel_short:
+          visited: "來訪"
+          saw_features: "功能"
+          tried_demo: "示範"
+          viewed_signup: "註冊頁"
+          signed_up: "註冊"
+          confirmed: "確認信"
+          first_entry: "記一筆"
+        places:
+          all: "全部"
+          other: "其他"
         kinds:
           direct: "直接輸入／書籤"
           internal: "本站"
@@ -154,7 +165,11 @@ zh-TW:
         visitors:
           privacy: "由 App 自己記：同一個訪客一天只算一次，機器人和預先載入不算，不存 IP，也不用其他公司的 cookie。"
           none: "這段時間沒有造訪。造訪從上線那天開始記。"
-          funnel_title: "新訪客走到哪一步"
+          funnel_title: "新訪客走到哪一步，依來源"
+          of: "%{total} 人中 %{count} 人"
+          signed_up_end_html:
+            one: "<b>1</b> 人註冊"
+            other: "<b>%{count}</b> 人註冊"
           funnel_note: "這段時間第一次來的訪客"
           pages_title: "公開頁"
           pages_note: "停留時間用中位數：分頁開著沒關不會把它拉高"
@@ -164,7 +179,6 @@ zh-TW:
           landed: "第一個看的頁"
           median: "停留時間"
           quick: "10 秒內離開"
-          sources_title: "從哪裡來"
           source: "來源"
           recent_title: "最近註冊的人（不顯示名字）"
           signed_up_on: "註冊日"

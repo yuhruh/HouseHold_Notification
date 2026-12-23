@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.76.0"
+  date: 2026-12-23
+  en:
+    - "Stats › Visitors & sign-ups (admins): “How far new visitors got” now shows where they came from. All first, then LinkedIn, LINE, Direct and the other places, each with 7 small bars (visited, Features, demo, sign-up page, signed up, email confirmed, added something) and how many signed up. A click inside the LinkedIn, LINE, Facebook or Instagram app now counts as that app instead of Direct, and lnkd.in, linkedin.com and the LinkedIn app all count as LinkedIn. For clicks from a computer, post links ending in ?utm_source=linkedin."
+  zh-TW:
+    - "統計 › 訪客與註冊（管理員）：「新訪客走到哪一步」現在看得到從哪裡來。最上面是全部，接著是 LinkedIn、LINE、直接輸入等來源，每個都有 7 根小長條（來訪、功能、示範、註冊頁、註冊、確認信、記一筆）和註冊人數。在 LinkedIn、LINE、Facebook 或 Instagram app 裡點進來的，現在會算成那個 app，不再算成「直接輸入」；lnkd.in、linkedin.com 和 LinkedIn app 都算 LinkedIn。從電腦點的，請在貼文連結後面加上 ?utm_source=linkedin。"
 - version: "1.75.0"
   date: 2026-12-23
   en:

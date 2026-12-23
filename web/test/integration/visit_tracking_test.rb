@@ -34,6 +34,21 @@ class VisitTrackingTest < ActionDispatch::IntegrationTest
     assert_equal %w[google.com direct], PageVisit.order(:id).pluck(:source)
   end
 
+  # LinkedIn's lnkd.in hides the referrer and its app's browser sends none: the app's name in the browser
+  # still says where the click came from. lnkd.in and the LinkedIn Android app count as LinkedIn in Stats
+  test "a phone app's own browser counts as that app when there's no referrer" do
+    linkedin = "#{IPHONE} [LinkedInApp]/9.31.1426"
+    line = "Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Mobile Safari/537.36 Line/14.20.1"
+    facebook = "#{IPHONE} [FBAN/FBIOS;FBAV/480.0.0.42.104]"
+    [ linkedin, line, facebook ].each { browse root_path, agent: it }
+    browse root_path, agent: linkedin, "Referer" => "https://lnkd.in/"
+    browse root_path, agent: IPHONE, "Referer" => "android-app://com.linkedin.android/"
+    browse root_path, agent: IPHONE
+    sources = PageVisit.order(:id).pluck(:source)
+    assert_equal %w[linkedin line facebook lnkd.in com.linkedin.android direct], sources
+    assert_equal %w[linkedin line facebook linkedin linkedin direct], sources.map { Analytics::Warehouse.place(it) }
+  end
+
   test "one visitor counts once a day: the same browser gets the same hash today, another tomorrow" do
     browse root_path
     browse root_path

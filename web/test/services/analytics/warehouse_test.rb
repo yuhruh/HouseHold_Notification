@@ -309,6 +309,14 @@ class Analytics::WarehouseTest < ActiveSupport::TestCase
     assert done.reload
   end
 
+  test "places: a site's names count as one" do
+    { "linkedin" => "linkedin", "lnkd.in" => "linkedin", "linkedin.com" => "linkedin", "com.linkedin.android" => "linkedin",
+      "line.me" => "line", "liff.line.me" => "line", "jp.naver.line.android" => "line", "lm.facebook.com" => "facebook",
+      "t.co" => "x", "google.com.tw" => "google", "example.org" => "example.org", "portfolio" => "portfolio", "direct" => "direct" }.each do |source, place|
+      assert_equal place, W.place(source), source
+    end
+  end
+
   test "sources: search, social, a site, a campaign, or as they are" do
     { "google.com" => "search", "lm.facebook.com" => "social", "t.co" => "social", "linkedin" => "social", "line.me" => "social",
       "example.org" => "referral", "portfolio" => "campaign", "direct" => "direct", "invitation" => "invitation" }.each do |source, kind|

@@ -149,12 +149,23 @@ module Analytics
       FUNNEL.zip(counts.map(&:to_i)).to_h
     end
 
-    # Where they came from: new visitors, tried the demo, signed up, added something
-    def sources
+    # How far new visitors got, by where they came from: All, then each place (a site's names counted as one,
+    # Warehouse.place) with the most new visitors, then Other when there are more than PLACES_SHOWN.
+    # Each row: { place:, kind:, steps: { visited: 5, saw_features: 2, … } }
+    PLACES_SHOWN = 4
+
+    def funnel_by_place
       kinds = DimSource.pluck(:source_key, :kind).to_h
-      journeys.group(:source_key).pluck(:source_key, *%i[visited tried_demo signed_up first_entry].map { Arel.sql(step_sql(it)) })
-        .map { |source, *counts| { source:, kind: kinds[source], visited: counts[0], tried_demo: counts[1], signed_up: counts[2], first_entry: counts[3] } }
-        .sort_by { [ -it[:signed_up], -it[:visited] ] }
+      rows = journeys.group(:source_key).pluck(:source_key, *FUNNEL.map { Arel.sql(step_sql(it)) })
+      places = rows.group_by { Warehouse.place(it[0]) }.map do |place, list|
+        { place:, kind: kinds[list.first[0]] || Warehouse.source_kind(place), steps: FUNNEL.each_with_index.to_h { |step, i| [ step, list.sum { it[i + 1].to_i } ] } }
+      end.sort_by { [ -it[:steps][:visited], -it[:steps][:signed_up], it[:place] ] }
+      if places.size > PLACES_SHOWN
+        rest = places.drop(PLACES_SHOWN - 1)
+        places = places.first(PLACES_SHOWN - 1) << { place: "other", kind: "other", steps: FUNNEL.to_h { |step| [ step, rest.sum { it[:steps][step] } ] } }
+      end
+      all = { place: "all", kind: "all", steps: funnel }
+      places.empty? ? [] : [ all, *places ]
     end
 
     # The latest sign-ups in the period: when, from where, which country, and the steps they took

@@ -55,7 +55,7 @@ class AdminStatsTest < ActionDispatch::IntegrationTest
     get admin_stats_path(tab: "features", by: "household")
     assert_select "td", text: "新增品項"
     get admin_stats_path(tab: "visitors")
-    assert_select "td", text: /google\.com/
+    assert_select "[data-place=google]", text: /Google/
     get admin_stats_path(tab: "countries")
     assert_select "td", text: /西班牙/
     assert_select "svg path", minimum: 150
@@ -96,5 +96,31 @@ class AdminStatsTest < ActionDispatch::IntegrationTest
     assert_equal :week, Analytics::Stats.new("30d").bucket
     assert_equal 12, Analytics::Stats.new("12m").buckets.size
     assert_nil Analytics::Stats.new("all").previous_days
+  end
+
+  test "how far new visitors got, by place: All first, a site's names together, the smallest in Other" do
+    journey = ->(source, n, **steps) { n.times { SignupJourney.create!(token: SecureRandom.hex(6), source:, landing: "home", device: "phone", first_seen_at: yesterday.in_time_zone(W::ZONE) + 9.hours, **steps) } }
+    journey.call("linkedin", 2, features_at: Time.current)
+    journey.call("lnkd.in", 2)
+    journey.call("com.linkedin.android", 1, features_at: Time.current, demo_at: Time.current)
+    journey.call("line.me", 2)
+    journey.call("direct", 1)
+    journey.call("google.com", 1)
+    journey.call("t.co", 1)
+    W.build(yesterday - 6, yesterday)
+
+    rows = Analytics::Stats.new("7d").funnel_by_place
+    assert_equal [ [ "all", 10 ], [ "linkedin", 5 ], [ "line", 2 ], [ "direct", 1 ], [ "other", 2 ] ], rows.map { [ it[:place], it[:steps][:visited] ] }
+    assert_equal [ 5, 3, 1, 0 ], rows.second[:steps].values_at(:visited, :saw_features, :tried_demo, :signed_up)
+    assert_equal 7, rows.first[:steps].size
+
+    sign_in_as @admin
+    get admin_stats_path(tab: "visitors", period: "7d")
+    assert_select "[data-funnel-places] li", 5
+    assert_select "[data-place=linkedin]", text: /LinkedIn/ do
+      assert_select "[data-bar]", 7
+    end
+    assert_select "[data-place=linkedin][aria-label=?]", "LinkedIn: 第一次打開公開頁 5, 看了功能介紹 3, 試了示範帳號 1, 打開註冊頁 0, 完成註冊 0, 確認了 Email 0, 記了第一筆 0"
+    assert_select "[data-place=other]", text: /其他/
   end
 end

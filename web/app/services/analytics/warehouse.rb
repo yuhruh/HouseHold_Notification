@@ -73,6 +73,13 @@ module Analytics
       "social" => %w[facebook instagram linkedin lnkd t.co x.com twitter threads reddit youtube line ptt dcard]
     }.freeze
 
+    # The place a source is from, so a site's names count as one (Stats): lnkd.in, linkedin.com, the
+    # LinkedIn app (com.linkedin.android) and ?utm_source=linkedin are all "linkedin". Anything else is itself
+    PLACES = {
+      "linkedin" => %w[linkedin lnkd], "line" => %w[line line.me], "facebook" => %w[facebook fb], "instagram" => %w[instagram],
+      "x" => %w[t.co x.com twitter], "threads" => %w[threads], "google" => %w[google], "bing" => %w[bing], "youtube" => %w[youtube]
+    }.freeze
+
     class << self
       def today = Time.find_zone(ZONE).today
 
@@ -127,11 +134,19 @@ module Analytics
         source = source.to_s
         return source if %w[direct internal invitation].include?(source)
 
-        parts = source.split(".")
-        found = SOURCE_WORDS.find do |_, words|
-          words.any? { |word| word.include?(".") ? source == word || source.end_with?(".#{word}") : parts.include?(word) }
-        end
+        found = SOURCE_WORDS.find { |_, words| matches?(source, words) }
         found&.first || (source.include?(".") ? "referral" : "campaign")
+      end
+
+      # A word with a dot is a site (t.co, and its subdomains); without, any part of the name (lm.facebook.com)
+      def matches?(source, words)
+        parts = source.split(".")
+        words.any? { |word| word.include?(".") ? source == word || source.end_with?(".#{word}") : parts.include?(word) }
+      end
+
+      def place(source)
+        source = source.to_s
+        PLACES.find { |_, words| matches?(source, words) }&.first || source
       end
 
       # fct_member_snapshot for day: every member, active or not; once active, active for the day

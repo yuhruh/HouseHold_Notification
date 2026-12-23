@@ -14,14 +14,15 @@ module Reminders
 
     def call
       subscriptions = @user.push_subscriptions.to_a
-      return fail!(no_device_reason) if subscriptions.empty?
+      return fail!(no_device_reason, @user.push_refused_at ? "refused" : "no_device") if subscriptions.empty?
 
       payload = Reminders::PushPayload.for(@delivery)
       accepted = subscriptions.count { |subscription| send_to(subscription, payload) }
       if accepted.positive?
-        @delivery.update!(status: "awaiting_receipt", dispatched_at: @delivery.dispatched_at || Time.current, attempts: @delivery.attempts + 1, error: nil)
+        # dispatched_at is this send's time (a resend too): the 24h wait for the phone's receipt counts from it
+        @delivery.update!(status: "awaiting_receipt", dispatched_at: Time.current, attempts: @delivery.attempts + 1, error: nil)
       else
-        fail!(@delivery.delivery_attempts.order(:id).last&.error || "rejected by every device")
+        fail!(@delivery.delivery_attempts.order(:id).last&.error || "rejected by every device", "rejected")
       end
     end
 
@@ -38,8 +39,8 @@ module Reminders
         date: I18n.l(@user.push_refused_at.in_time_zone(@user.time_zone.presence || "Asia/Taipei").to_date, format: "%b %-d", locale: :en))
     end
 
-    def fail!(reason)
-      @delivery.update!(status: "failed", failed_at: Time.current, error: reason, owner_notified_at: nil,
+    def fail!(error, reason)
+      @delivery.update!(status: "failed", failed_at: Time.current, error:, reason:, owner_notified_at: nil,
         dispatched_at: @delivery.dispatched_at || Time.current, attempts: @delivery.attempts + 1)
     end
   end

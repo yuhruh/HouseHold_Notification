@@ -4,6 +4,7 @@ zh-TW:
       # Bills › To Pay and Coming Up: "Dec 21"; in another year "Jan 17, 2027"
       pending_day: "%-m月%-d日"
       pending_day_year: "%Y年%-m月%-d日"
+      notice_day: "%-m月%-d日"
   layouts:
     header:
       install: "安裝 App"
@@ -183,9 +184,53 @@ zh-TW:
       web_push: "推播"
     summary:
       title:
-        one: "%{household}：1 則提醒未送達"
-        other: "%{household}：%{count} 則提醒未送達"
-      line: "%{member}（%{channel}：%{error}）"
+        one: "%{household}：1 則提醒可能沒送達"
+        other: "%{household}：%{count} 則提醒可能沒送達"
+      title_push:
+        one: "%{household}：1 則手機提醒可能沒送達"
+        other: "%{household}：%{count} 則手機提醒可能沒送達"
+      line: "%{who}：%{sentence}"
+    story:
+      phone: "手機"
+      email: "電子郵件"
+      reminder: "%{date} 帳單提醒"
+      by: "%{time} 前"
+      label:
+        not_confirmed: "未確認"
+        not_sent: "沒送出"
+        waiting: "已重送 · 等手機回報"
+        resending: "重新傳送中"
+        arrived_after_resend: "✓ 重送後已送達"
+        arrived_late: "✓ 晚一點送達了"
+        sent: "✓ 已送出"
+        sent_by_email: "✓ 已改用電子郵件寄出"
+        nothing_left: "不用再提醒：都繳了"
+      step:
+        sent: "已送出"
+        not_confirmed: "手機沒有回報收到"
+        no_device: "沒送出：沒有手機開啟通知"
+        refused: "沒送出：伺服器不接受 %{device} 的通知"
+        rejected: "沒送出：每支手機都拒收"
+        email_error: "電子郵件寄不出去"
+        email_copy: "Email 版已寄出"
+        email_copy_failed: "Email 版也沒寄出"
+        sent_by_email: "已改用電子郵件寄出"
+        nothing_left: "沒有重送：裡面的都繳了"
+        resent: "已重送"
+        arrived: "手機已收到"
+        email_sent: "電子郵件已寄出"
+      sentence:
+        no_receipt: "手機一天內沒有回報收到。"
+        no_device: "沒送出，沒有手機開啟通知。"
+        refused: "沒送出，伺服器不接受 %{device} 的通知（不是對方的設定問題）。"
+        rejected: "沒送出，每支手機都拒收。"
+        email_error: "電子郵件寄不出去（%{error}）。"
+        email_copy: "Email 版已寄出。"
+      resend_push: "重送到手機"
+      resend_email: "重寄電子郵件"
+      unavailable:
+        push: "要重送，%{member} 需要先在手機上點「開啟通知」。"
+        email: "要重送，需要 %{member} 的電子郵件地址。"
       link: "詳細資料與重新傳送："
     index:
       send_by_email: "改用電子郵件傳送"
@@ -197,6 +242,7 @@ zh-TW:
         rejected: "被拒絕"
         received: "裝置已收到"
         error: "錯誤"
+        no_receipt: "%{device} 一天內沒有回報收到"
       title: "提醒送達狀態"
       intro: "無法送達的提醒，最新的在前。重新傳送時只會包含仍未繳的項目。"
       none: "所有提醒都已送達。"

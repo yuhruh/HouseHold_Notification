@@ -1,10 +1,44 @@
-<%# One inbox message's words: the title (opening it marks it read and goes where it points), the body, ledger · time %>
-<span class="min-w-0 flex-1">
+<%# One inbox message's words: the title (opening it marks it read and goes where it points), the body, ledger · time.
+    The owner's "may not have arrived" notice is worded live from its reminders: each one's label (Not confirmed →
+    Resent · waiting → ✓ Arrived after a resend), who · device · which reminder, its steps, and Resend while it's
+    still failed. Older notices, or ones whose reminders are gone, show their saved body. %>
+<% stories = n.reminder_delivery_ids.present? ? ReminderDelivery.where(id: n.reminder_delivery_ids, household_id: n.household_id).includes(:user, :delivery_attempts).order(:id).map { ReminderDelivery::Story.new(it) } : [] %>
+<div class="min-w-0 flex-1">
   <% if n.url.present? %>
     <%= link_to n.title, open_notification_path(n), class: "block font-semibold text-blue-700 underline" %>
   <% else %>
     <span class="block font-semibold text-gray-900"><%= n.title %></span>
   <% end %>
-  <% if n.body.present? %><span class="block whitespace-pre-line text-sm text-gray-700"><%= n.body %></span><% end %>
-  <span class="block text-xs text-gray-500"><%= n.household.name %> · <%= l(n.created_at, format: :short) %></span>
-</span>
+  <% if stories.any? %>
+    <% label_class = { amber: "border-amber-600 bg-amber-100 text-amber-900", red: "border-red-600 bg-red-100 text-red-900",
+                       grey: "border-gray-400 bg-gray-100 text-gray-800", green: "border-emerald-600 bg-emerald-100 text-emerald-900" } %>
+    <% dot_class = { ok: "bg-emerald-600", bad: "bg-amber-600", wait: "border-2 border-gray-500 bg-white" } %>
+    <% stories.each_with_index do |story, i| %>
+      <div class="<%= 'mt-2 border-t border-dashed border-gray-300 pt-2' if i.positive? %> mt-1" data-delivery-story="<%= story.delivery.id %>">
+        <% tone, words = story.label %>
+        <p class="text-sm text-gray-700"><span class="mr-1.5 inline-block rounded-full border-[1.5px] px-2 text-xs leading-[18px] font-bold <%= label_class[tone] %>" data-story-label="<%= tone %>"><%= words %></span><%= story.who %></p>
+        <ol class="mt-1 ml-1 space-y-0.5 border-l-2 border-gray-300 pl-3.5">
+          <% story.steps.each do |state, text, time, detail| %>
+            <li class="relative text-sm text-gray-900" data-step="<%= state %>">
+              <span class="absolute top-1.5 -left-[21px] h-2.5 w-2.5 rounded-full <%= dot_class[state] %>" aria-hidden="true"></span>
+              <span class="font-semibold"><%= text %></span><% if time %> <span class="text-xs text-gray-500"><%= time %></span><% end %>
+              <% if detail %><span class="block text-xs text-gray-600"><%= detail %></span><% end %>
+            </li>
+          <% end %>
+        </ol>
+        <% if story.resendable? %>
+          <% if story.resend_available? %>
+            <%= button_to t("reminder_deliveries.story.#{story.push? ? 'resend_push' : 'resend_email'}"),
+                  resend_household_reminder_delivery_path(n.household_id, story.delivery, from: "inbox"),
+                  form_class: "mt-1.5", class: "btn-press press-sm min-h-9 cursor-pointer rounded-xl bg-amber-100 px-3 text-sm font-bold text-gray-900" %>
+          <% else %>
+            <p class="mt-1 text-xs text-gray-600"><%= story.resend_unavailable %></p>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  <% elsif n.body.present? %>
+    <span class="block whitespace-pre-line text-sm text-gray-700"><%= n.body %></span>
+  <% end %>
+  <span class="mt-0.5 block text-xs text-gray-500"><%= n.household.name %> · <%= l(n.created_at, format: :short) %></span>
+</div>

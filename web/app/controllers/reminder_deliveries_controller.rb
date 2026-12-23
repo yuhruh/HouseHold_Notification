@@ -17,7 +17,9 @@ class ReminderDeliveriesController < ApplicationController
     authorize ReminderDelivery
     delivery = Current.household.reminder_deliveries.failed.find(params[:id])
     notice = resend_one(delivery)
-    redirect_to household_reminder_deliveries_path(Current.household), notice:
+    # From the inbox's notice: back to the inbox, its Unread card open
+    back = params[:from] == "inbox" ? notifications_path(open: "unread") : household_reminder_deliveries_path(Current.household)
+    redirect_to back, notice:, status: :see_other
   end
 
   # A push that can't reach any device can go by email instead (PRD §6)
@@ -27,7 +29,7 @@ class ReminderDeliveriesController < ApplicationController
     return redirect_to(household_reminder_deliveries_path(Current.household), alert: t("reminder_deliveries.resend.unavailable")) if delivery.user.email_address.blank?
 
     ReminderMailer.with(delivery:).digest.deliver_later
-    delivery.update!(status: "resolved", resent_by: Current.user, resent_at: Time.current, error: t("reminder_deliveries.resend.sent_by_email"))
+    delivery.update!(status: "resolved", resent_by: Current.user, resent_at: Time.current, error: t("reminder_deliveries.resend.sent_by_email"), resolution: "sent_by_email")
     redirect_to household_reminder_deliveries_path(Current.household), notice: t("reminder_deliveries.resend.sent_by_email")
   end
 
@@ -50,7 +52,7 @@ class ReminderDeliveriesController < ApplicationController
     return t("reminder_deliveries.resend.unavailable") unless channel_available?(delivery)
 
     if Reminders::Resend.remaining_logs(delivery).empty?
-      delivery.update!(status: "resolved", error: t("reminder_deliveries.resend.nothing_left"))
+      delivery.update!(status: "resolved", error: t("reminder_deliveries.resend.nothing_left"), resolution: "nothing_left")
       return t("reminder_deliveries.resend.nothing_left")
     end
     delivery.update!(status: "pending", resent_by: Current.user, resent_at: Time.current)

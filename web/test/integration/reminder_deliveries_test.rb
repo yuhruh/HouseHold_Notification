@@ -23,8 +23,9 @@ class ReminderDeliveriesTest < ActionDispatch::IntegrationTest
         OwnerFailureSummaryJob.perform_now
       end
       note = users(:alex).notifications.sole
-      assert_match "1 則提醒未送達", note.title
-      assert_match "Sam（電子郵件：Invalid To header）", note.body
+      assert_equal "我的家：1 則提醒可能沒送達", note.title
+      assert_equal "Sam · 電子郵件 · 10月20日 帳單提醒：電子郵件寄不出去（Invalid To header）。", note.body
+      assert_equal [ @failed.id ], note.reminder_delivery_ids
       assert @failed.reload.owner_notified_at
       assert_equal Date.new(2026, 10, 20), @home.reload.last_failure_summary_on
       OwnerFailureSummaryJob.perform_now
@@ -42,7 +43,7 @@ class ReminderDeliveriesTest < ActionDispatch::IntegrationTest
   test "the owner sees failures and resends; paid items are dropped, a fully paid digest resolves" do
     sign_in_as users(:alex)
     get household_reminder_deliveries_path(@home)
-    assert_select "p.text-red-700", "Invalid To header"
+    assert_select "p.text-red-700", "電子郵件寄不出去（Invalid To header）。"
     assert_enqueued_with(job: DeliverReminderJob, args: [ @failed.id, { resend: true } ]) do
       post resend_household_reminder_delivery_path(@home, @failed)
     end

@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.75.0"
+  date: 2026-12-23
+  en:
+    - "Inbox: “Reminder Wasn't Delivered” is now “phone reminder may not have arrived”, in plain words. It says who, which device and which day's reminder, with its steps: sent, the phone didn't confirm it, the email copy. Resend to phone is right in the message, and the message keeps up: Not confirmed, then Resent · waiting for the phone, then ✓ Arrived after a resend. Reminder Delivery uses the same words, in 中文 too."
+  zh-TW:
+    - "收件匣：「提醒未送達」改成「手機提醒可能沒送達」，用白話說明：是誰、哪台裝置、哪一天的提醒，再列出經過：已送出、手機沒有回報收到、Email 版已寄出。訊息裡可以直接「重送到手機」，而且會跟著更新：未確認 → 已重送 · 等手機回報 → ✓ 重送後已送達。「提醒送達狀態」頁也用一樣的說法，中文版不再出現英文。"
 - version: "1.74.3"
   date: 2026-12-22
   en:

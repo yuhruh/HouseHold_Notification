@@ -10,6 +10,7 @@
 <% check = '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>'.html_safe %>
 <div class="mx-auto w-full max-w-2xl space-y-4 py-4">
   <%= page_title("reminder.png", t(".title")) %>
+  <%= render "shared/flash" %>
 
   <details id="inbox_unread" class="card-raised group overflow-hidden rounded-2xl bg-white" <%= "open" if @open == "unread" %> data-inbox="unread">
     <summary class="flex min-h-14 cursor-pointer list-none flex-wrap items-center gap-x-2.5 px-4 py-3 [&::-webkit-details-marker]:hidden">

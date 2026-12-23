@@ -11,7 +11,7 @@ class ConfirmPushReceiptsJob < ApplicationJob
           label = PushSubscription.find_by(id: attempt.push_subscription_id)&.device_label || "device"
           attempt.update!(error: "#{label}: #{I18n.t('reminders.push.no_receipt', locale: :en)}")
         end
-        delivery.update!(status: "failed", failed_at: Time.current, owner_notified_at: nil,
+        delivery.update!(status: "failed", failed_at: Time.current, owner_notified_at: nil, reason: "no_receipt",
           error: I18n.t("reminders.push.no_receipt", locale: :en))
       end
     end

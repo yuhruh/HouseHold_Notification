@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -563,6 +563,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
     t.datetime "created_at", null: false
     t.datetime "fallback_emailed_at"
     t.datetime "deleted_at"
+    t.bigint "reminder_delivery_ids", default: [], null: false, array: true
     t.index ["deleted_at"], name: "index_notifications_on_deleted_at", where: "(deleted_at IS NOT NULL)"
     t.index ["household_id"], name: "index_notifications_on_household_id"
     t.index ["reminder_delivery_id"], name: "index_notifications_on_reminder_delivery_id"
@@ -812,6 +813,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
     t.datetime "owner_notified_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "reason"
+    t.string "resolution"
     t.index ["household_id", "user_id", "channel", "run_on", "addition"], name: "index_reminder_deliveries_one_per_day", unique: true
     t.index ["household_id"], name: "index_reminder_deliveries_on_household_id"
     t.index ["resent_by_id"], name: "index_reminder_deliveries_on_resent_by_id"

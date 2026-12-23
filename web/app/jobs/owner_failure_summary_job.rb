@@ -1,6 +1,7 @@
 # Once a day per household, after the owner's reminder hour (PRD §6): one summary of every failed
 # delivery the owner hasn't been told about: in-app always, and by push / email when enabled
-# unless that channel is what failed. Also pings the delivery-health heartbeat (DELIVERY_HEALTH_HEARTBEAT_URL): success when
+# unless that channel is what failed. The notice keeps which reminders it's about, so the inbox shows
+# where each stands now (Not confirmed → Resent → ✓ Arrived), with its steps and Resend. Also pings the delivery-health heartbeat (DELIVERY_HEALTH_HEARTBEAT_URL): success when
 # nothing failed since the last summary, /fail when something did. Enqueued after each reminder run.
 class OwnerFailureSummaryJob < ApplicationJob
   queue_as :default
@@ -31,10 +32,11 @@ class OwnerFailureSummaryJob < ApplicationJob
 
   def notify(household, owner, failed)
     I18n.with_locale(owner.locale.presence || I18n.default_locale) do
-      lines = failed.map { |d| I18n.t("reminder_deliveries.summary.line", member: d.user.display_name.presence || d.user.email_address, channel: I18n.t("reminder_deliveries.channels.#{d.channel}"), error: d.error.presence || "–") }
-      title = I18n.t("reminder_deliveries.summary.title", household: household.name, count: failed.size)
+      lines = failed.map { |d| story = ReminderDelivery::Story.new(d); I18n.t("reminder_deliveries.summary.line", who: story.who, sentence: story.sentence) }
+      title = I18n.t(failed.all?(&:web_push?) ? "reminder_deliveries.summary.title_push" : "reminder_deliveries.summary.title", household: household.name, count: failed.size)
       url = Rails.application.routes.url_helpers.household_reminder_deliveries_path(household)
-      Notification.create!(household:, user: owner, kind: "delivery_failed", title:, body: lines.join("\n"), url:)
+      # The inbox words it live from reminder_delivery_ids; body is the words at this time (push / email, old notices)
+      Notification.create!(household:, user: owner, kind: "delivery_failed", title:, body: lines.join("\n"), url:, reminder_delivery_ids: failed.map(&:id))
       pref = NotificationPreference.for(household.owner_membership)
       WebPushNotifier.notify(owner, title:, body: lines.join("\n"), url:) if pref.web_push && failed.none?(&:web_push?)
       return if failed.any?(&:email?) || owner.email_address.blank? || !pref.email

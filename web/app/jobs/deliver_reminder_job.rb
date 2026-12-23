@@ -27,7 +27,7 @@ class DeliverReminderJob < ApplicationJob
     delivery = @delivery || ReminderDelivery.find_by(id: arguments.first)
     return unless delivery
 
-    delivery.update!(status: "failed", failed_at: Time.current, error: error.message.first(250), owner_notified_at: nil)
+    delivery.update!(status: "failed", failed_at: Time.current, error: error.message.first(250), owner_notified_at: nil, reason: "error")
     delivery.delivery_attempts.create!(channel: "email", status: "error", error: error.message.first(250), attempted_at: Time.current)
     Sentry.capture_exception(error) if defined?(Sentry)
   end

@@ -4,6 +4,8 @@ en:
       # Bills › To Pay and Coming Up: "Dec 21"; in another year "Jan 17, 2027"
       pending_day: "%b %-d"
       pending_day_year: "%b %-d, %Y"
+      # The owner's "may not have arrived" notice: "21 Dec bills reminder", next to times like "21 Dec 09:05"
+      notice_day: "%-d %b"
   layouts:
     header:
       install: "Install App"
@@ -183,9 +185,53 @@ en:
       web_push: "Web Push"
     summary:
       title:
-        one: "%{household}: 1 Reminder Wasn't Delivered"
-        other: "%{household}: %{count} Reminders Weren't Delivered"
-      line: "%{member} (%{channel}: %{error})"
+        one: "%{household}: 1 reminder may not have arrived"
+        other: "%{household}: %{count} reminders may not have arrived"
+      title_push:
+        one: "%{household}: 1 phone reminder may not have arrived"
+        other: "%{household}: %{count} phone reminders may not have arrived"
+      line: "%{who}: %{sentence}"
+    story:
+      phone: "phone"
+      email: "email"
+      reminder: "%{date} bills reminder"
+      by: "by %{time}"
+      label:
+        not_confirmed: "Not confirmed"
+        not_sent: "Not sent"
+        waiting: "Resent · waiting for the phone"
+        resending: "Resending"
+        arrived_after_resend: "✓ Arrived after a resend"
+        arrived_late: "✓ Arrived late"
+        sent: "✓ Sent"
+        sent_by_email: "✓ Sent by email instead"
+        nothing_left: "Nothing left to remind: all paid"
+      step:
+        sent: "Sent"
+        not_confirmed: "Phone didn't confirm it"
+        no_device: "Not sent: no phone has notifications on"
+        refused: "Not sent: the server didn't accept notifications on %{device}"
+        rejected: "Not sent: every phone turned it down"
+        email_error: "Email couldn't be sent"
+        email_copy: "Email copy sent"
+        email_copy_failed: "Email copy wasn't sent either"
+        sent_by_email: "Sent by email instead"
+        nothing_left: "Not resent: everything in it is paid"
+        resent: "Resent"
+        arrived: "Arrived on the phone"
+        email_sent: "Email sent"
+      sentence:
+        no_receipt: "the phone didn't confirm it within a day."
+        no_device: "not sent, no phone has notifications on."
+        refused: "not sent, the server didn't accept notifications on %{device} (not their settings)."
+        rejected: "not sent, every phone turned it down."
+        email_error: "the email couldn't be sent (%{error})."
+        email_copy: "The email copy was sent."
+      resend_push: "Resend to phone"
+      resend_email: "Resend email"
+      unavailable:
+        push: "Resend needs %{member} to tap Enable notifications on their phone."
+        email: "Resend needs an email address for %{member}."
       link: "Details and Resend:"
     index:
       send_by_email: "Send By Email Instead"
@@ -197,6 +243,7 @@ en:
         rejected: "rejected"
         received: "received by the device"
         error: "error"
+        no_receipt: "%{device} didn't confirm it within a day"
       title: "Reminder Delivery"
       intro: "Reminders that couldn't be delivered, newest first. Resend rebuilds the message from the items still unpaid."
       none: "Every reminder was delivered."

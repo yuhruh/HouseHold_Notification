@@ -2,7 +2,8 @@ require "test_helper"
 
 # The beacon a public page sends back in a real browser: its seconds in view and the browser's time zone
 class VisitBeaconTest < ActionDispatch::SystemTestCase
-  driven_by :selenium, using: :headless_chrome, screen_size: [ 1280, 900 ] do |options|
+  # Its own browser: one shared with another class would keep Headless Chrome's name
+  driven_by :selenium, using: :headless_chrome, screen_size: [ 1280, 900 ], options: { name: :visit_beacon_chrome } do |options|
     # Headless Chrome names itself, and VisitTracking leaves bots out
     options.add_argument("--user-agent=Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36")
   end

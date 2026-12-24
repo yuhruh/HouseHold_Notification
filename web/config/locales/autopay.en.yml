@@ -1,0 +1,54 @@
+en:
+  autopays:
+    index:
+      title: "Auto-pay"
+      intro: "Bills that pay themselves: they don't go red on their due date and get no “pay now” reminders. They wait for the company's paid notice; a bill with no notice is marked paid on its due date. Turning one on also covers that kind's bills not paid yet."
+      empty: "No bill or tax categories yet."
+      other:
+        one: "Other categories (1)"
+        other: "Other categories (%{count})"
+      read_only: "Only owners and co-owners can change auto-pay."
+      switch: "%{name} pays automatically"
+      from_sync: "Comes in from %{name}"
+      from_template: "Recurring bill · %{every}"
+      recent:
+        one: "1 bill in the last year"
+        other: "%{count} bills in the last year"
+      none_yet: "No bills yet"
+      waits_for_notice:
+        one: "Waits for the company's paid notice, usually 1 day after the due date"
+        other: "Waits for the company's paid notice, usually %{count} days after the due date"
+      paid_on_due: "No paid notice from a company: marked paid on its due date"
+      paid_from: "Paid from"
+      no_card: "Card or account: not set"
+      pay_myself: "I pay it myself"
+      save: "Save"
+    update:
+      "on": "%{name}: pays automatically from now on."
+      "off": "%{name}: you pay it yourself again."
+  records:
+    status:
+      autopay: "Paying Itself"
+    form:
+      autopay: "Paid automatically (auto-pay)"
+      autopay_hint: "On: it leaves To Pay on its due date and waits for the paid notice. Untick for a bill you pay yourself this time."
+    show:
+      status_line:
+        autopay: "Paying automatically · waiting for the paid notice"
+        autopay_detail: "Was due %{date} · usually confirmed by %{expected}"
+  pending:
+    show:
+      autopay_line:
+        one: "1 bill paying automatically"
+        other: "%{count} bills paying automatically"
+      autopay_item: "%{title} %{amount}, due %{date}"
+      autopay_wait: "Waiting for the paid notice · usually by %{date}"
+      its_paid: "It's Paid"
+      autopay_too:
+        one: "1 paying automatically"
+        other: "%{count} paying automatically"
+      autopay_late: "Auto-pay not confirmed · %{count} days since %{date}"
+      autopay_late_hint: "Usually confirmed by %{date}. Check the card or account it's paid from; if it was taken, record the payment."
+    coming_up:
+      pays_itself: "Pays itself %{date}"
+      pays_itself_badge: "Auto-pay"

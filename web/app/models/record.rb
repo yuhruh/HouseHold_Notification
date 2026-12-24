@@ -44,6 +44,8 @@ class Record < ApplicationRecord
   # Paying the record clears every member's snooze (PRD §6)
   after_save { reminder_snoozes.delete_all if saved_change_to_settled? && settled }
   before_create :assign_record_no
+  # Auto-pay: a new bill of a kind that pays itself pays itself too (its own copy, Edit Details can change it)
+  before_create { self.autopay = true if category&.autopay? && !maintenance? }
 
   # A bill that hasn't come in yet: no amount, no due date (Bills › Coming Up › Waiting For The Bill).
   # It isn't counted in To Pay and gets no reminders until one of the two is filled in
@@ -64,13 +66,30 @@ class Record < ApplicationRecord
     self.period_year, self.period_start_month, self.period_end_year, self.period_end_month = period.deconstruct
   end
 
-  # Status rules, in order (PRD §1). `today` is the viewer's or recipient's local date.
+  # Status rules, in order (PRD §1). `today` is the viewer's or recipient's local date. An auto-pay bill
+  # past its due date is `autopay` (paying itself, waiting for the company's paid notice) until it's late
   def status(today: Date.current)
     if paid_by_rule? then :paid
+    elsif autopay_waiting?(today) then :autopay
     elsif due_on && due_on < today then :overdue
     elsif paid_on && amount_paid && amount_required && amount_covered < amount_required then :partial
     else :unpaid
     end
+  end
+
+  # Auto-pay: the day after which a bill still not paid is late (usual days to the paid notice + a week)
+  def autopay_late_on = due_on + category.autopay_lag_days + Category::AUTOPAY_LATE_AFTER
+  # The day the company's paid notice usually comes
+  def autopay_expected_on = due_on + category.autopay_lag_days
+
+  # Past its due date, not paid and not late yet
+  def autopay_waiting?(today = Date.current)
+    autopay? && !settled && !maintenance? && due_on.present? && due_on < today && today <= autopay_late_on
+  end
+
+  # Still not paid a week after the paid notice usually comes
+  def autopay_late?(today = Date.current)
+    autopay? && !settled && !maintenance? && due_on.present? && today > autopay_late_on
   end
 
   # Rule 1: Expense/Tax need Paid + Discount = Required with a paid date; Maintenance needs a finished

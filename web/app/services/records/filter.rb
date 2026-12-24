@@ -98,7 +98,12 @@ module Records
       return relation.where(settled: false).where.not(amount_required: nil) if status == "outstanding"
 
       unsettled = relation.where(settled: false)
-      return unsettled.where(due_on: ...@today) if status == "overdue"
+      # Auto-pay bills waiting for the paid notice aren't overdue (Record#status)
+      if status == "overdue"
+        overdue = unsettled.where(due_on: ...@today)
+        waiting = overdue.where(autopay: true).includes(:category).select { it.autopay_waiting?(@today) }.map(&:id)
+        return overdue.where.not(id: waiting)
+      end
 
       not_overdue = unsettled.where("due_on IS NULL OR due_on >= ?", @today)
       partial = "paid_on IS NOT NULL AND amount_paid IS NOT NULL AND amount_required IS NOT NULL AND amount_paid + COALESCE(amount_discount, 0) < amount_required"

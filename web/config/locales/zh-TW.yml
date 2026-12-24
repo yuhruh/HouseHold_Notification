@@ -732,6 +732,7 @@ zh-TW:
       reminders_restarted: "重新提醒"
       gas_synced: "由欣桃天然氣新增或補上資料"
       gas_paid: "由欣桃天然氣標示已付款"
+      autopay_paid: "自動扣繳：到期日自動標示已付款"
       taipower_synced: "由台電 Email 新增或補上資料"
       taipower_paid: "由台電 Email 標示已付款"
       water_synced: "由台水 Email 新增或補上資料"

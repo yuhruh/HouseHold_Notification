@@ -9,6 +9,7 @@
      [ :members, "members.png", t("households.show.members"), household_members_path(household) ],
      ([ :reminder_deliveries, "reminder_delivery.png", t("reminder_deliveries.index.title"), household_reminder_deliveries_path(household) ] if owner),
      [ :recurring_templates, "recurring.png", t("households.show.templates"), household_recurring_templates_path(household) ],
+     [ :autopay, "paid.png", t("autopays.index.title"), household_autopays_path(household) ],
      [ :categories, "categories.png", t("households.show.categories"), household_categories_path(household) ],
      [ :payment_methods, "payment.png", t("households.show.payment_methods"), household_payment_methods_path(household) ],
      ([ :gas_account, "gas_account.png", t("gas_accounts.show.title"), household_gas_account_path(household) ] if owner),

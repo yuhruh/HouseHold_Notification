@@ -1,0 +1,37 @@
+<%# One kind of bill on Ledger settings › Auto-pay: name, how it comes in, the switch and (on) the card %>
+<% category = row.category %>
+<% source = if row.sync then t("autopays.index.from_sync", name: t("#{row.sync.class.name.underscore.pluralize}.show.title"))
+            elsif row.template then t("autopays.index.from_template", every: interval_label(row.template.interval_months))
+            elsif row.recent.positive? then t("autopays.index.recent", count: row.recent)
+            else t("autopays.index.none_yet") end %>
+<li id="autopay-<%= category.id %>" class="px-4 py-3" data-testid="autopay-row" data-category="<%= category.name_zh %>">
+  <%= form_with model: category, url: household_autopay_path(Current.household, category), method: :patch, scope: :category,
+        class: "grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)_auto]", data: { controller: "auto-submit" } do |form| %>
+    <label class="relative mt-0.5 inline-flex cursor-pointer items-center">
+      <%= form.check_box :autopay, { class: "peer sr-only", role: "switch", disabled: !writer, "aria-label": t("autopays.index.switch", name: category.name),
+            data: { action: "auto-submit#submit" } }, "1", "0" %>
+      <span class="h-6 w-11 rounded-full bg-gray-300 transition-colors after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-blue-600 peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-blue-600 peer-disabled:opacity-60" aria-hidden="true"></span>
+    </label>
+    <div class="min-w-0">
+      <p class="font-semibold"><%= category.name %> <span class="text-xs font-normal text-gray-500"><%= t("records.types.#{category.record_type}") %></span></p>
+      <p class="text-sm text-gray-600"><%= source %></p>
+      <% if category.autopay? %>
+        <p class="text-sm text-blue-800" data-testid="autopay-ends">
+          <%= category.paid_notice? ? t("autopays.index.waits_for_notice", count: category.autopay_lag_days) : t("autopays.index.paid_on_due") %>
+        </p>
+      <% end %>
+    </div>
+    <div class="col-span-2 sm:col-span-1 sm:justify-self-end">
+      <% if category.autopay? %>
+        <%= form.label :payment_method_id, t("autopays.index.paid_from"), class: "sr-only" %>
+        <%= form.select :payment_method_id, payment_method_options(Struct.new(:payment_method_id).new(category.autopay_payment_method_id)),
+              { include_blank: t("autopays.index.no_card"), selected: category.autopay_payment_method_id },
+              disabled: !writer, class: "w-full rounded-md border border-gray-400 px-2 py-1.5 text-sm sm:w-56", data: { action: "auto-submit#submit" } %>
+      <% else %>
+        <%= form.hidden_field :payment_method_id, value: category.autopay_payment_method_id %>
+        <span class="text-sm text-gray-500"><%= t("autopays.index.pay_myself") %></span>
+      <% end %>
+    </div>
+    <noscript><%= form.submit t("autopays.index.save") %></noscript>
+  <% end %>
+</li>

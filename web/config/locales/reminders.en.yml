@@ -45,6 +45,8 @@ en:
       no_due_date: "unpaid (no due date)"
       no_due_date_maintenance: "not done yet (no due date)"
       snooze_ended: "your snooze has ended; still unpaid"
+      autopay_soon: "pays itself on %{date} (auto-pay), nothing to do"
+      autopay_late: "auto-pay not confirmed yet (due %{date}): check the card or account it's paid from"
   records:
     form:
       continues: "Continues %{title} · %{details}: saving clears that record's next-due date."

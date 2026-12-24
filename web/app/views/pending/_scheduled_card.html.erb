@@ -10,10 +10,11 @@
     <p><span class="text-lg font-bold lg:text-base"><%= template.title %></span>
       <span class="text-sm text-gray-600"><%= [ template.details.presence, scheduled.period.to_s ].compact.join(" · ") %></span></p>
     <p class="text-sm text-gray-700"><%= t(scheduled.due_on ? "pending.coming_up.due" : "pending.coming_up.starts", date: pending_day(scheduled.date, today: @today), count: (scheduled.date - @today).to_i) %>
-      · <%= t("pending.coming_up.moves_on", date: pending_day(scheduled.to_pay_on, today: @today)) %></p>
+      <% unless template.category&.autopay? %>· <%= t("pending.coming_up.moves_on", date: pending_day(scheduled.to_pay_on, today: @today)) %><% end %></p>
   </div>
   <div class="flex flex-wrap items-center gap-3 lg:gap-2">
     <span class="rounded-md bg-sky-100 px-2 py-0.5 text-sm font-semibold text-sky-900"><%= interval_label(template.interval_months) %></span>
+    <% if template.category&.autopay? %><span class="rounded-md bg-blue-100 px-2 py-0.5 text-sm font-semibold text-blue-900" data-testid="pays-itself">↻ <%= t("pending.coming_up.pays_itself_badge") %></span><% end %>
     <%= link_to household_recurring_templates_path(Current.household), class: "btn-press inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-blue-200 px-3.5 py-2 font-medium text-gray-900 lg:min-h-9 lg:px-3 lg:py-1 lg:text-sm" do %><%= image_tag("icons/recurring.png", alt: "", class: "h-5 w-5 object-contain") %><span><%= t("pending.coming_up.recurring_bills") %></span><% end %>
   </div>
 </li>

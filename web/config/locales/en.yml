@@ -732,6 +732,7 @@ en:
       reminders_restarted: "Reminders Restarted"
       gas_synced: "Added Or Filled In From ShinTao Gas"
       gas_paid: "Marked Paid From ShinTao Gas"
+      autopay_paid: "Marked Paid By Auto-pay On Its Due Date"
       taipower_synced: "Added Or Filled In From A Taiwan Power Company Email"
       taipower_paid: "Marked Paid From A Taiwan Power Company Email"
       water_synced: "Added Or Filled In From A Taiwan Water Email"

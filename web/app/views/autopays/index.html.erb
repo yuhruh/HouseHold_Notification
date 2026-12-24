@@ -1,0 +1,29 @@
+<% content_for :title, t(".title") %>
+<%# Ledger settings › Auto-pay: one row per bill or tax category, a switch and the card it's paid from.
+    A change saves at once (auto-submit). Regular kinds first; the rest fold under "Other categories".
+    On, a row says what ends the wait: the company's paid notice (usually ~N days after the due date) or,
+    with no notice, the due date itself %>
+<% writer = policy(Category).write? %>
+<% regular, other = @rows.partition(&:regular) %>
+<% content_for :settings_section do %>
+<div class="w-full mx-auto max-w-3xl space-y-6 py-4">
+  <%= render "shared/flash" %>
+  <%= page_title("paid.png", t(".title")) %>
+  <p class="text-sm text-gray-700"><%= t(".intro") %></p>
+  <% if @rows.empty? %>
+    <p class="text-gray-600"><%= t(".empty") %></p>
+  <% else %>
+    <ul class="divide-y rounded-xl border-2 border-(--card-line) bg-white" data-testid="autopay-regular">
+      <% regular.each do |row| %><%= render "row", row:, writer: %><% end %>
+    </ul>
+    <% if other.any? %>
+      <details class="rounded-xl border-2 border-(--card-line) bg-white" <%= "open" if other.any?(&:autopay?) %>>
+        <summary class="cursor-pointer px-4 py-3 font-medium"><%= t(".other", count: other.size) %></summary>
+        <ul class="divide-y border-t"><% other.each do |row| %><%= render "row", row:, writer: %><% end %></ul>
+      </details>
+    <% end %>
+  <% end %>
+  <% unless writer %><p class="text-sm text-gray-600"><%= t(".read_only") %></p><% end %>
+</div>
+<% end %>
+<%= render "household_settings/layout", current: :autopay %>

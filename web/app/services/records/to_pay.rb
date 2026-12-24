@@ -5,6 +5,9 @@ module Records
   # their bill (`waiting`, on top: no amount, no due date), then soonest first unpaid bills due after the 30 days and each
   # recurring bill's next period the daily job hasn't created yet (`scheduled`). Nothing on Coming Up
   # is counted as to pay.
+  # Auto-pay bills (Ledger settings › Auto-pay) need nothing from you until they're late: before their
+  # due date they're on Coming Up ("Pays itself"), after it To Pay has one quiet line (`autopaying`)
+  # while the company's paid notice is awaited. Late (a week past the usual day), it's Overdue again.
   class ToPay
     HORIZON = 30
     SECTIONS = %i[overdue soon maintenance no_due].freeze
@@ -23,8 +26,10 @@ module Records
       @today = today
     end
 
-    def overdue = @overdue ||= unpaid.where(due_on: ...today).order(:due_on).to_a
-    def soon = @soon ||= unpaid.where(due_on: today..(today + HORIZON)).order(:due_on).to_a
+    def overdue = @overdue ||= unpaid.where(due_on: ...today).order(:due_on).reject { it.autopay_waiting?(today) }
+    def soon = @soon ||= unpaid.where(due_on: today..(today + HORIZON), autopay: false).order(:due_on).to_a
+    # Auto-pay bills past their due date, waiting for the paid notice (not counted as to pay)
+    def autopaying = @autopaying ||= unpaid.where(autopay: true, due_on: ...today).order(:due_on).select { it.autopay_waiting?(today) }
     def maintenance = @maintenance ||= @household.records.where(next_due_on: ..(today + HORIZON)).includes(:category).order(:next_due_on).to_a
     def no_due = @no_due ||= unpaid.where(due_on: nil).where.not(id: waiting_scope.select(:id)).order(:period_year, :period_start_month).to_a
 
@@ -36,8 +41,8 @@ module Records
     def sections = SECTIONS.map { [ it, public_send(it) ] }
     def count = sections.sum { |_, list| list.size }
 
-    # Unpaid bills due after the 30 days
-    def later = @later ||= unpaid.where(due_on: (today + HORIZON + 1)..).order(:due_on).to_a
+    # Unpaid bills due after the 30 days, and auto-pay bills not due yet (they pay themselves)
+    def later = @later ||= unpaid.where(due_on: (today + HORIZON + 1)..).or(unpaid.where(autopay: true, due_on: today..)).order(:due_on).to_a
 
     def scheduled
       @scheduled ||= @household.recurring_templates.includes(:category).filter_map do |template|
@@ -50,10 +55,12 @@ module Records
     def coming_up = @coming_up ||= (later + scheduled).sort_by { [ date_of(it), it.is_a?(Scheduled) ? 1 : 0 ] }
     def coming_up_count = waiting.size + coming_up.size
     # The Coming Up item that joins To Pay first (To Pay's "Next up" line)
-    def next_up = coming_up.min_by { to_pay_on(it) }
+    def next_up = coming_up.select { joins_to_pay?(it) }.min_by { to_pay_on(it) }
 
     def date_of(item) = item.is_a?(Scheduled) ? item.date : item.due_on
     def to_pay_on(item) = item.is_a?(Scheduled) ? item.to_pay_on : item.due_on - HORIZON
+    # The next item that joins To Pay (auto-pay bills don't: they pay themselves)
+    def joins_to_pay?(item) = item.is_a?(Scheduled) ? !item.template.category&.autopay? : !item.autopay?
 
     # To Pay's summary line: the bills (not upkeep tasks), what's left on them by currency, and the
     # earliest due date

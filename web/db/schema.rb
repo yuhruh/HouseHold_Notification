@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -83,6 +83,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_090000) do
     t.datetime "archived_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "autopay", default: false, null: false
+    t.bigint "autopay_payment_method_id"
+    t.index ["autopay_payment_method_id"], name: "index_categories_on_autopay_payment_method_id"
     t.index ["household_id", "record_type", "name_zh"], name: "index_categories_on_household_id_and_record_type_and_name_zh", unique: true
     t.index ["household_id"], name: "index_categories_on_household_id"
     t.check_constraint "record_type::text = ANY (ARRAY['expense'::character varying, 'maintenance'::character varying, 'tax'::character varying]::text[])", name: "categories_record_type"
@@ -702,7 +705,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_090000) do
     t.index ["household_id", "created_at"], name: "index_record_events_on_household_id_and_created_at"
     t.index ["record_id", "created_at"], name: "index_record_events_on_record_id_and_created_at"
     t.index ["user_id"], name: "index_record_events_on_user_id"
-    t.check_constraint "action::text = ANY (ARRAY['created'::character varying, 'updated'::character varying, 'deleted'::character varying, 'marked_paid'::character varying, 'import_created'::character varying, 'import_updated'::character varying, 'import_undone'::character varying, 'template_updated'::character varying, 'reminders_restarted'::character varying, 'gas_synced'::character varying, 'gas_paid'::character varying, 'taipower_synced'::character varying, 'taipower_paid'::character varying, 'water_synced'::character varying, 'water_paid'::character varying]::text[])", name: "record_events_action"
+    t.check_constraint "action::text = ANY (ARRAY['created'::character varying, 'updated'::character varying, 'deleted'::character varying, 'marked_paid'::character varying, 'import_created'::character varying, 'import_updated'::character varying, 'import_undone'::character varying, 'template_updated'::character varying, 'reminders_restarted'::character varying, 'gas_synced'::character varying, 'gas_paid'::character varying, 'taipower_synced'::character varying, 'taipower_paid'::character varying, 'water_synced'::character varying, 'water_paid'::character varying, 'autopay_paid'::character varying]::text[])", name: "record_events_action"
   end
 
   create_table "records", force: :cascade do |t|
@@ -743,6 +746,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_090000) do
     t.string "external_ref"
     t.decimal "amount_discount", precision: 12, scale: 2
     t.string "discount_kind"
+    t.boolean "autopay", default: false, null: false
     t.index ["category_id"], name: "index_records_on_category_id"
     t.index ["created_by_id"], name: "index_records_on_created_by_id"
     t.index ["household_id", "bill_number"], name: "index_records_on_household_id_and_bill_number", where: "(bill_number IS NOT NULL)"
@@ -1412,6 +1416,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_090000) do
   add_foreign_key "biller_codes", "categories"
   add_foreign_key "biller_codes", "households"
   add_foreign_key "categories", "households"
+  add_foreign_key "categories", "payment_methods", column: "autopay_payment_method_id", on_delete: :nullify
   add_foreign_key "category_aliases", "categories"
   add_foreign_key "category_aliases", "households"
   add_foreign_key "delivery_attempts", "notifications", on_delete: :cascade

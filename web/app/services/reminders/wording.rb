@@ -15,6 +15,8 @@ module Reminders
       case kind
       when "no_due_repeat" then I18n.t(record.maintenance? ? "reminders.wording.no_due_date_maintenance" : "reminders.wording.no_due_date")
       when "snooze_ended" then I18n.t("reminders.wording.snooze_ended")
+      when "autopay_soon" then I18n.t("reminders.wording.autopay_soon", date: I18n.l(record.due_on, format: :pending_day))
+      when "autopay_late" then I18n.t("reminders.wording.autopay_late", date: I18n.l(record.due_on, format: :pending_day))
       when /\Anext_/ then relative("maintenance", record.next_due_on, today)
       else
         text = relative(record.maintenance? ? "maintenance" : "bill", record.due_on, today)

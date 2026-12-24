@@ -44,6 +44,8 @@ zh-TW:
       no_due_date: "尚未繳費（未設定到期日）"
       no_due_date_maintenance: "尚未完成（未設定到期日）"
       snooze_ended: "延後提醒已結束，仍未繳費"
+      autopay_soon: "%{date} 自動扣繳，不用做什麼"
+      autopay_late: "自動扣繳還沒確認（%{date} 到期）：請查看扣款的卡片或帳戶"
   records:
     form:
       continues: "延續 %{title} · %{details}：儲存後會清除該記錄的下次到期日。"

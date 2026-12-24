@@ -150,10 +150,11 @@ class RecordsController < ApplicationController
   def assign(record)
     record.assign_attributes(own_payment_method(params.expect(record: %i[category_id title details period_year period_start_month period_end_month
       currency amount_required amount_paid amount_discount discount_kind payable_from due_on paid_on payment_method_id payment_note next_due_on reminder_frequency
-      reminder_starts_on bill_number lock_version]), record.payment_method_id_was))
+      reminder_starts_on bill_number autopay lock_version]), record.payment_method_id_was))
     # Another household's category is only rejected by validation; its type isn't read either
     category = record.category if record.category&.household_id == Current.household.id
     record.record_type = category&.record_type
+    record.autopay = false if record.maintenance? || record.new_record? # a new bill takes its kind's (Record before_create)
   end
 
   # Which part of the record the edit form shows: Record Payment (`pay` on a bill that isn't paid yet, filled
@@ -170,6 +171,11 @@ class RecordsController < ApplicationController
   def prefill_payment
     @record.amount_paid = [ @record.amount_required - @record.amount_discount.to_d, 0 ].max if @record.amount_required
     @record.paid_on = Date.current
+    # Auto-pay ("It's Paid"): it was taken on its due date, from the auto-pay card
+    if @record.autopay? && @record.due_on && @record.due_on < Date.current
+      @record.paid_on = @record.due_on
+      @record.payment_method_id ||= @record.category.autopay_payment_method_id
+    end
     @record.payment_method_id ||= helpers.last_payment_methods[@record.category_id.to_s]
   end
 

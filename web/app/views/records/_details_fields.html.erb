@@ -53,6 +53,15 @@
   <p class="col-span-2 text-sm text-gray-500"><%= t("records.form.window_hint") %></p>
 </div>
 
+<%# Auto-pay (Ledger settings › Auto-pay sets it on new bills of that kind): shown on a saved, unpaid bill
+    so one paid by hand this time can be unticked %>
+<% if record.persisted? && !record.maintenance? && !record.settled %>
+  <div>
+    <label class="flex min-h-11 items-center gap-3 font-medium"><%= form.check_box :autopay, class: "h-5 w-5" %><%= t("records.form.autopay") %></label>
+    <p class="text-sm text-gray-500"><%= t("records.form.autopay_hint") %></p>
+  </div>
+<% end %>
+
 <%# Hidden while a due date is set (due-reminder); due-date bills follow the fixed reminder schedule %>
 <div class="grid grid-cols-2 gap-2" data-due-reminder-target="reminder" <%= "hidden" if record.due_on %>>
   <div>

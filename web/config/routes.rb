@@ -123,6 +123,8 @@ Rails.application.routes.draw do
     resources :recurring_templates, path: "templates", except: :show do
       post :link, on: :member
     end
+    # Ledger settings › Auto-pay: which kinds of bill pay themselves (the id is the category's)
+    resources :autopays, path: "autopay", only: %i[index update]
     resources :categories, except: :show do
       post :archive, on: :member
       delete "aliases/:alias_id" => "categories#destroy_alias", on: :collection, as: :destroy_alias

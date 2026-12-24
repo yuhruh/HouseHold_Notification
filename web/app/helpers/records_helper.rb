@@ -1,12 +1,12 @@
 module RecordsHelper
   # Unpaid stands out in red; overdue is the strongest (solid red)
   STATUS_CLASSES = { paid: "bg-green-100 text-green-800", overdue: "bg-red-600 text-white",
-                     partial: "bg-amber-100 text-amber-900", unpaid: "bg-red-100 text-red-700" }.freeze
+                     partial: "bg-amber-100 text-amber-900", unpaid: "bg-red-100 text-red-700", autopay: "bg-blue-100 text-blue-900" }.freeze
 
   # Records list cards that still need paying get a light tint (red when overdue); paid cards stay white.
   # Dark mode: a softer tint (classes are written out in full so Tailwind finds them)
   CARD_CLASSES = { paid: "bg-white", unpaid: "bg-amber-50 dark:bg-amber-50/60",
-                   partial: "bg-amber-50 dark:bg-amber-50/60", overdue: "bg-red-50 dark:bg-red-50/60" }.freeze
+                   partial: "bg-amber-50 dark:bg-amber-50/60", overdue: "bg-red-50 dark:bg-red-50/60", autopay: "bg-blue-50 dark:bg-blue-50/60" }.freeze
 
   def record_card_class(record) = CARD_CLASSES[record.status]
 
@@ -51,7 +51,8 @@ module RecordsHelper
     paid: { box: "bg-white", text: "text-green-800", icon: "check" },
     overdue: { box: "bg-red-50 dark:bg-red-50/60", text: "text-red-700", icon: "alert" },
     partial: { box: "bg-amber-50 dark:bg-amber-50/60", text: "text-amber-900", icon: "clock" },
-    unpaid: { box: "bg-amber-50 dark:bg-amber-50/60", text: "text-amber-900", icon: "clock" }
+    unpaid: { box: "bg-amber-50 dark:bg-amber-50/60", text: "text-amber-900", icon: "clock" },
+    autopay: { box: "bg-blue-50 dark:bg-blue-50/60", text: "text-blue-900", icon: "clock" }
   }.freeze
 
   def record_status_line(record, today = Date.current)
@@ -72,6 +73,9 @@ module RecordsHelper
           t("#{scope}.was_due", date: l(record.due_on)) ]
       when :partial
         [ [ t("#{scope}.partly_paid"), left_text ].compact.join(" · "), due_text ]
+      when :autopay
+        [ [ t("#{scope}.autopay"), left_text ].compact.join(" · "),
+          t("#{scope}.autopay_detail", date: l(record.due_on), expected: l(record.autopay_expected_on)) ]
       else
         [ [ t("#{scope}.not_paid"), (Reminders::Wording.relative("bill", record.due_on, today) if record.due_on) ].compact.join(" · "),
           [ due_text, left_text ].compact.join(" · ") ]

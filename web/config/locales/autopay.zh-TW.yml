@@ -1,0 +1,54 @@
+zh-TW:
+  autopays:
+    index:
+      title: "自動扣繳"
+      intro: "會自己扣款的帳單：到期日不會變紅，也不會收到「該繳了」的提醒，而是等公司寄來已繳費通知；沒有通知的帳單會在到期日自動標示已付款。開啟後，這類還沒付的帳單也會一起改成自動扣繳。"
+      empty: "還沒有帳單或稅金分類。"
+      other:
+        one: "其他分類（1）"
+        other: "其他分類（%{count}）"
+      read_only: "只有擁有者和共同擁有者可以變更自動扣繳。"
+      switch: "%{name}自動扣繳"
+      from_sync: "由%{name}帶入"
+      from_template: "定期帳單 · %{every}"
+      recent:
+        one: "最近一年 1 筆"
+        other: "最近一年 %{count} 筆"
+      none_yet: "還沒有帳單"
+      waits_for_notice:
+        one: "等公司的已繳費通知，通常在到期日後 1 天"
+        other: "等公司的已繳費通知，通常在到期日後 %{count} 天"
+      paid_on_due: "公司不會寄已繳費通知：到期日自動標示已付款"
+      paid_from: "扣款方式"
+      no_card: "扣款卡片或帳戶：未設定"
+      pay_myself: "自己繳"
+      save: "儲存"
+    update:
+      "on": "%{name}：之後會自動扣繳。"
+      "off": "%{name}：改回自己繳。"
+  records:
+    status:
+      autopay: "自動扣繳中"
+    form:
+      autopay: "自動扣繳"
+      autopay_hint: "勾選：到期日會離開「待繳」，等已繳費通知。這次自己繳的話，取消勾選。"
+    show:
+      status_line:
+        autopay: "自動扣繳中 · 等已繳費通知"
+        autopay_detail: "%{date} 到期 · 通常 %{expected} 前確認"
+  pending:
+    show:
+      autopay_line:
+        one: "1 筆帳單自動扣繳中"
+        other: "%{count} 筆帳單自動扣繳中"
+      autopay_item: "%{title} %{amount}，%{date} 到期"
+      autopay_wait: "等已繳費通知 · 通常 %{date} 前"
+      its_paid: "已經付了"
+      autopay_too:
+        one: "1 筆自動扣繳中"
+        other: "%{count} 筆自動扣繳中"
+      autopay_late: "自動扣繳還沒確認 · %{date} 到期後 %{count} 天"
+      autopay_late_hint: "通常 %{date} 前會確認。請查看扣款的卡片或帳戶；如果已經扣款，記下這筆付款。"
+    coming_up:
+      pays_itself: "%{date} 自動扣繳"
+      pays_itself_badge: "自動扣繳"

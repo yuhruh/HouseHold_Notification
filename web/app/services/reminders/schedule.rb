@@ -5,18 +5,24 @@ module Reminders
   # Maintenance next-due N follows the same cadence. Records without a due date repeat by their
   # frequency from reminder_starts_on, except a bill still waiting to come in (no amount either:
   # Record#waiting_for_bill?), which waits silently. Only the latest stage whose date has come is sent.
+  # An auto-pay bill gets no "pay it" reminders: one note D − lead that it will pay itself, then nothing
+  # while the company's paid notice is awaited; still unpaid after Record#autopay_late_on (L) it gets
+  # "auto-pay not confirmed" on L+1, then overdue every 3 days from there and a final notice, as a restart.
   module Schedule
     OVERDUE_EVERY = 3
     OVERDUE_COUNT = 10
     STEP_DAYS = { "daily" => 1, "every_3_days" => 3, "weekly" => 7, "biweekly" => 14 }.freeze
     DUE_KINDS = { soon: "due_soon", today: "due_today", overdue: "overdue", final: "overdue_final" }.freeze
     NEXT_KINDS = { soon: "next_due_soon", today: "next_due_today", overdue: "next_due_overdue", final: "next_due_final" }.freeze
+    AUTOPAY_KINDS = { soon: "autopay_soon", today: "autopay_late", overdue: "overdue", final: "overdue_final" }.freeze
 
     module_function
 
     # [kind, scheduled_on] of the latest due stage, or nil
     def current_stage(record, local_date, lead_days:)
-      if record.due_on && !record.settled
+      if record.autopay? && record.due_on && !record.settled && !record.maintenance?
+        autopay_stage(record, local_date, lead_days)
+      elsif record.due_on && !record.settled
         cadence(record.due_on, local_date, lead_days, record.reminders_restarted_on, DUE_KINDS)
       elsif record.due_on.nil? && !record.settled && !record.reminder_none? && !record.waiting_for_bill?
         repeat = scheduled_repeat(record, local_date)
@@ -47,8 +53,20 @@ module Reminders
       stages.last
     end
 
+    # Before the due date: "will be paid automatically" from D − lead. From L+1 on: not confirmed, then
+    # the overdue cadence (a restart after L counts from the restart, as for any bill)
+    def autopay_stage(record, today, lead_days)
+      late = record.autopay_late_on + 1
+      if today >= late
+        cadence(late, today, 0, record.reminders_restarted_on, AUTOPAY_KINDS)
+      elsif lead_days.positive? && record.due_on - lead_days <= today && today <= record.due_on
+        [ AUTOPAY_KINDS[:soon], record.due_on - lead_days ]
+      end
+    end
+
     def reminders_stopped?(record, today)
       return false unless record.due_on && !record.settled
+      return autopay_stage(record, today, 0)&.first == "overdue_final" if record.autopay? && !record.maintenance?
       cadence(record.due_on, today, 0, record.reminders_restarted_on, DUE_KINDS)&.first == "overdue_final"
     end
 

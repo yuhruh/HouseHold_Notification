@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.77.0"
+  date: 2026-12-24
+  en:
+    - "New: Ledger settings › Auto-pay. Turn on the bills that pay themselves (gas, electricity, phone…) and pick the card or account. Their bills no longer go red on the due date: before it, Coming Up says “Pays itself Dec 21”; after it, To Pay shows one blue line, “paying automatically · usually by Jan 5”, until the company's paid notice marks it paid. Reminders follow: one note that it pays itself, no “overdue” reminders while it waits, and “auto-pay not confirmed” only if it's a week later than usual. Bills with no paid notice are marked paid on their due date. A bill you pay yourself this time: untick Paid automatically in Edit Details."
+  zh-TW:
+    - "新功能：帳本設定 › 自動扣繳。開啟會自己扣款的帳單（瓦斯、電費、電信…），並選扣款的卡片或帳戶。這些帳單到期日不會再變紅：到期前「即將到來」顯示「12月21日 自動扣繳」；到期後「待繳」只有一行藍色的「自動扣繳中 · 通常 1月5日前」，等公司的已繳費通知標示已付款。提醒也跟著改：只提醒一次會自動扣繳，等待期間不會有「逾期」提醒，比平常晚一週才會提醒「自動扣繳還沒確認」。沒有已繳費通知的帳單會在到期日自動標示已付款。這次自己繳的帳單，在「編輯明細」取消勾選「自動扣繳」。"
 - version: "1.76.1"
   date: 2026-12-24
   en:

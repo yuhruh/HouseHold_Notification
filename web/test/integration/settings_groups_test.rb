@@ -1,0 +1,64 @@
+require "test_helper"
+
+# Ledger settings menu: sections in groups that each member can fold, kept on the account
+class SettingsGroupsTest < ActionDispatch::IntegrationTest
+  setup do
+    @home = households(:home)
+  end
+
+  def sign_in_en(user) = sign_in_as(user.tap { it.update!(locale: "en") })
+
+  def menu = "nav[aria-label='Ledger settings sections'].md\\:flex"
+
+  test "every group starts open, in order, with Danger zone below a line" do
+    sign_in_en users(:alex)
+    get household_settings_path(@home)
+    assert_response :success
+    assert_equal [ "Ledger", "Bills", "Company accounts", "Data" ], css_select("#{menu} [data-testid=settings-group] span:first-child").map(&:text)
+    assert_select "#{menu} button[aria-expanded=true]", 4
+    assert_select "#{menu} #settings-items-bills-menu:not(.hidden) a", text: "Auto-pay"
+    assert_select "#{menu} #settings-items-accounts-menu a", text: "Gas"
+    assert_select "#{menu} hr + a", text: "Danger Zone"
+  end
+
+  test "a folded group stays folded on the next visit, for that member only" do
+    alex = users(:alex)
+    sign_in_en alex
+    patch settings_group_path("bills", folded: 1)
+    assert_response :no_content
+    patch settings_group_path("data", folded: 1)
+    patch settings_group_path("nonsense", folded: 1)
+    assert_equal %w[bills data], alex.reload.settings_folded
+
+    get household_settings_path(@home)
+    assert_select "#{menu} #settings-group-bills-menu[aria-expanded=false]"
+    assert_select "#{menu} #settings-items-bills-menu.hidden"
+    assert_select "#{menu} #settings-group-bills-menu span", text: "5"
+    assert_select "#{menu} #settings-group-ledger-menu[aria-expanded=true]"
+    assert_select "nav.md\\:hidden #settings-items-bills-list.hidden", 1, "the phone list folds the same way"
+
+    patch settings_group_path("bills", folded: 0)
+    assert_equal %w[data], alex.reload.settings_folded
+    patch settings_group_path("data", folded: 1)
+    assert_equal %w[data], alex.reload.settings_folded, "folding twice keeps one entry"
+    assert_equal [], users(:google_only).reload.settings_folded
+  end
+
+  test "the group holding the page you're on shows open even when folded" do
+    alex = users(:alex)
+    alex.fold_settings_group!("bills", true)
+    sign_in_en alex
+    get household_autopays_path(@home)
+    assert_select "#{menu} #settings-group-bills-menu[aria-expanded=true]"
+    assert_select "#{menu} #settings-items-bills-menu:not(.hidden) a[aria-current=page]", text: "Auto-pay"
+    assert_equal %w[bills], alex.reload.settings_folded, "the saved choice stays"
+  end
+
+  test "a viewer sees no group they can't open anything in" do
+    sign_in_en users(:google_only)
+    get household_settings_path(@home)
+    assert_response :success
+    assert_select "#{menu} #settings-group-accounts-menu", 0
+    assert_select "#{menu} hr", 0
+  end
+end

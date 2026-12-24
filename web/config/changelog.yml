@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.78.0"
+  date: 2026-12-24
+  en:
+    - "Ledger settings: the menu is in groups (Ledger, Bills, Company accounts, Data), with Danger Zone on its own below a line, and Gas, Electricity and Water are short names now. Click a group's name to fold or open it; a folded group shows how many pages are inside. What you fold is kept on your account, so the menu opens the same way next time, on your phone and computer alike. The group of the page you're on always shows open. On General, Default Currency and Reminder Lead Days sit side by side."
+  zh-TW:
+    - "帳本設定：選單分成幾組（帳本、帳單、公司帳戶、資料），危險區域單獨放在分隔線下面，瓦斯費、電費、水費也改用簡短名稱。點組名可以收合或展開；收合的組會顯示裡面有幾頁。收合哪些會記在你的帳號，下次打開還是一樣，手機和電腦都相同。你正在看的那一頁所在的組一定會展開。「一般」頁的預設幣別和提醒提前天數並排顯示。"
 - version: "1.77.0"
   date: 2026-12-24
   en:

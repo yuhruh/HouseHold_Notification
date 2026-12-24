@@ -1,32 +1,52 @@
 <%# Ledger settings around each of its pages: the page goes in content_for :settings_section, then
     this is rendered with `current`. From 768px a menu of every section sits at the left, the page
     you're on tinted; on a phone the settings page lists the sections under its form, and each other
-    section links back to it. Owner-only sections are left out for everyone else %>
+    section links back to it. Owner-only sections are left out for everyone else.
+    The sections sit in groups (Ledger, Bills, Company accounts, Data) that each member can fold; what's
+    folded is kept on the account (User#settings_folded, SettingsGroupsController), so it opens the same
+    way next time on any device. The group holding the page you're on always shows open. Danger zone
+    sits alone below a line %>
 <% household = Current.household %>
 <% owner = policy(household).manage? %>
-<% sections = [
-     [ :general, "settings.png", t("household_settings.layout.general"), household_settings_path(household) ],
-     [ :members, "members.png", t("households.show.members"), household_members_path(household) ],
-     ([ :reminder_deliveries, "reminder_delivery.png", t("reminder_deliveries.index.title"), household_reminder_deliveries_path(household) ] if owner),
-     [ :recurring_templates, "recurring.png", t("households.show.templates"), household_recurring_templates_path(household) ],
-     [ :autopay, "paid.png", t("autopays.index.title"), household_autopays_path(household) ],
-     [ :categories, "categories.png", t("households.show.categories"), household_categories_path(household) ],
-     [ :payment_methods, "payment.png", t("households.show.payment_methods"), household_payment_methods_path(household) ],
-     ([ :gas_account, "gas_account.png", t("gas_accounts.show.title"), household_gas_account_path(household) ] if owner),
-     ([ :electricity_account, "electricity.png", t("electricity_accounts.show.title"), household_electricity_account_path(household) ] if policy(household).write?),
-     ([ :water_account, "water.png", t("water_accounts.show.title"), household_water_account_path(household) ] if policy(household).write?),
-     ([ :backup, "google_connect.png", t("household_settings.drive_backup.title"), backup_household_settings_path(household) ] if owner && DriveBackup.available?),
-     [ :activity, "details.png", t("household_settings.show.activity"), activity_household_settings_path(household) ],
-     ([ :danger, "delete.png", t("accounts.show.danger_zone"), danger_household_settings_path(household) ] if owner)
-   ].compact %>
+<% writer = policy(household).write? %>
+<% groups = [
+     [ "ledger", t("household_settings.layout.groups.ledger"), [
+       [ :general, "settings.png", t("household_settings.layout.general"), household_settings_path(household) ],
+       [ :members, "members.png", t("households.show.members"), household_members_path(household) ] ] ],
+     [ "bills", t("household_settings.layout.groups.bills"), [
+       [ :recurring_templates, "recurring.png", t("households.show.templates"), household_recurring_templates_path(household) ],
+       [ :autopay, "paid.png", t("autopays.index.title"), household_autopays_path(household) ],
+       [ :categories, "categories.png", t("households.show.categories"), household_categories_path(household) ],
+       [ :payment_methods, "payment.png", t("households.show.payment_methods"), household_payment_methods_path(household) ],
+       ([ :reminder_deliveries, "reminder_delivery.png", t("reminder_deliveries.index.title"), household_reminder_deliveries_path(household) ] if owner) ].compact ],
+     [ "accounts", t("household_settings.layout.groups.accounts"), [
+       ([ :gas_account, "gas_account.png", t("household_settings.layout.gas"), household_gas_account_path(household) ] if owner),
+       ([ :electricity_account, "electricity.png", t("household_settings.layout.electricity"), household_electricity_account_path(household) ] if writer),
+       ([ :water_account, "water.png", t("household_settings.layout.water"), household_water_account_path(household) ] if writer) ].compact ],
+     [ "data", t("household_settings.layout.groups.data"), [
+       ([ :backup, "google_connect.png", t("household_settings.drive_backup.title"), backup_household_settings_path(household) ] if owner && DriveBackup.available?),
+       [ :activity, "details.png", t("household_settings.show.activity"), activity_household_settings_path(household) ] ].compact ]
+   ].reject { |_, _, items| items.empty? } %>
+<% danger = ([ :danger, "delete.png", t("accounts.show.danger_zone"), danger_household_settings_path(household) ] if owner) %>
 <% row = "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2" %>
-<div class="w-full mx-auto max-w-6xl md:flex md:items-start md:gap-8">
+<div class="w-full mx-auto max-w-6xl md:flex md:items-start md:gap-8"
+     data-controller="settings-groups" data-settings-groups-url-value="<%= settings_group_path("KEY") %>">
   <nav aria-label="<%= t("household_settings.layout.label") %>" class="hidden w-56 shrink-0 flex-col gap-0.5 py-4 md:flex">
-    <p class="px-3 pb-1 text-xs font-bold tracking-wide text-gray-600 uppercase"><%= t("layouts.header.household_settings") %></p>
-    <% sections.each do |key, icon, label, path| %>
-      <% here = key == current %>
-      <%= link_to nav_label(icon, label), path, "aria-current": (here ? "page" : nil),
-            class: "#{row} #{here ? 'bg-blue-100 font-bold text-blue-900' : 'hover:bg-gray-50'} #{'text-red-700' if key == :danger && !here}" %>
+    <% groups.each do |key, label, items| %>
+      <% open = !Current.user.settings_folded?(key) || items.any? { |k, *| k == current } %>
+      <%= settings_group_heading(key, label, items.size, open, "menu") %>
+      <div id="settings-items-<%= key %>-menu" data-settings-groups-target="items" data-key="<%= key %>" class="flex flex-col gap-0.5 pb-1 <%= 'hidden' unless open %>">
+        <% items.each do |item, icon, name, path| %>
+          <% here = item == current %>
+          <%= link_to nav_label(icon, name), path, "aria-current": (here ? "page" : nil),
+                class: "#{row} #{here ? 'bg-blue-100 font-bold text-blue-900' : 'hover:bg-gray-50'}" %>
+        <% end %>
+      </div>
+    <% end %>
+    <% if danger %>
+      <hr class="mx-3 my-2 border-gray-300">
+      <%= link_to nav_label(danger[1], danger[2]), danger[3], "aria-current": (current == :danger ? "page" : nil),
+            class: "#{row} #{current == :danger ? 'bg-blue-100 font-bold text-blue-900' : 'text-red-700 hover:bg-gray-50'}" %>
     <% end %>
   </nav>
 
@@ -36,14 +56,27 @@
     <% end %>
     <%= yield :settings_section %>
     <% if current == :general %>
-      <nav aria-label="<%= t("household_settings.layout.label") %>" class="mx-auto max-w-2xl pb-4 md:hidden">
-        <ul class="divide-y rounded-xl border-2 border-(--card-line) bg-white">
-          <% sections.drop(1).each do |key, icon, label, path| %>
-            <li><%= link_to path, class: "#{row} justify-between #{'text-red-700' if key == :danger}" do %>
-              <span class="flex items-center gap-3"><%= nav_label(icon, label) %></span><span aria-hidden="true" class="text-gray-500">›</span>
+      <nav aria-label="<%= t("household_settings.layout.label") %>" class="mx-auto max-w-2xl space-y-1 pb-4 md:hidden">
+        <% groups.each do |key, label, items| %>
+          <% items = items.reject { |k, *| k == :general } %>
+          <% next if items.empty? %>
+          <% open = !Current.user.settings_folded?(key) %>
+          <%= settings_group_heading(key, label, items.size, open, "list") %>
+          <ul id="settings-items-<%= key %>-list" data-settings-groups-target="items" data-key="<%= key %>" class="divide-y rounded-xl border-2 border-(--card-line) bg-white <%= 'hidden' unless open %>">
+            <% items.each do |_, icon, name, path| %>
+              <li><%= link_to path, class: "#{row} justify-between" do %>
+                <span class="flex items-center gap-3"><%= nav_label(icon, name) %></span><span aria-hidden="true" class="text-gray-500">›</span>
+              <% end %></li>
+            <% end %>
+          </ul>
+        <% end %>
+        <% if danger %>
+          <ul class="mt-3 rounded-xl border-2 border-(--card-line) bg-white">
+            <li><%= link_to danger[3], class: "#{row} justify-between text-red-700" do %>
+              <span class="flex items-center gap-3"><%= nav_label(danger[1], danger[2]) %></span><span aria-hidden="true" class="text-gray-500">›</span>
             <% end %></li>
-          <% end %>
-        </ul>
+          </ul>
+        <% end %>
       </nav>
     <% end %>
   </div>

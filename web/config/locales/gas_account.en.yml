@@ -24,6 +24,14 @@ en:
     layout:
       label: "Ledger settings sections"
       general: "General"
+      gas: "Gas"
+      electricity: "Electricity"
+      water: "Water"
+      groups:
+        ledger: "Ledger"
+        bills: "Bills"
+        accounts: "Company accounts"
+        data: "Data"
   gas_accounts:
     show:
       title: "Gas (ShinTao Gas)"

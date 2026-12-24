@@ -100,6 +100,19 @@ class User < ApplicationRecord
       households.order("memberships.created_at").first
   end
 
+  # Ledger settings menu groups (household_settings/_layout) a member can fold
+  SETTINGS_GROUPS = %w[ledger bills accounts data].freeze
+
+  def settings_folded?(group) = settings_folded.include?(group)
+
+  # Folded or opened in SQL, so two devices changing different groups at once both keep their change
+  def fold_settings_group!(group, folded)
+    return unless SETTINGS_GROUPS.include?(group)
+    sql = folded ? "array_append(array_remove(settings_folded, ?), ?)" : "array_remove(settings_folded, ?)"
+    self.class.where(id:).update_all([ "settings_folded = #{sql}", *[ group ] * (folded ? 2 : 1) ])
+    self.settings_folded = folded ? (settings_folded - [ group ]) + [ group ] : settings_folded - [ group ]
+  end
+
   def seen_tip?(key) = seen_tips.include?(key)
 
   # Appended in SQL, so two tips closed at once on two devices both stay seen

@@ -24,6 +24,14 @@ zh-TW:
     layout:
       label: "帳本設定項目"
       general: "一般"
+      gas: "瓦斯費"
+      electricity: "電費"
+      water: "水費"
+      groups:
+        ledger: "帳本"
+        bills: "帳單"
+        accounts: "公司帳戶"
+        data: "資料"
   gas_accounts:
     show:
       title: "瓦斯費（欣桃）"

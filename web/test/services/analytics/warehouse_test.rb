@@ -187,7 +187,7 @@ class Analytics::WarehouseTest < ActiveSupport::TestCase
   # Browsers still send old names (Chrome says Asia/Calcutta for India): they count, not as Unknown
   test "an old time zone name becomes today's zone's country" do
     { "Asia/Calcutta" => "IN", "Asia/Saigon" => "VN", "Asia/Katmandu" => "NP", "Europe/Kiev" => "UA",
-      "America/Buenos_Aires" => "AR", "US/Eastern" => "US" }.each { |zone, code| assert_equal code, W.country(zone), zone }
+      "America/Buenos_Aires" => "AR", "America/Indianapolis" => "US" }.each { |zone, code| assert_equal code, W.country(zone), zone }
     assert_nil W.country("UTC")
     assert_nil W.country("Iceland"), "a bare name isn't a browser's"
 

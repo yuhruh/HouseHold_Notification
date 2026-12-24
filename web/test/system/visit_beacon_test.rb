@@ -8,6 +8,8 @@ class VisitBeaconTest < ActionDispatch::SystemTestCase
   end
 
   test "leaving a public page sends its time zone and seconds" do
+    # CI's Chrome is in UTC, which says no country and isn't kept
+    page.driver.browser.execute_cdp("Emulation.setTimezoneOverride", timezoneId: "Europe/Madrid")
     visit features_path
     assert_selector "[data-controller=visit]", visible: :all
     sleep 1.2
@@ -15,7 +17,7 @@ class VisitBeaconTest < ActionDispatch::SystemTestCase
 
     visit_row = PageVisit.find_by!(page: "features")
     Timeout.timeout(5) { sleep 0.1 until visit_row.reload.time_zone }
-    assert_equal page.evaluate_script("Intl.DateTimeFormat().resolvedOptions().timeZone"), visit_row.time_zone
+    assert_equal "Europe/Madrid", visit_row.time_zone
     assert_operator visit_row.seconds, :>=, 1
   end
 end

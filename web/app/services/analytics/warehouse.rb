@@ -35,6 +35,18 @@ module Analytics
     # The nightly job rebuilds this many days back, so late changes land: a bill marked paid today
     # with last week's paid_on, a reminder resent days later
     LATE_DAYS = 35
+    # Old zone names Chrome still sends (ICU keeps them), and today's names. Not every server has the
+    # old names' zone files (Ubuntu 24.04 moved them to tzdata-legacy), so they're listed here
+    OLD_ZONES = {
+      "Asia/Calcutta" => "Asia/Kolkata", "Asia/Katmandu" => "Asia/Kathmandu", "Asia/Saigon" => "Asia/Ho_Chi_Minh",
+      "Asia/Rangoon" => "Asia/Yangon", "Europe/Kiev" => "Europe/Kyiv", "America/Buenos_Aires" => "America/Argentina/Buenos_Aires",
+      "America/Catamarca" => "America/Argentina/Catamarca", "America/Cordoba" => "America/Argentina/Cordoba",
+      "America/Jujuy" => "America/Argentina/Jujuy", "America/Mendoza" => "America/Argentina/Mendoza",
+      "America/Indianapolis" => "America/Indiana/Indianapolis", "America/Louisville" => "America/Kentucky/Louisville",
+      "America/Godthab" => "America/Nuuk", "Atlantic/Faeroe" => "Atlantic/Faroe", "Pacific/Truk" => "Pacific/Chuuk",
+      "Pacific/Ponape" => "Pacific/Pohnpei", "Pacific/Enderbury" => "Pacific/Kanton", "Asia/Dacca" => "Asia/Dhaka",
+      "Asia/Thimbu" => "Asia/Thimphu", "Asia/Ulan_Bator" => "Asia/Ulaanbaatar", "Asia/Macao" => "Asia/Macau"
+    }.freeze
 
     # dim_feature: every feature_key db/analytics/fct_feature_use.sql writes
     FEATURES = {
@@ -92,7 +104,7 @@ module Analytics
       end
 
       # The country a time zone belongs to (Europe/Madrid → "ES", Asia/Calcutta → "IN"), or nil (Etc/UTC)
-      def country(time_zone) = country_by_zone[time_zone]
+      def country(time_zone) = country_by_zone[time_zone.to_s]
 
       # The first day anything could have happened: the oldest household (never after today)
       def first_day
@@ -219,7 +231,7 @@ module Analytics
 
               codes = by_bytes[zone_digest(zone)]
               map[zone] = current[zone_link(zone)] || (codes.first if codes&.one?)
-            end.compact.freeze
+            end.merge(OLD_ZONES.transform_values { current[it] }) { |_, found, listed| found || listed }.compact.freeze
           end
         end
 

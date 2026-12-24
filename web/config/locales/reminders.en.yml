@@ -191,6 +191,7 @@ en:
         one: "%{household}: 1 phone reminder may not have arrived"
         other: "%{household}: %{count} phone reminders may not have arrived"
       line: "%{who}: %{sentence}"
+      link: "Details and Resend:"
     story:
       phone: "phone"
       email: "email"
@@ -232,7 +233,6 @@ en:
       unavailable:
         push: "Resend needs %{member} to tap Enable notifications on their phone."
         email: "Resend needs an email address for %{member}."
-      link: "Details and Resend:"
     index:
       send_by_email: "Send By Email Instead"
       resend_disabled:

@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.76.1"
+  date: 2026-12-24
+  en:
+    - "The owner's “reminder may not have arrived” email: the line above the link reads “Details and Resend:” again, instead of a “translation missing” code."
+  zh-TW:
+    - "寄給擁有者的「提醒可能沒送達」Email：連結上面那行又會顯示「詳細資料與重新傳送：」，不再出現「translation missing」的程式碼。"
 - version: "1.76.0"
   date: 2026-12-23
   en:

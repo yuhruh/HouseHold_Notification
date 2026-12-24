@@ -190,6 +190,7 @@ zh-TW:
         one: "%{household}：1 則手機提醒可能沒送達"
         other: "%{household}：%{count} 則手機提醒可能沒送達"
       line: "%{who}：%{sentence}"
+      link: "詳細資料與重新傳送："
     story:
       phone: "手機"
       email: "電子郵件"
@@ -231,7 +232,6 @@ zh-TW:
       unavailable:
         push: "要重送，%{member} 需要先在手機上點「開啟通知」。"
         email: "要重送，需要 %{member} 的電子郵件地址。"
-      link: "詳細資料與重新傳送："
     index:
       send_by_email: "改用電子郵件傳送"
       resend_disabled:

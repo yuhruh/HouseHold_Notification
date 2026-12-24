@@ -1,7 +1,7 @@
 require "test_helper"
 
 # Payment methods are each member's own: Settings and every Paid with menu list only yours; a bill paid
-# with another member's shows "Alex's method", never its name or last digits; nobody opens, edits or
+# with another member's shows whose it is and its kind ("Alex's card"), never its name or last digits; nobody opens, edits or
 # picks another member's. Methods made before this went to the member who used them most (AssignOwners)
 class PaymentMethodsPrivateTest < ActionDispatch::IntegrationTest
   setup do
@@ -25,7 +25,7 @@ class PaymentMethodsPrivateTest < ActionDispatch::IntegrationTest
     sign_in_as @rita
     get household_payment_methods_path(@home)
     assert_select "h1", /我的付款方式/
-    assert_select "[data-only-yours]", "🔒 只有你看得到這些。其他成員有自己的付款方式：Alex 付的帳單會顯示「Alex 的付款方式」。"
+    assert_select "[data-only-yours]", "🔒 只有你看得到這些。其他成員有自己的付款方式：Alex 用卡付的帳單會顯示「Alex 的卡」，不會顯示卡名或號碼。"
     assert_select "li[data-payment-method='#{@rita_card.id}']", 1
     assert_select "li[data-payment-method='#{@alex_card.id}']", 0
     assert_no_match "Blue card", response.body
@@ -36,15 +36,15 @@ class PaymentMethodsPrivateTest < ActionDispatch::IntegrationTest
     assert_select "li[data-payment-method='#{@rita_card.id}']", 0
   end
 
-  test "a bill Alex paid shows Rita “Alex 的付款方式”, never the card; her Paid with menu keeps it unless she picks hers" do
+  test "a bill Alex paid shows Rita “Alex 的卡”, never the card; her Paid with menu keeps it unless she picks hers" do
     record = bill(payment_method: @alex_card)
     sign_in_as @rita
     get household_record_path(@home, record)
-    assert_match "Alex 的付款方式", response.body
+    assert_match "Alex 的卡", response.body
     assert_no_match(/Blue card|1234/, response.body)
 
     get edit_household_record_path(@home, record, pay: 1)
-    assert_select "select[name='record[payment_method_id]'] option[value='#{@alex_card.id}'][selected]", "Alex 的付款方式"
+    assert_select "select[name='record[payment_method_id]'] option[value='#{@alex_card.id}'][selected]", "Alex 的卡"
     assert_select "select[name='record[payment_method_id]'] option[value='#{@rita_card.id}']", /Green card/
     assert_no_match(/Blue card/, response.body)
 

@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.80.0"
+  date: 2026-12-24
+  en:
+    - "Bills › To Pay: auto-pay bills are raised cards now. “↻ Paying Automatically” shows each bill waiting for the company's paid notice: the card it pays from, when it was due, who sends the notice (欣桃, 台電's or 台水's email), when it's usually confirmed, and Details and It's Paid. When the notice marks one paid, it moves to a green “✓ Paid Automatically” card for that day and the next (✕ Got It hides it sooner). In All, auto-paid bills say “↻ Paid · auto”, and the status filter has Paid · auto. The paid notice says which card paid it."
+    - "Another member's card shows as “Sam's card” (or bank account, or e-wallet), never its name or last digits, as before."
+  zh-TW:
+    - "帳單 › 待繳：自動扣繳的帳單現在是立體卡片。「↻ 自動扣繳中」列出每筆等公司繳費通知的帳單：從哪張卡扣、哪天到期、誰會通知（欣桃、台電或台水的 Email）、通常哪天確認，還有「詳細」和「已繳費」。通知把帳單標成已繳後，會變成綠色的「✓ 已自動扣繳」卡片，顯示當天和隔天（按「✕ 知道了」可以先收起）。在「全部」裡，自動扣繳的帳單會顯示「↻ 已繳 · 自動」，狀態篩選也多了這一項。繳費通知會寫是哪張卡扣的。"
+    - "別的成員的卡會顯示成「Sam 的卡」（或銀行帳戶、電子錢包），一樣不會顯示卡名或號碼。"
 - version: "1.79.1"
   date: 2026-12-24
   en:

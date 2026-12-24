@@ -1,0 +1,56 @@
+<%# To Pay's auto-pay cards (Ledger settings › Auto-pay), raised like the other cards. ✓ Paid Automatically
+    first: bills the paid notice (or, with no notice, their due date) marked paid today or yesterday, until
+    you close one with ✕ Got It. Then ↻ Paying Automatically: bills past their due date waiting for the
+    notice, with It's Paid for when you know first. Neither is counted as to pay; a card shows whose it
+    is to others ("Sam's card"), its name and digits only to the member who added it %>
+<% details_class = "btn-press inline-flex min-h-11 items-center gap-1 rounded-xl bg-blue-200 px-3.5 py-2 font-medium text-gray-900 lg:min-h-9 lg:px-3 lg:py-1 lg:text-sm" %>
+<% details = ->(record) { link_to(household_record_path(Current.household, record), class: details_class) { safe_join([ image_tag("icons/details.png", alt: "", class: "h-5 w-5 object-contain"), tag.span(t("records.index.open")), tag.span("›", "aria-hidden": "true") ]) } } %>
+<% if autopaid.any? %>
+  <section class="space-y-3 lg:space-y-2" data-testid="to-pay-autopaid">
+    <div>
+      <h2 class="text-lg font-semibold text-green-800">✓ <%= t(".paid_title") %> (<%= autopaid.size %>)</h2>
+      <p class="text-sm text-gray-600"><%= t(".paid_hint") %></p>
+    </div>
+    <ul class="flex flex-col space-y-3 lg:space-y-2">
+      <% autopaid.each do |record, how, on| %>
+        <li id="<%= dom_id(record, :autopaid) %>" class="card-raised space-y-3 rounded-xl bg-green-50 px-4 py-3 lg:space-y-2 lg:py-2.5 dark:bg-green-50/60">
+          <div class="space-y-0.5">
+            <p class="font-bold text-green-800"><%= autopaid_status(how, on, @today) %></p>
+            <p><span class="text-lg font-bold lg:text-base"><%= record.title %></span>
+              <span class="text-sm text-gray-600"><%= [ record.details.presence, record.period.to_s, money(record.amount_paid, record.currency), paid_with(record.payment_method) ].compact.join(" · ") %></span></p>
+          </div>
+          <div class="flex flex-wrap items-start gap-3 lg:gap-2">
+            <%= details.call(record) %>
+            <%= button_to household_autopaid_path(Current.household, record), method: :patch, form_class: "contents", class: "btn-press inline-flex min-h-11 items-center gap-1 rounded-xl bg-white px-3.5 py-2 font-medium text-gray-900 lg:min-h-9 lg:px-3 lg:py-1 lg:text-sm", data: { testid: "autopaid-got-it" } do %><span aria-hidden="true">✕</span><span><%= t(".got_it") %></span><% end %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
+<% if autopaying.any? %>
+  <section class="space-y-3 lg:space-y-2" data-testid="to-pay-autopay">
+    <div>
+      <h2 class="text-lg font-semibold text-blue-800">↻ <%= t(".waiting_title") %> (<%= autopaying.size %>)</h2>
+      <p class="text-sm text-gray-600"><%= t(".waiting_hint") %></p>
+    </div>
+    <ul class="flex flex-col space-y-3 lg:space-y-2">
+      <% autopaying.each do |record| %>
+        <li id="<%= dom_id(record, :autopay) %>" class="card-raised space-y-3 rounded-xl bg-blue-50 px-4 py-3 lg:space-y-2 lg:py-2.5 dark:bg-blue-50/60">
+          <div class="space-y-0.5">
+            <p class="font-bold text-blue-800"><%= autopaying_status(record, @today) %></p>
+            <p><span class="text-lg font-bold lg:text-base"><%= record.title %></span>
+              <span class="text-sm text-gray-600"><%= [ record.details.presence, record.period.to_s, Reminders::Wording.outstanding(record) ].compact.join(" · ") %></span></p>
+            <p class="text-sm text-gray-700"><%= t(".usually", date: pending_day(record.autopay_expected_on, today: @today)) %></p>
+          </div>
+          <div class="flex flex-wrap items-start gap-3 lg:gap-2">
+            <%= details.call(record) %>
+            <% if policy(record).update? %>
+              <%= link_to edit_household_record_path(Current.household, record, pay: 1), class: "btn-press inline-flex min-h-11 items-center gap-1 rounded-xl bg-amber-100 px-3.5 py-2 font-medium text-gray-900 lg:min-h-9 lg:px-3 lg:py-1 lg:text-sm" do %><span><%= t("pending.show.its_paid") %></span><span aria-hidden="true">✓</span><% end %>
+            <% end %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>

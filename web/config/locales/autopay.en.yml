@@ -29,6 +29,7 @@ en:
   records:
     status:
       autopay: "Paying Itself"
+      paid_auto: "Paid · auto"
     form:
       autopay: "Paid automatically (auto-pay)"
       autopay_hint: "On: it leaves To Pay on its due date and waits for the paid notice. Untick for a bill you pay yourself this time."
@@ -38,11 +39,6 @@ en:
         autopay_detail: "Was due %{date} · usually confirmed by %{expected}"
   pending:
     show:
-      autopay_line:
-        one: "1 bill paying automatically"
-        other: "%{count} bills paying automatically"
-      autopay_item: "%{title} %{amount}, due %{date}"
-      autopay_wait: "Waiting for the paid notice · usually by %{date}"
       its_paid: "It's Paid"
       autopay_too:
         one: "1 paying automatically"
@@ -52,3 +48,25 @@ en:
     coming_up:
       pays_itself: "Pays itself %{date}"
       pays_itself_badge: "Auto-pay"
+    autopay:
+      paid_title: "Paid Automatically"
+      paid_hint: "Confirmed without you. ✕ Got It hides one; they go by themselves after tomorrow."
+      waiting_title: "Paying Automatically"
+      waiting_hint: "They pay themselves: nothing to do unless the paid notice is late."
+      pays_with: "Pays itself with %{method}"
+      pays: "Pays itself"
+      was_due: "was due %{date}"
+      waiting_for:
+        gas: "waiting for 欣桃's notice"
+        taipower: "waiting for 台電's email"
+        water: "waiting for 台水's email"
+      waiting_for_notice: "waiting for the paid notice"
+      usually: "Usually confirmed by %{date}"
+      confirmed:
+        gas: "Paid automatically · 欣桃 confirmed it %{when}"
+        taipower: "Paid automatically · 台電's email confirmed it %{when}"
+        water: "Paid automatically · 台水's email confirmed it %{when}"
+      paid_on_due_date: "Paid automatically on its due date"
+      today: "today"
+      yesterday: "yesterday"
+      got_it: "Got It"

@@ -39,9 +39,13 @@ module RecordsHelper
     safe_join([ image_tag("icons/#{type}.png", alt: "", class: "inline h-[1.2em] w-[1.2em] object-contain align-[-0.25em]"), " ", t("records.types.#{type}") ])
   end
 
+  # A paid auto-pay bill says so: "↻ Paid · auto"
   def record_status_badge(record)
     status = record.status
-    label = record.maintenance? ? t("records.maintenance_status.#{status}") : t("records.status.#{status}")
+    label = if record.maintenance? then t("records.maintenance_status.#{status}")
+    elsif status == :paid && record.autopay? then "↻ #{t("records.status.paid_auto")}"
+    else t("records.status.#{status}")
+    end
     tag.span(label, class: "whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium #{STATUS_CLASSES[status]}")
   end
 

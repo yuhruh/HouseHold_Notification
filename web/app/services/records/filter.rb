@@ -4,7 +4,7 @@ module Records
   # type and currency. Only `overdue` depends on today, bound as a parameter.
   class Filter
     # "outstanding" = the rows behind the summary's Outstanding column: not settled, with an amount due
-    STATUSES = %w[unpaid partial overdue paid outstanding].freeze
+    STATUSES = %w[unpaid partial overdue paid paid_auto outstanding].freeze
     CURRENCIES = %w[TWD USD].freeze
     # "required" / "paid" = the rows behind the summary's Required / Paid columns (an amount is set)
     AMOUNTS = %w[required paid].freeze
@@ -95,6 +95,7 @@ module Records
 
     def with_status(relation, status)
       return relation.where(settled: true) if status == "paid"
+      return relation.where(settled: true, autopay: true) if status == "paid_auto"
       return relation.where(settled: false).where.not(amount_required: nil) if status == "outstanding"
 
       unsettled = relation.where(settled: false)

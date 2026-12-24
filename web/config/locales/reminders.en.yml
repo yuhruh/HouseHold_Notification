@@ -276,5 +276,7 @@ en:
       one: "%{household}: 1 bill paid"
       other: "%{household}: %{count} bills paid"
     line: "%{bill}: marked paid automatically (%{paid_on})"
+    line_auto: "%{bill}: paid automatically (%{paid_on})"
+    line_auto_with: "%{bill}: paid automatically with %{method} (%{paid_on})"
     generic: "Open the app to see which bills were paid."
     footer: "Change this under My Account → Notifications."

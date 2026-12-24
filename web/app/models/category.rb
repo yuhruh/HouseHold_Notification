@@ -40,6 +40,10 @@ class Category < ApplicationRecord
   # bill waits for that. Without one, an auto-pay bill is marked paid on its due date (Autopay::Settle)
   def paid_notice? = defined?(@paid_notice) ? @paid_notice : (@paid_notice = utility_accounts.where(enabled: true).exists?)
 
+  # Who sends the paid notice (the sync: "gas", "taipower", "water", from the account that's on), or nil
+  NOTICE_FROM = { "GasAccount" => "gas", "ElectricityAccount" => "taipower", "WaterAccount" => "water" }.freeze
+  def paid_notice_from = NOTICE_FROM[utility_accounts.where(enabled: true).pick(:type)]
+
   private
 
   def autopay_payment_method_of_this_ledger

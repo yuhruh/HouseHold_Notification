@@ -64,6 +64,8 @@ Rails.application.routes.draw do
     end
     get "pending" => "pending#show", as: :pending
     get "coming_up" => "pending#coming_up", as: :coming_up
+    # To Pay › ✓ Paid Automatically: ✕ Got It closes a bill's green card for you
+    resources :autopaid, only: :update, controller: "autopaid"
     get "upcoming", to: redirect("/h/%{household_id}/pending") # the old address, in reminders already sent
     resource :dashboard, only: :show do
       get :drilldown, to: "dashboards/drilldowns#show"

@@ -29,6 +29,7 @@ zh-TW:
   records:
     status:
       autopay: "自動扣繳中"
+      paid_auto: "已繳 · 自動"
     form:
       autopay: "自動扣繳"
       autopay_hint: "勾選：到期日會離開「待繳」，等已繳費通知。這次自己繳的話，取消勾選。"
@@ -38,11 +39,6 @@ zh-TW:
         autopay_detail: "%{date} 到期 · 通常 %{expected} 前確認"
   pending:
     show:
-      autopay_line:
-        one: "1 筆帳單自動扣繳中"
-        other: "%{count} 筆帳單自動扣繳中"
-      autopay_item: "%{title} %{amount}，%{date} 到期"
-      autopay_wait: "等已繳費通知 · 通常 %{date} 前"
       its_paid: "已經付了"
       autopay_too:
         one: "1 筆自動扣繳中"
@@ -52,3 +48,25 @@ zh-TW:
     coming_up:
       pays_itself: "%{date} 自動扣繳"
       pays_itself_badge: "自動扣繳"
+    autopay:
+      paid_title: "已自動扣繳"
+      paid_hint: "不用你動手就確認了。按「✕ 知道了」收起；過了明天會自己消失。"
+      waiting_title: "自動扣繳中"
+      waiting_hint: "會自己繳：除非繳費通知遲到，不用做什麼。"
+      pays_with: "從 %{method} 自動扣繳"
+      pays: "自動扣繳"
+      was_due: "%{date} 到期"
+      waiting_for:
+        gas: "等欣桃確認"
+        taipower: "等台電的 Email"
+        water: "等台水的 Email"
+      waiting_for_notice: "等繳費通知"
+      usually: "通常 %{date} 前確認"
+      confirmed:
+        gas: "已自動扣繳 · 欣桃%{when}確認"
+        taipower: "已自動扣繳 · 台電 Email %{when}確認"
+        water: "已自動扣繳 · 台水 Email %{when}確認"
+      paid_on_due_date: "已在到期日自動扣繳"
+      today: "今天"
+      yesterday: "昨天"
+      got_it: "知道了"

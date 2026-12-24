@@ -37,13 +37,13 @@ class NotifyBillsPaidJob < ApplicationJob
 
   def notify(household, user, pref, records)
     notification = I18n.with_locale(user.locale.presence || I18n.default_locale) do
-      Notification.create!(household:, user:, kind: "bills_paid", record_id: (records.first.id if records.one?), **contents(household, records))
+      Notification.create!(household:, user:, kind: "bills_paid", record_id: (records.first.id if records.one?), **contents(household, records, user))
     end
     pushed = pref.web_push && push(user, notification)
     self.class.email_fallback!(notification) unless pushed
   end
 
-  def contents(household, records)
+  def contents(household, records, user)
     routes = Rails.application.routes.url_helpers
     url = if records.one?
       routes.household_record_path(household, records.first)
@@ -51,12 +51,17 @@ class NotifyBillsPaidJob < ApplicationJob
       routes.household_records_path(household, status: "paid", category_id: records.map(&:category_id).uniq.one? ? records.first.category_id : nil)
     end
     { title: I18n.t("bills_paid.title", household: household.name, count: records.size),
-      body: records.map { line(it) }.join("\n"), url: }
+      body: records.map { line(it, user) }.join("\n"), url: }
   end
 
-  def line(record)
+  # An auto-pay bill says what paid it, as `user` may see it: their own card by name, another member's
+  # as "Sam's card"
+  def line(record, user)
     parts = [ record.title, record.details.presence, record.period.to_s, FORMATTER.money(record.amount_paid, record.currency) ].compact
-    I18n.t("bills_paid.line", bill: parts.join(" · "), paid_on: I18n.l(record.paid_on))
+    return I18n.t("bills_paid.line", bill: parts.join(" · "), paid_on: I18n.l(record.paid_on)) unless record.autopay?
+
+    method = record.payment_method&.label_for(user)
+    I18n.t(method ? "bills_paid.line_auto_with" : "bills_paid.line_auto", bill: parts.join(" · "), method:, paid_on: I18n.l(record.paid_on))
   end
 
   # true when at least one device's push service accepted it

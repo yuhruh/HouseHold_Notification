@@ -30,6 +30,23 @@ module Records
     def soon = @soon ||= unpaid.where(due_on: today..(today + HORIZON), autopay: false).order(:due_on).to_a
     # Auto-pay bills past their due date, waiting for the paid notice (not counted as to pay)
     def autopaying = @autopaying ||= unpaid.where(autopay: true, due_on: ...today).order(:due_on).select { it.autopay_waiting?(today) }
+
+    # Auto-pay bills the paid notice (or, with no notice, their due date) marked paid today or yesterday,
+    # that `viewer` hasn't closed with ✕ Got It: [record, how, on], how being the sync ("gas", "taipower",
+    # "water") or "due_date" and on the day it was marked. A bill someone marked paid by hand isn't here
+    AUTOPAID_DAYS = 2
+    AUTOPAID_ACTIONS = (Utilities::SyncSource::ALL.values.map { it.events[:paid] } + [ :autopay_paid ]).map(&:to_s).freeze
+
+    def autopaid(viewer)
+      @autopaid ||= {}
+      @autopaid[viewer&.id] ||= begin
+        records = @household.records.where(autopay: true, settled: true).where.not(id: viewer&.autopay_seen.to_a)
+        events = RecordEvent.where(household_id: @household.id, record_id: records.select(:id), action: AUTOPAID_ACTIONS)
+          .where(created_at: (today - (AUTOPAID_DAYS - 1)).in_time_zone.beginning_of_day..).order(:created_at)
+        how = events.to_h { [ it.record_id, [ it.autopay_paid? ? "due_date" : Utilities::SyncSource.for_event(it.action).key.to_s, it.created_at.to_date ] ] }
+        records.where(id: how.keys).includes(:category, payment_method: :user).order(:paid_on, :id).map { [ it, *how[it.id] ] }
+      end
+    end
     def maintenance = @maintenance ||= @household.records.where(next_due_on: ..(today + HORIZON)).includes(:category).order(:next_due_on).to_a
     def no_due = @no_due ||= unpaid.where(due_on: nil).where.not(id: waiting_scope.select(:id)).order(:period_year, :period_start_month).to_a
 

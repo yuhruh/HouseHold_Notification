@@ -275,5 +275,7 @@ zh-TW:
       one: "%{household}：1 筆帳單已繳費"
       other: "%{household}：%{count} 筆帳單已繳費"
     line: "%{bill}：已自動確認繳費（%{paid_on}）"
+    line_auto: "%{bill}：已自動扣繳（%{paid_on}）"
+    line_auto_with: "%{bill}：已從 %{method} 自動扣繳（%{paid_on}）"
     generic: "打開 App 查看已繳費的帳單。"
     footer: "可在「我的帳戶 → 通知」變更這項設定。"

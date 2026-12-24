@@ -928,6 +928,10 @@ zh-TW:
       past_see_all: "在記錄頁看全部 ›"
   payment_methods:
     someones: "%{name} 的付款方式"
+    someones_kind:
+      card: "%{name} 的卡"
+      bank: "%{name} 的銀行帳戶"
+      e_wallet: "%{name} 的電子錢包"
     someones_all: "%{name} 的付款方式"
     former_members: "已離開的成員的付款方式"
     form:
@@ -954,7 +958,7 @@ zh-TW:
       new: "新增付款方式"
       more: "「%{name}」的更多動作"
       only_yours: "只有你看得到這些。"
-      only_yours_example: "只有你看得到這些。其他成員有自己的付款方式：%{name} 付的帳單會顯示「%{name} 的付款方式」。"
+      only_yours_example: "只有你看得到這些。其他成員有自己的付款方式：%{name} 用卡付的帳單會顯示「%{name} 的卡」，不會顯示卡名或號碼。"
       mine_kept:
         one: "這 1 個都是你的了。之後還是可以交給別人：⋯ › 編輯 › 屬於。"
         other: "這 %{count} 個都是你的了。之後還是可以交給別人：⋯ › 編輯 › 屬於。"

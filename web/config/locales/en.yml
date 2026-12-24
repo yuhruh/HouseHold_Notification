@@ -928,6 +928,10 @@ en:
       past_see_all: "See All In Records ›"
   payment_methods:
     someones: "%{name}'s method"
+    someones_kind:
+      card: "%{name}'s card"
+      bank: "%{name}'s bank account"
+      e_wallet: "%{name}'s e-wallet"
     someones_all: "%{name}'s methods"
     former_members: "A former member's method"
     form:
@@ -954,7 +958,7 @@ en:
       new: "New Payment Method"
       more: "More for %{name}"
       only_yours: "Only you see these."
-      only_yours_example: "Only you see these. Other members keep their own: a bill %{name} paid shows “%{name}'s method”."
+      only_yours_example: "Only you see these. Other members keep their own: a bill %{name} paid by card shows “%{name}'s card”, never its name or digits."
       mine_kept:
         one: "It's yours. You can still give it away: ⋯ › Edit › Belongs To."
         other: "All %{count} are yours. You can still give one away: ⋯ › Edit › Belongs To."

@@ -138,4 +138,16 @@ class User < ApplicationRecord
     self.class.where(id:).where.not("? = ANY(seen_tips)", key).update_all([ "seen_tips = array_append(seen_tips, ?)", key ])
     seen_tips << key
   end
+
+  # To Pay › ✓ Paid Automatically: a bill closed with ✕ Got It. Appended in SQL, keeping the last
+  # AUTOPAY_SEEN_KEPT (a bill is only shown for two days)
+  AUTOPAY_SEEN_KEPT = 50
+
+  def see_autopaid!(record_id)
+    record_id = record_id.to_i
+    return if autopay_seen.include?(record_id)
+    self.class.where(id:).where.not("? = ANY(autopay_seen)", record_id)
+      .update_all([ "autopay_seen = (array_append(autopay_seen, ?::bigint))[greatest(1, cardinality(autopay_seen) + 2 - ?):]", record_id, AUTOPAY_SEEN_KEPT ])
+    self.autopay_seen = (autopay_seen + [ record_id ]).last(AUTOPAY_SEEN_KEPT)
+  end
 end

@@ -51,16 +51,19 @@ class AutopayIntegrationTest < ActionDispatch::IntegrationTest
     assert_not @gas.reload.autopay?
   end
 
-  test "To Pay: a bill paying itself is one quiet line with It's Paid, not a bill to pay" do
+  test "To Pay: a bill paying itself is a raised blue card with It's Paid, not a bill to pay" do
     @gas.update!(autopay: true, autopay_payment_method: @card)
     @bill.update!(autopay: true)
     sign_in_en users(:alex)
     travel_to taipei(2026, 12, 24, 10) do
       get household_pending_path(@home)
       assert_select "[data-testid=to-pay-summary]", text: /Nothing to pay right now\s*1 paying automatically/
-      assert_select "[data-testid=to-pay-autopay]", text: /1 bill paying automatically/
-      assert_select "[data-testid=to-pay-autopay]", text: /Waiting for the paid notice · usually by Jan 5/
-      assert_select "[data-testid=to-pay-autopay] a[href=?]", edit_household_record_path(@home, @bill, pay: 1), text: /It's Paid/
+      assert_select "[data-testid=to-pay-autopay] h2", text: "↻ Paying Automatically (1)"
+      card = "[data-testid=to-pay-autopay] li.card-raised##{ActionView::RecordIdentifier.dom_id(@bill, :autopay)}"
+      assert_select card, text: /Pays itself with Pi 錢包 · was due Dec 21 · waiting for 欣桃's notice/
+      assert_select card, text: /Usually confirmed by Jan 5/
+      assert_select "#{card} a[href=?]", household_record_path(@home, @bill), text: /Details/
+      assert_select "#{card} a[href=?]", edit_household_record_path(@home, @bill, pay: 1), text: /It's Paid/
       assert_select "li##{ActionView::RecordIdentifier.dom_id(@bill)}", count: 0
 
       get edit_household_record_path(@home, @bill, pay: 1)
@@ -73,6 +76,85 @@ class AutopayIntegrationTest < ActionDispatch::IntegrationTest
       assert_select "li##{ActionView::RecordIdentifier.dom_id(@bill)}", text: /Auto-pay not confirmed · 23 days since Dec 21/
       assert_select "[data-testid=to-pay-autopay]", count: 0
     end
+  end
+
+  # H1: the card's name and digits are only for the member who added it
+  test "To Pay: another member sees whose card it is, never its name" do
+    @gas.update!(autopay: true, autopay_payment_method: @card)
+    @bill.update!(autopay: true)
+    sign_in_en users(:google_only)
+    travel_to taipei(2026, 12, 24, 10) do
+      get household_pending_path(@home)
+      assert_select "[data-testid=to-pay-autopay]", text: /Pays itself with Alex's e-wallet/
+      assert_no_match "Pi 錢包", response.body
+      assert_select "[data-testid=to-pay-autopay] a", text: /It's Paid/, count: 0 # a viewer can't record payments
+    end
+  end
+
+  # The paid notice marks it paid: a raised green card for today and tomorrow, until ✕ Got It
+  test "To Pay: a bill the notice marked paid is a green card until Got It, and All says Paid · auto" do
+    @gas.update!(autopay: true, autopay_payment_method: @card)
+    @bill.update!(autopay: true)
+    travel_to taipei(2026, 12, 28, 11, 30) do
+      @bill.update!(paid_on: Date.new(2026, 12, 28), amount_paid: 416, payment_method: @card)
+      RecordEvent.log!(@bill, :gas_paid, user: nil)
+    end
+    sign_in_en users(:alex)
+    card = "[data-testid=to-pay-autopaid] li.card-raised##{ActionView::RecordIdentifier.dom_id(@bill, :autopaid)}"
+    travel_to taipei(2026, 12, 28, 18) do
+      get household_pending_path(@home)
+      assert_select "[data-testid=to-pay-autopaid] h2", text: "✓ Paid Automatically (1)"
+      assert_select card, text: /Paid automatically · 欣桃 confirmed it today/
+      assert_select card, text: /NT\$416 · Pi 錢包/
+      assert_select "[data-testid=to-pay-autopay]", count: 0
+
+      get household_records_path(@home)
+      assert_match "↻ Paid · auto", response.body
+      get household_records_path(@home, status: "paid_auto")
+      assert_select "a[href=?]", household_record_path(@home, @bill)
+      assert_select "a[href=?]", household_record_path(@home, @old), count: 0
+    end
+    travel_to taipei(2026, 12, 29, 9) do
+      get household_pending_path(@home)
+      assert_select card, text: /confirmed it yesterday/
+
+      patch household_autopaid_path(@home, @bill)
+      assert_redirected_to household_pending_path(@home)
+      assert_equal [ @bill.id ], users(:alex).reload.autopay_seen
+      get household_pending_path(@home)
+      assert_select "[data-testid=to-pay-autopaid]", count: 0
+    end
+    sign_in_en users(:google_only)
+    travel_to taipei(2026, 12, 29, 9) do
+      get household_pending_path(@home)
+      assert_select card, text: /NT\$416 · Alex's e-wallet/, message: "Got It is each member's own"
+    end
+    travel_to taipei(2026, 12, 30, 9) do
+      get household_pending_path(@home)
+      assert_select "[data-testid=to-pay-autopaid]", count: 0, message: "gone after tomorrow"
+    end
+  end
+
+  test "To Pay: a bill someone marked paid by hand gets no green card" do
+    @gas.update!(autopay: true)
+    @bill.update!(autopay: true, paid_on: Date.new(2026, 12, 23), amount_paid: 416)
+    RecordEvent.log!(@bill, :marked_paid, user: users(:alex))
+    sign_in_en users(:alex)
+    get household_pending_path(@home)
+    assert_select "[data-testid=to-pay-autopaid]", count: 0
+  end
+
+  test "the paid notice says which card paid it, as each member may see it" do
+    @gas.update!(autopay: true, autopay_payment_method: @card)
+    @bill.update!(autopay: true, paid_on: Date.new(2026, 12, 28), amount_paid: 416, payment_method: @card)
+    users(:google_only).update!(locale: "en")
+    users(:alex).update!(locale: "en")
+    @home.memberships.each { NotificationPreference.for(it).update!(bill_paid: true, email: false, web_push: false) }
+    NotifyBillsPaidJob.perform_now(@home.id, [ @bill.id ])
+    alex = Notification.find_by!(user: users(:alex), kind: "bills_paid")
+    other = Notification.find_by!(user: users(:google_only), kind: "bills_paid")
+    assert_match(/paid automatically with Pi 錢包 \(/, alex.body)
+    assert_match(/paid automatically with Alex's e-wallet \(/, other.body)
   end
 
   test "Coming Up: an auto-pay bill pays itself and never moves to To Pay" do

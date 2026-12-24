@@ -53,12 +53,18 @@ class PaymentMethod < ApplicationRecord
 
   def mine?(viewer) = viewer.present? && user_id == viewer.id
 
-  # What `viewer` may see of it: the label for its owner, "Alex's method" for everyone else ("a former
-  # member's method" once its owner is gone)
+  # What `viewer` may see of it: the label for its owner, and for everyone else whose it is and what kind
+  # ("Alex's card", "Alex's bank account", "Alex's e-wallet", else "Alex's method"; "a former member's
+  # method" once its owner is gone). Never its name or last digits
+  OWNER_KINDS = %w[card bank e_wallet].freeze
+
   def label_for(viewer)
     return label if mine?(viewer)
 
     owner = user && household.memberships.exists?(user_id:) ? user : nil
-    owner ? I18n.t("payment_methods.someones", name: owner.display_name.presence || owner.email_address.to_s.split("@").first) : I18n.t("payment_methods.former_members")
+    return I18n.t("payment_methods.former_members") unless owner
+
+    name = owner.display_name.presence || owner.email_address.to_s.split("@").first
+    OWNER_KINDS.include?(kind) ? I18n.t("payment_methods.someones_kind.#{kind}", name:) : I18n.t("payment_methods.someones", name:)
   end
 end

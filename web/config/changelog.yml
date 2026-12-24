@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.79.1"
+  date: 2026-12-24
+  en:
+    - "Stats › People and visitors by country (admins): fewer visitors land in Unknown. Old time zone names that browsers still send (Chrome says Asia/Calcutta for India; also Asia/Saigon, Europe/Kiev, US/Eastern…) now count as their country. A time zone that covers more than one country now counts as its main one: Toronto is Canada, not the Bahamas, and Bangkok is Thailand. A browser that only says UTC no longer stops a later, real time zone from being kept. Visits from the last 35 days are counted again tonight."
+  zh-TW:
+    - "統計 › 各國的使用者與訪客（管理員）：算成「未知」的訪客變少了。瀏覽器還在用的舊時區名稱（Chrome 在印度會送 Asia/Calcutta，還有 Asia/Saigon、Europe/Kiev、US/Eastern 等）現在會算進對應的國家。跨好幾個國家的時區現在算主要的那個國家：多倫多是加拿大，不是巴哈馬；曼谷是泰國。瀏覽器只送 UTC 時，之後送來真正的時區也會記下來。過去 35 天的造訪今晚會重新計算。"
 - version: "1.79.0"
   date: 2026-12-24
   en:

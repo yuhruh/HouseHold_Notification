@@ -19,9 +19,10 @@ class PageVisit < ApplicationRecord
     update_columns(changes) if changes.any?
   end
 
-  # A real IANA zone ("Europe/Madrid"), or nil
+  # A real IANA zone in a country ("Europe/Madrid"), or nil: UTC says nothing, and isn't kept so a
+  # later beacon with a real zone can still set it
   def self.time_zone(name)
     name = name.to_s
-    name if name.present? && TZInfo::Timezone.all_identifiers.include?(name)
+    name if name.present? && Analytics::Warehouse.country(name)
   end
 end

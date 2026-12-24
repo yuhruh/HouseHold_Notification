@@ -93,6 +93,17 @@ class VisitTrackingTest < ActionDispatch::IntegrationTest
     assert_equal PageVisit::MAX_SECONDS, visit.reload.seconds, "the signed id expires"
   end
 
+  test "UTC isn't kept, so a later real zone still sets the country; old names are kept" do
+    browse features_path
+    id = beacon_id
+
+    post page_visits_path, params: { visit: id, seconds: 3, tz: "Etc/UTC" }
+    assert_nil PageVisit.sole.time_zone
+    post page_visits_path, params: { visit: id, seconds: 4, tz: "Asia/Calcutta" }
+    assert_equal "Asia/Calcutta", PageVisit.sole.time_zone
+    assert_equal "Asia/Calcutta", SignupJourney.sole.time_zone
+  end
+
   test "signing up finishes the journey and keeps where the person came from" do
     browse new_registration_path(utm_source: "portfolio")
     post registration_path, params: { user: { unconfirmed_email: "new@example.com", password: "password123", password_confirmation: "password123" } },

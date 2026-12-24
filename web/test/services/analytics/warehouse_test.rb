@@ -180,6 +180,20 @@ class Analytics::WarehouseTest < ActiveSupport::TestCase
     assert_equal "ES", W.country("Europe/Madrid")
     assert_equal "ES", W.country("Atlantic/Canary")
     assert_nil W.country("Etc/UTC")
+    { "America/Toronto" => "CA", "Asia/Yangon" => "MM", "Asia/Bangkok" => "TH", "Asia/Singapore" => "SG",
+      "Africa/Lagos" => "NG", "Asia/Riyadh" => "SA", "Europe/Helsinki" => "FI" }.each { |zone, code| assert_equal code, W.country(zone), zone }
+  end
+
+  # Browsers still send old names (Chrome says Asia/Calcutta for India): they count, not as Unknown
+  test "an old time zone name becomes today's zone's country" do
+    { "Asia/Calcutta" => "IN", "Asia/Saigon" => "VN", "Asia/Katmandu" => "NP", "Europe/Kiev" => "UA",
+      "America/Buenos_Aires" => "AR", "US/Eastern" => "US" }.each { |zone, code| assert_equal code, W.country(zone), zone }
+    assert_nil W.country("UTC")
+    assert_nil W.country("Iceland"), "a bare name isn't a browser's"
+
+    PageVisit.create!(visited_on: DAY, page: "home", source: "direct", device: "phone", visitor_hash: "v1", time_zone: "Asia/Calcutta")
+    W.build(DAY, DAY)
+    assert_equal "IN", Analytics::FctPageVisit.sole.country_code
   end
 
   test "the rake tasks build, backfill and snapshot" do

@@ -91,7 +91,7 @@ module Analytics
         @secret ||= Rails.application.key_generator.generate_key("analytics keys", 32).unpack1("H*")
       end
 
-      # The country a time zone belongs to (Europe/Madrid → "ES"), or nil (Etc/UTC)
+      # The country a time zone belongs to (Europe/Madrid → "ES", Asia/Calcutta → "IN"), or nil (Etc/UTC)
       def country(time_zone) = country_by_zone[time_zone]
 
       # The first day anything could have happened: the oldest household (never after today)
@@ -204,10 +204,51 @@ module Analytics
         # { "Europe/Madrid" => "ES", … } as JSON, for the SQL to join on
         def zones_json = @zones_json ||= country_by_zone.to_json
 
+        # Every zone name a browser may send, old ones too: Chrome still says Asia/Calcutta for India.
+        # An old name is a link to today's zone (Asia/Kolkata) and takes its country: the link's target
+        # where the zone files are symlinks (the server), else the zone with the same bytes, when only
+        # one country's zones have them. Area/City names only: a browser doesn't send "Iceland" or "EET"
         def country_by_zone
-          @country_by_zone ||= TZInfo::Country.all.each_with_object({}) do |country, map|
-            country.zone_identifiers.each { |zone| map[zone] ||= country.code }
-          end.freeze
+          @country_by_zone ||= begin
+            current = zone_tab || TZInfo::Country.all.each_with_object({}) do |country, map|
+              country.zone_identifiers.each { |zone| map[zone] ||= country.code }
+            end
+            by_bytes = current.group_by { |zone, _| zone_digest(zone) }.except(nil).transform_values { it.map(&:last).uniq }
+            TZInfo::Timezone.all_identifiers.each_with_object(current.dup) do |zone, map|
+              next if map.key?(zone) || !zone.include?("/") || zone.start_with?("Etc/")
+
+              codes = by_bytes[zone_digest(zone)]
+              map[zone] = current[zone_link(zone)] || (codes.first if codes&.one?)
+            end.compact.freeze
+          end
+        end
+
+        def zoneinfo_dir = TZInfo::DataSource.get.try(:zoneinfo_dir)
+
+        # zone.tab's one country for each zone. TZInfo reads zone1970.tab where it's there (the server),
+        # which lists every country a zone covers, A to Z: America/Toronto is "CA,BS", not the Bahamas
+        def zone_tab
+          path = File.join(zoneinfo_dir.to_s, "zone.tab")
+          return unless File.file?(path)
+
+          File.foreach(path).each_with_object({}) do |line, map|
+            code, _, zone = line.split("\t")
+            map[zone.strip] ||= code if zone && !code.start_with?("#")
+          end.presence
+        end
+
+        def zone_digest(zone)
+          zoneinfo_dir && Digest::SHA256.file(File.join(zoneinfo_dir, zone)).hexdigest
+        rescue SystemCallError
+          nil
+        end
+
+        # The zone a symlinked name points to ("Asia/Rangoon" → "Asia/Yangon"), or nil
+        def zone_link(zone)
+          path = File.join(zoneinfo_dir.to_s, zone)
+          return unless File.symlink?(path)
+
+          File.expand_path(File.readlink(path), File.dirname(path)).delete_prefix("#{File.expand_path(zoneinfo_dir)}/")
         end
     end
   end

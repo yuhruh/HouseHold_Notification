@@ -5,7 +5,7 @@
 <% link = ->(**changes) { admin_stats_path({ tab: @tab, period: s.period, by: (s.by if s.by == "household"), map: params[:map].presence_in(%w[visitors]) }.merge(changes).compact) } %>
 <div class="w-full space-y-5 py-4">
   <div class="space-y-1 text-center">
-    <h1 class="flex items-center justify-center gap-3 text-3xl font-bold"><span aria-hidden="true">📊</span><span><%= t(".title") %></span></h1>
+    <%= page_title("analytics.png", t(".title")) %>
     <p class="text-sm text-gray-600"><%= t(".subtitle", from: l(s.from, format: :long), to: l(s.to, format: :long)) %></p>
   </div>
 

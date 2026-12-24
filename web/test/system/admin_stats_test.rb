@@ -34,7 +34,7 @@ class AdminStatsSystemTest < ActionDispatch::SystemTestCase
     # before the household page has settled)
     assert_selector "header nav a[href='#{admin_stats_path}']"
     visit admin_stats_path
-    assert_selector "h1", text: "📊"
+    assert_selector "h1 img[src*=analytics]"
     assert_selector "[data-controller=chart] canvas", minimum: 2
     find("a[href*='tab=features']").click
     assert_text "🧴"
@@ -49,6 +49,6 @@ class AdminStatsSystemTest < ActionDispatch::SystemTestCase
     find("summary[aria-label='#{I18n.t("layouts.header.your_menu", locale: :en)}']").click
     assert_no_selector "header nav a[href='#{admin_stats_path}']"
     find("details[open] a[href='#{admin_stats_path}']").click
-    assert_selector "h1", text: "📊"
+    assert_selector "h1 img[src*=analytics]"
   end
 end

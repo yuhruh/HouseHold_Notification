@@ -1,0 +1,88 @@
+<%# Under the Bills card: a card for each part in use (Spending: your own month; Supplies: what needs
+    buying; Vehicles: the first vehicle), then a dashed starter card for each part not used yet, with a ✕
+    that turns it off for this member (dashboard_cards_controller.js, User#dashboard_hidden) and Undo.
+    On a computer the cards share one row (3, 2 or 1 across); on a phone each is one row, its number
+    under the name below 360px. "Show hidden cards" brings turned-off starters back %>
+<% household = Current.household %>
+<% today = overview.today %>
+<% used = overview.used %>
+<% starters = overview.starters %>
+<% count = used.size + starters.size %>
+<% cols = { 1 => "md:grid-cols-1", 2 => "md:grid-cols-2", 3 => "md:grid-cols-3" }[count] %>
+<% card = "flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-2xl px-4 py-3 md:flex-col md:flex-nowrap md:items-stretch md:gap-1.5" %>
+<% title = "flex min-w-0 flex-1 items-center gap-2 font-bold md:flex-none" %>
+<% big = "ml-auto shrink-0 text-lg font-extrabold max-[359px]:order-1 max-[359px]:ml-9 max-[359px]:w-full md:ml-0 md:text-2xl" %>
+<% sub = "order-2 w-full truncate pl-9 text-sm text-gray-600 md:pl-0" %>
+<% chevron = tag.svg(tag.path(d: "M9 6l6 6-6 6"), class: "h-5 w-5 shrink-0 md:hidden", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2.5", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true") %>
+<% if count.positive? || overview.hidden_count.positive? %>
+<div data-controller="dashboard-cards" data-dashboard-cards-url-value="<%= dashboard_card_path("KEY") %>" class="space-y-3">
+  <% if count.positive? %>
+  <ul class="grid gap-3 <%= cols %>" data-testid="dashboard-cards">
+    <% if overview.used?("spending") %>
+      <% s = overview.spending %>
+      <li><%= link_to household_spendings_path(household), class: "card-raised #{card} h-full bg-white text-gray-900", data: { testid: "card-spending" } do %>
+        <span class="<%= title %>"><%= image_tag "icons/spending.png", alt: "", class: "h-7 w-7 object-contain" %><span class="truncate"><%= t("households.cards.spending", month: t("date.abbr_month_names")[today.month]) %></span></span>
+        <span class="<%= big %>"><%= money(s.total, s.currency) %></span><%= chevron %>
+        <% if s.last_total.positive? %>
+          <% pct = ((s.total - s.last_total) * 100 / s.last_total).round %>
+          <span class="<%= sub %>"><%= t("households.cards.vs_last", change: "#{'+' if pct.positive?}#{pct}%", month: t("date.abbr_month_names")[today.prev_month.month], total: money(s.last_total, s.currency)) %></span>
+        <% end %>
+        <% if s.top_kind %><span class="order-2 hidden text-sm text-gray-600 md:block"><%= t("households.cards.top", kind: s.top_kind.name, total: money(s.top_total, s.currency)) %></span><% end %>
+      <% end %></li>
+    <% end %>
+    <% if overview.used?("supplies") %>
+      <% sp = overview.supplies %>
+      <li><%= link_to household_supplies_path(household), class: "card-raised #{card} h-full bg-white text-gray-900", data: { testid: "card-supplies" } do %>
+        <span class="<%= title %>"><%= image_tag "icons/ledger.png", alt: "", class: "h-7 w-7 object-contain" %><span class="truncate"><%= t("households.cards.supplies") %></span></span>
+        <% if sp.count.zero? %>
+          <span class="<%= big %> text-green-800"><%= t("households.cards.nothing_to_buy") %></span><%= chevron %>
+        <% else %>
+          <span class="<%= big %> text-amber-800"><%= t("households.cards.to_buy", count: sp.count) %></span><%= chevron %>
+          <% sp.needing.each_with_index do |(supply, forecast), i| %>
+            <span class="<%= sub %> <%= 'md:flex' if i.zero? %> <%= 'hidden md:flex' unless i.zero? %> md:justify-between md:gap-2">
+              <span class="truncate"><%= supply.name %></span>
+              <span class="shrink-0 font-semibold text-amber-800"> · <%= forecast.run_out_on && forecast.run_out_on > today ? t("households.cards.runs_out", date: l(forecast.run_out_on, format: :short)) : t("households.cards.buy_now") %></span>
+            </span>
+          <% end %>
+        <% end %>
+      <% end %></li>
+    <% end %>
+    <% if overview.used?("vehicles") %>
+      <% v = overview.vehicle %>
+      <li><%= link_to household_vehicles_path(household), class: "card-raised #{card} h-full bg-white text-gray-900", data: { testid: "card-vehicles" } do %>
+        <span class="<%= title %>"><%= image_tag "icons/#{vehicles_tab_picture(household)}", alt: "", class: "h-7 w-7 object-contain" %><span class="truncate"><%= t("households.cards.vehicles", name: v.vehicle.display_name) %></span></span>
+        <span class="<%= big %>"><%= v.km_per_litre ? "#{km_per_litre(v.km_per_litre)} km/L" : "–" %></span><%= chevron %>
+        <% if (f = v.last_fill_up) %>
+          <span class="<%= sub %>"><%= t("households.cards.last_fill_up", date: l(f.filled_on, format: :short), litres: number_with_precision(f.litres, precision: 1, strip_insignificant_zeros: true)) %></span>
+        <% else %>
+          <span class="<%= sub %>"><%= t("households.cards.no_fill_up") %></span>
+        <% end %>
+        <% if v.month_fill_ups.positive? %><span class="order-2 hidden text-sm text-gray-600 md:block"><%= t("households.cards.month_fuel", month: t("date.abbr_month_names")[today.month], total: money(v.month_spent, v.currency), count: v.month_fill_ups) %></span><% end %>
+      <% end %></li>
+    <% end %>
+    <% starters.each do |part| %>
+      <% icon, path = { "spending" => [ "spending.png", new_household_spending_path(household) ], "supplies" => [ "ledger.png", new_household_supply_path(household) ],
+                        "vehicles" => [ vehicles_tab_picture(household), new_household_vehicle_path(household) ] }[part] %>
+      <li data-dashboard-cards-target="starter" data-part="<%= part %>" data-testid="starter-<%= part %>">
+        <div data-role="card" class="<%= card %> h-full border-2 border-dashed border-gray-400 bg-gray-50 text-gray-900 dark:bg-transparent">
+          <span class="<%= title %>"><%= image_tag "icons/#{icon}", alt: "", class: "h-7 w-7 object-contain opacity-80" %><span class="truncate"><%= t("households.cards.starter.#{part}.title") %></span>
+            <button type="button" data-action="dashboard-cards#hide" data-dashboard-cards-part-param="<%= part %>" aria-label="<%= t("households.cards.hide", part: t("households.cards.starter.#{part}.title")) %>"
+                    class="ml-auto shrink-0 cursor-pointer rounded-md px-1.5 text-gray-500 hover:bg-gray-200 hover:text-gray-900 md:order-last">✕</button></span>
+          <span class="w-full pl-9 text-sm text-gray-600 md:pl-0"><%= t("households.cards.starter.#{part}.line") %></span>
+          <span class="w-full pl-9 md:pl-0"><%= link_to t("households.cards.starter.#{part}.start"), path, class: "inline-block rounded-lg border-2 border-blue-300 bg-blue-50 px-2.5 py-0.5 text-sm font-semibold text-blue-800 hover:bg-blue-100" %></span>
+        </div>
+        <div data-role="undo" hidden class="flex h-full items-center gap-3 rounded-2xl border-2 border-gray-300 bg-gray-50 px-4 py-3 text-sm text-gray-700 dark:bg-transparent">
+          <span class="flex-1"><%= t("households.cards.hidden", part: t("households.cards.starter.#{part}.title")) %></span>
+          <button type="button" data-action="dashboard-cards#undo" data-dashboard-cards-part-param="<%= part %>" class="cursor-pointer font-semibold text-blue-700 hover:underline"><%= t("households.cards.undo") %></button>
+        </div>
+      </li>
+    <% end %>
+  </ul>
+  <% end %>
+  <% if overview.hidden_count.positive? %>
+    <%= button_to t("households.cards.show_hidden", count: overview.hidden_count), dashboard_card_path("all"), method: :patch, params: { hidden: 0, return_to: household.id },
+          form: { class: "inline" }, class: "cursor-pointer text-sm text-blue-700 hover:underline", data: { testid: "show-hidden" } %>
+  <% end %>
+</div>
+<% end %>
+<p class="text-right text-sm"><%= link_to "#{t("households.cards.settings")} ›", household_settings_path(household), class: "text-blue-700 hover:underline" %></p>

@@ -7,6 +7,7 @@ class HouseholdsController < ApplicationController
     authorize Current.household
     @to_pay = Records::ToPay.new(Current.household)
     @paid = Current.household.records.where(settled: true).where.not(paid_on: nil).order(paid_on: :desc, id: :desc).limit(3).includes(:category)
+    @overview = Dashboard::Overview.new(Current.household, user: Current.user, can_write: policy(Current.household).write?)
   end
 
   def create

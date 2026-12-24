@@ -12,6 +12,7 @@ Rails.application.routes.draw do
   resource :account, only: %i[show update]
   resource :avatar, only: %i[update destroy]
   resources :tips, only: :update # a first-time tip was shown (Current.user.seen_tips)
+  resources :dashboard_cards, only: :update # a ledger home starter card turned off or on (Current.user.dashboard_hidden)
   resources :settings_groups, only: :update # a Ledger settings menu group folded or opened (Current.user.settings_folded)
   get "avatars/:user_id" => "avatars#show", as: :user_avatar
   namespace :account do

@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.79.0"
+  date: 2026-12-24
+  en:
+    - "New ledger home. The name and your role sit on one line, Bills stays on top, and under it there's a card for Spending (your own month, compared with last month), Supplies (what to buy and when it runs out) and Vehicles (km/L and the last fill-up), each opening its tab. A part you don't use yet shows a dashed card to get started; tap its ✕ to hide it from your dashboard (Undo right away, or Show hidden cards later). It's kept on your account, so phone and computer match, and once you start using a part its real card shows. On a computer the cards share one row; on a phone each is one line, and on a small phone the number moves under the name. The Ledger setup buttons moved to Ledger Settings."
+  zh-TW:
+    - "新的帳本首頁。帳本名稱和你的角色放在同一行，帳單還是在最上面，下面多了花費（你自己這個月的花費，和上個月比較）、用品（要買什麼、什麼時候會用完）、車輛（油耗和上次加油）卡片，點了會打開那一頁。還沒用的功能會顯示虛線的開始卡片；點 ✕ 可以從首頁隱藏（可以馬上復原，之後也能按「顯示隱藏的卡片」）。設定會記在你的帳號，手機和電腦都一樣；開始使用那個功能後就會顯示它真正的卡片。電腦上卡片排成一列；手機上每張一行，小手機上數字會移到名稱下面。「帳本設定項目」的按鈕移到帳本設定裡。"
 - version: "1.78.1"
   date: 2026-12-24
   en:

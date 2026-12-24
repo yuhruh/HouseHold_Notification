@@ -1,0 +1,39 @@
+en:
+  households:
+    cards:
+      spending: "Spending · %{month}"
+      vs_last: "%{change} vs %{month} (%{total})"
+      top: "Most: %{kind} %{total}"
+      supplies: "Supplies"
+      nothing_to_buy: "Nothing to buy"
+      to_buy:
+        one: "1 to buy"
+        other: "%{count} to buy"
+      runs_out: "runs out ~%{date}"
+      buy_now: "buy now"
+      vehicles: "Vehicles · %{name}"
+      last_fill_up: "Last fill-up %{date} · %{litres} L"
+      no_fill_up: "No fill-ups yet"
+      month_fuel:
+        one: "%{month} fuel %{total} · 1 fill-up"
+        other: "%{month} fuel %{total} · %{count} fill-ups"
+      starter:
+        spending:
+          title: "Spending"
+          line: "Track everyday spending: lunch, a haircut, a taxi."
+          start: "Add first spending ›"
+        supplies:
+          title: "Supplies"
+          line: "Know when toilet paper, detergent and the like run out."
+          start: "Add first item ›"
+        vehicles:
+          title: "Vehicles"
+          line: "Log fill-ups and see km/L and fuel costs."
+          start: "Add a vehicle ›"
+      hide: "Hide %{part} from your dashboard"
+      hidden: "%{part} hidden from your dashboard."
+      undo: "Undo"
+      show_hidden:
+        one: "Show hidden card (1)"
+        other: "Show hidden cards (%{count})"
+      settings: "Ledger Settings"

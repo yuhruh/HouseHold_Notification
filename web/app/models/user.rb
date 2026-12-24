@@ -113,6 +113,23 @@ class User < ApplicationRecord
     self.settings_folded = folded ? (settings_folded - [ group ]) + [ group ] : settings_folded - [ group ]
   end
 
+  # Ledger home starter cards (Dashboard::Overview) a member can turn off
+  DASHBOARD_PARTS = %w[spending supplies vehicles].freeze
+
+  def dashboard_hidden?(part) = dashboard_hidden.include?(part)
+
+  # Hidden or shown again in SQL, like fold_settings_group!; "all" shows every one again
+  def hide_dashboard_part!(part, hidden)
+    if part == "all" && !hidden
+      self.class.where(id:).update_all(dashboard_hidden: [])
+      return self.dashboard_hidden = []
+    end
+    return unless DASHBOARD_PARTS.include?(part)
+    sql = hidden ? "array_append(array_remove(dashboard_hidden, ?), ?)" : "array_remove(dashboard_hidden, ?)"
+    self.class.where(id:).update_all([ "dashboard_hidden = #{sql}", *[ part ] * (hidden ? 2 : 1) ])
+    self.dashboard_hidden = hidden ? (dashboard_hidden - [ part ]) + [ part ] : dashboard_hidden - [ part ]
+  end
+
   def seen_tip?(key) = seen_tips.include?(key)
 
   # Appended in SQL, so two tips closed at once on two devices both stay seen

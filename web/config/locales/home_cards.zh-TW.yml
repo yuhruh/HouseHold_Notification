@@ -1,0 +1,39 @@
+zh-TW:
+  households:
+    cards:
+      spending: "花費 · %{month}"
+      vs_last: "比%{month} %{change}（%{total}）"
+      top: "最多：%{kind} %{total}"
+      supplies: "用品"
+      nothing_to_buy: "不用買"
+      to_buy:
+        one: "1 樣要買"
+        other: "%{count} 樣要買"
+      runs_out: "約 %{date} 用完"
+      buy_now: "現在就買"
+      vehicles: "車輛 · %{name}"
+      last_fill_up: "上次加油 %{date} · %{litres} 公升"
+      no_fill_up: "還沒有加油紀錄"
+      month_fuel:
+        one: "%{month}油錢 %{total} · 加油 1 次"
+        other: "%{month}油錢 %{total} · 加油 %{count} 次"
+      starter:
+        spending:
+          title: "花費"
+          line: "記下日常花費：午餐、剪頭髮、計程車。"
+          start: "記第一筆花費 ›"
+        supplies:
+          title: "用品"
+          line: "知道衛生紙、洗衣精這些什麼時候會用完。"
+          start: "新增第一樣用品 ›"
+        vehicles:
+          title: "車輛"
+          line: "記下加油，看油耗和油錢。"
+          start: "新增車輛 ›"
+      hide: "從首頁隱藏「%{part}」"
+      hidden: "已從首頁隱藏「%{part}」。"
+      undo: "復原"
+      show_hidden:
+        one: "顯示隱藏的卡片（1）"
+        other: "顯示隱藏的卡片（%{count}）"
+      settings: "帳本設定"

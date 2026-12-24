@@ -1,6 +1,7 @@
 <% content_for :title, Current.household.name %>
-<%# Ledger home: one Bills card (To Pay counts and the most urgent bills, then the last bills paid; side
-    by side on a computer) opening Bills › To Pay, and the ledger setup pages below %>
+<%# Ledger home: the ledger's name and your role on one line, one Bills card (To Pay counts and the most
+    urgent bills, then the last bills paid; side by side on a computer) opening Bills › To Pay, then a card
+    each for Spending, Supplies and Vehicles (households/_cards) %>
 <% household = Current.household %>
 <% today = @to_pay.today %>
 <% urgent = (@to_pay.overdue + @to_pay.soon).map { [ it, it.due_on ] } + @to_pay.maintenance.map { [ it, it.next_due_on ] } %>
@@ -10,9 +11,9 @@
 <% heading = "text-xs font-bold tracking-wide uppercase" %>
 <div class="w-full mx-auto max-w-3xl space-y-6 py-4">
   <%= render "shared/flash" %>
-  <div class="space-y-1">
-    <%= page_title("apartment.png", household.name) %>
-    <p class="text-center text-sm text-gray-600"><%= t(".role", role: t("roles.#{Current.membership.role}")) %></p>
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <h1 class="flex items-center gap-2.5 text-2xl font-bold"><%= image_tag "icons/apartment.png", alt: "", class: "h-8 w-8 object-contain" %><span><%= household.name %></span></h1>
+    <span class="rounded-full bg-gray-200 px-2.5 py-0.5 text-xs font-semibold text-gray-700"><%= t("roles.#{Current.membership.role}") %></span>
   </div>
 
   <%= link_to household_pending_path(household), class: "card-raised block overflow-hidden rounded-2xl bg-white text-gray-900" do %>
@@ -65,16 +66,5 @@
     </span>
   <% end %>
 
-  <section class="space-y-2.5" aria-labelledby="ledger-setup">
-    <h2 id="ledger-setup" class="<%= heading %> text-gray-600"><%= t(".setup") %></h2>
-    <ul class="grid grid-cols-3 gap-3">
-      <% [ [ "recurring.png", t(".templates"), household_recurring_templates_path(household) ],
-           [ "categories.png", t(".categories"), household_categories_path(household) ],
-           [ "payment.png", t(".payment_methods"), household_payment_methods_path(household) ] ].each do |icon, label, path| %>
-        <li><%= link_to path, class: "btn-press press-sm flex h-full min-h-18 flex-col items-center justify-center gap-1 rounded-xl bg-white px-1 py-2 text-center text-sm font-medium sm:flex-row sm:gap-2 sm:text-base" do %>
-          <%= image_tag "icons/#{icon}", alt: "", class: "h-7 w-7 object-contain" %><span><%= label %></span>
-        <% end %></li>
-      <% end %>
-    </ul>
-  </section>
+  <%= render "households/cards", overview: @overview %>
 </div>

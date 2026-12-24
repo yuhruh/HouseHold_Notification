@@ -399,7 +399,6 @@ zh-TW:
     create:
       created: "帳本已建立。"
     show:
-      role: "你的角色：%{role}"
       records: "記錄"
       payment_methods: "付款方式"
       categories: "類別"
@@ -433,7 +432,6 @@ zh-TW:
           other: "%{count} 天後到期"
         all_paid: "全部繳清了"
         none_yet: "還沒有帳單，可以用「新增記錄」新增。"
-      setup: "帳本設定項目"
   members:
     index:
       title: "成員"

@@ -399,7 +399,6 @@ en:
     create:
       created: "Your ledger is ready."
     show:
-      role: "Your role: %{role}"
       members: "Members"
       records: "Records"
       payment_methods: "Payment Methods"
@@ -433,7 +432,6 @@ en:
           other: "Due in %{count} days"
         all_paid: "Everything's paid"
         none_yet: "No bills yet. Add one with New Record."
-      setup: "Ledger Setup"
   members:
     index:
       title: "Members"

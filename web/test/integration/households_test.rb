@@ -50,7 +50,7 @@ class HouseholdsTest < ActionDispatch::IntegrationTest
     assert_equal households(:home), users(:google_only).reload.last_household
   end
 
-  test "ledger home: one Bills card with what's to pay and the last bills paid, then the setup pages" do
+  test "ledger home: one Bills card with what's to pay and the last bills paid, then Ledger Settings" do
     # Midday UTC: the same date in Taipei, where the page counts days
     travel_to Time.zone.local(2026, 10, 20, 12) do
       sign_in_as users(:alex)
@@ -65,7 +65,8 @@ class HouseholdsTest < ActionDispatch::IntegrationTest
         assert_select "span", "逾期 5 天"
         assert_select "span", /最近繳清/
       end
-      assert_select "a[href=?]", household_recurring_templates_path(household)
+      assert_select "main a[href=?]", household_recurring_templates_path(household), 0, "Ledger setup is in Ledger Settings"
+      assert_select "main a[href=?]", household_settings_path(household), /帳本設定/
       assert_select "main a[href=?]", household_dashboard_path(household), 0, "Expense Analysis only in the header and tab bar"
 
       late.update_columns(settled: true, paid_on: Date.current)

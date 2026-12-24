@@ -1,0 +1,9 @@
+<% content_for :title, t("household_settings.layout.general") %>
+<% content_for :settings_section do %>
+<div class="w-full mx-auto max-w-2xl space-y-8 py-4">
+  <%= render "shared/flash" %>
+  <%= page_title("settings.png", t("household_settings.layout.general")) %>
+  <%= render "household_settings/general_form", phone_page: true %>
+</div>
+<% end %>
+<%= render "household_settings/layout", current: :general %>

@@ -61,4 +61,33 @@ class SettingsGroupsTest < ActionDispatch::IntegrationTest
     assert_select "#{menu} #settings-group-accounts-menu", 0
     assert_select "#{menu} hr", 0
   end
+
+  test "on a phone the settings page is the list, General first, opening its own page with one back link" do
+    sign_in_en users(:alex)
+    get household_settings_path(@home)
+    assert_select "nav.md\\:hidden #settings-items-ledger-list li:first-child a[href=?][data-testid=settings-general-row]", general_household_settings_path(@home), text: /General.*TWD/m
+    assert_select "div.max-md\\:hidden form[action=?]", household_settings_path(@home), 1, "the form only from 768px"
+    assert_select "div.container a", text: "‹ Back to Dashboard"
+    assert_select "div.container.max-md\\:hidden", 0, "Back to Dashboard shows on a phone here"
+
+    get general_household_settings_path(@home)
+    assert_response :success
+    assert_select "h1", /General/
+    assert_select "div.container.max-md\\:hidden a", text: "‹ Back to Dashboard"
+    assert_select "p.md\\:hidden a[href=?]", household_settings_path(@home), text: /Ledger Settings/
+    assert_select "#{menu} a[aria-current=page]", text: "General"
+
+    patch household_settings_path(@home), params: { return_to: "general", household: { name: "Our Place", default_currency: "TWD", reminder_lead_days: 5 } }
+    assert_redirected_to general_household_settings_path(@home)
+    patch household_settings_path(@home), params: { return_to: "general", household: { name: "", default_currency: "TWD", reminder_lead_days: 5 } }
+    assert_response :unprocessable_content
+    assert_select "input[name=return_to][value=general]"
+  end
+
+  test "other settings pages hide Back to Dashboard on a phone" do
+    sign_in_en users(:alex)
+    get activity_household_settings_path(@home)
+    assert_select "div.container.max-md\\:hidden a", text: "‹ Back to Dashboard"
+    assert_select "p.md\\:hidden a[href=?]", household_settings_path(@home)
+  end
 end

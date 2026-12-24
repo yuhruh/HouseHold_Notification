@@ -24,6 +24,9 @@ en:
     layout:
       label: "Ledger settings sections"
       general: "General"
+      general_summary:
+        one: "%{name} · %{currency} · 1 day before"
+        other: "%{name} · %{currency} · %{count} days before"
       gas: "Gas"
       electricity: "Electricity"
       water: "Water"

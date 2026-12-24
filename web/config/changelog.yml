@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.78.1"
+  date: 2026-12-24
+  en:
+    - "Ledger settings on a phone: the settings page is now just the list, with General first and what it's set to (name · currency · days before). General opens on its own page like every other section. Pages inside settings show one back link, ‹ Ledger Settings, instead of also ‹ Back to Dashboard."
+  zh-TW:
+    - "手機上的帳本設定：設定頁現在只有清單，「一般」排第一，並顯示目前的設定（名稱 · 幣別 · 提前天數）。「一般」和其他項目一樣會打開自己的頁面。設定裡的各頁只會有一個返回連結「‹ 帳本設定」，不再同時出現「‹ 回到首頁」。"
 - version: "1.78.0"
   date: 2026-12-24
   en:

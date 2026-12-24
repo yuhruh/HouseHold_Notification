@@ -17,7 +17,8 @@
   <% spending = Current.household && controller_path == "spending_imports" %>
   <%# A page can put its own buttons at the end of this line (an item page on a phone: star and Edit) %>
   <% actions = content_for(:back_actions) %>
-  <div class="container mx-auto px-4 pt-4 text-sm<%= " flex items-center justify-between gap-3" if actions %>">
+  <%# A page can hide it on a phone (Ledger settings pages, which have ‹ Ledger Settings instead) %>
+  <div class="container mx-auto px-4 pt-4 text-sm<%= " flex items-center justify-between gap-3" if actions %> <%= content_for(:back_class) %>">
     <% if from %>
       <%= link_to t("layouts.back_previous"), household_record_path(Current.household, from), class: "text-blue-700 hover:underline" %>
     <% elsif supplies %>

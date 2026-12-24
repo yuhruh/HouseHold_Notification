@@ -37,6 +37,7 @@ Rails.application.routes.draw do
     resources :members, only: :index
     resources :member_devices, only: :destroy
     resource :settings, only: %i[show update], controller: "household_settings" do
+      get :general
       get :backup
       get :activity
       get :danger

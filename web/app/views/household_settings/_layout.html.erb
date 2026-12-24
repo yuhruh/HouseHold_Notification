@@ -2,11 +2,16 @@
     this is rendered with `current`. From 768px a menu of every section sits at the left, the page
     you're on tinted; on a phone the settings page lists the sections under its form, and each other
     section links back to it. Owner-only sections are left out for everyone else.
+    `list: true` is the settings page itself: on a phone it shows only the list (General first, opening
+    household_settings/general) and ‹ Back to Dashboard; every other page shows only ‹ Ledger Settings.
     The sections sit in groups (Ledger, Bills, Company accounts, Data) that each member can fold; what's
     folded is kept on the account (User#settings_folded, SettingsGroupsController), so it opens the same
     way next time on any device. The group holding the page you're on always shows open. Danger zone
     sits alone below a line %>
 <% household = Current.household %>
+<% list = local_assigns[:list] %>
+<%# On a phone only one back link: ‹ Ledger Settings below, not ‹ Back to Dashboard (layouts/_back_link) %>
+<% content_for :back_class, "max-md:hidden" unless list %>
 <% owner = policy(household).manage? %>
 <% writer = policy(household).write? %>
 <% groups = [
@@ -51,21 +56,24 @@
   </nav>
 
   <div class="min-w-0 flex-1">
-    <% unless current == :general %>
+    <% unless list %>
       <p class="pt-4 md:hidden"><%= link_to "‹ #{t("layouts.header.household_settings")}", household_settings_path(household), class: "text-sm text-blue-700" %></p>
     <% end %>
     <%= yield :settings_section %>
-    <% if current == :general %>
+    <% if list %>
       <nav aria-label="<%= t("household_settings.layout.label") %>" class="mx-auto max-w-2xl space-y-1 pb-4 md:hidden">
         <% groups.each do |key, label, items| %>
-          <% items = items.reject { |k, *| k == :general } %>
-          <% next if items.empty? %>
           <% open = !Current.user.settings_folded?(key) %>
           <%= settings_group_heading(key, label, items.size, open, "list") %>
           <ul id="settings-items-<%= key %>-list" data-settings-groups-target="items" data-key="<%= key %>" class="divide-y rounded-xl border-2 border-(--card-line) bg-white <%= 'hidden' unless open %>">
-            <% items.each do |_, icon, name, path| %>
-              <li><%= link_to path, class: "#{row} justify-between" do %>
-                <span class="flex items-center gap-3"><%= nav_label(icon, name) %></span><span aria-hidden="true" class="text-gray-500">›</span>
+            <% items.each do |item, icon, name, path| %>
+              <% general = item == :general %>
+              <li><%= link_to (general ? general_household_settings_path(household) : path), class: "#{row} justify-between", data: ({ testid: "settings-general-row" } if general) do %>
+                <span class="flex items-center gap-3"><%= nav_label(icon, name) %></span>
+                <span class="flex min-w-0 items-center gap-2">
+                  <% if general %><span class="truncate text-sm text-gray-500"><%= t("household_settings.layout.general_summary", name: household.name, currency: household.default_currency, count: household.reminder_lead_days) %></span><% end %>
+                  <span aria-hidden="true" class="text-gray-500">›</span>
+                </span>
               <% end %></li>
             <% end %>
           </ul>

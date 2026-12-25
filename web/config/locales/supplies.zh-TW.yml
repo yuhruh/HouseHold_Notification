@@ -165,6 +165,27 @@ zh-TW:
       blank: "請輸入單位名稱。"
       not_inside: "%{unit}不能放在包裝裡面，請在「單位」選它。"
   supplies:
+    expiry_calc:
+      open: "只有製造日期？幫你算 ›"
+      open_short: "製造日期＋保存期限 ›"
+      made: "製造日期"
+      lasts: "保存期限"
+      unit: "天、個月或年"
+      units:
+        days: "天"
+        months: "個月"
+        years: "年"
+      unit_words:
+        days:
+          one: "天"
+          other: "天"
+        months:
+          one: "個月"
+          other: "個月"
+        years:
+          one: "年"
+          other: "年"
+      done: "✓ 製造 %{made} ＋ %{lasts} ＝ %{expires} 到期"
     open_box:
       now: "現在：%{left}"
       left: "%{boxes} ＋ 開封的那%{word}還有 %{rest}"

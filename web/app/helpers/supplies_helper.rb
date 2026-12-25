@@ -215,4 +215,14 @@ module SuppliesHelper
       safe_join(parts, " ")
     end
   end
+
+  # The data for the element holding an Expires field and its "work it out" box (supplies/_expiry_calc)
+  def supply_expiry_calc_data
+    words = { done: t("supplies.expiry_calc.done") }
+    %w[days months years].each { |u| words[u] = { one: t("supplies.expiry_calc.unit_words.#{u}", count: 1), other: t("supplies.expiry_calc.unit_words.#{u}", count: 2) } }
+    { controller: "expiry-calc", expiry_calc_locale_value: I18n.locale, expiry_calc_words_value: words.to_json }
+  end
+
+  # The Expires date field's own data: typing in it keeps that date
+  def supply_expires_field_data = { expiry_calc_target: "expires", action: "input->expiry-calc#typed" }
 end

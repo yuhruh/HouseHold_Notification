@@ -60,10 +60,11 @@
           <%= p.text_field :store, maxlength: 60, class: field %>
         </div>
         <div class="col-span-2 has-[>[hidden]]:hidden"><%= render "supplies/paid_panel", form: p, record: purchase %></div>
-        <div class="col-span-2">
+        <%= tag.div class: "col-span-2", data: supply_expiry_calc_data do %>
           <%= p.label :expires_on, t("supplies.purchases.form.expires_on"), class: "block text-sm font-medium" %>
-          <%= p.date_field :expires_on, class: field %>
-        </div>
+          <%= p.date_field :expires_on, class: field, data: supply_expires_field_data %>
+          <%= render "supplies/expiry_calc", base: p.field_id(:expires_on) %>
+        <% end %>
         <% unless supply.new_record? %>
           <div class="col-span-2" data-controller="brand-name" data-brand-name-item-value="<%= supply.name %>">
             <%= p.label :product_name, t("supplies.purchases.form.product_name"), class: "block text-sm font-medium" %>

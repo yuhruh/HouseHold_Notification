@@ -40,7 +40,16 @@ class SupplyReceiptTest < ActionDispatch::SystemTestCase
       assert_selector "button", text: "Untick all"
       uncheck "invoices[0][lines][1][add]"
       assert_text "Adding 1 of 2 lines"
-      find("input[name='invoices[0][lines][0][expires_on]']").set(Date.new(2028, 1, 15))
+      # Only a made date on the pack: made + lasts works Expires out; typing a date of their own wins
+      expires = find("input[name='invoices[0][lines][0][expires_on]']")
+      click_on "made + lasts ›", match: :first
+      box = find("[data-expiry-calc-box]:not([hidden])")
+      page.execute_script("arguments[0].value = '2025-07-15'; arguments[0].dispatchEvent(new Event('input', { bubbles: true }))", box.find("input[type=date]"))
+      box.fill_in "Lasts", with: "30"
+      box.select "months"
+      assert_equal "2028-01-15", expires.value
+      page.save_screenshot(File.join(ENV["EXPIRY_SHOTS"], "4-invoice.png")) if ENV["EXPIRY_SHOTS"]
+      expires.set(Date.new(2028, 1, 15))
     end
     click_on "Save 1 item"
     assert_text "Saved 1 purchase from 1 invoice", wait: 10

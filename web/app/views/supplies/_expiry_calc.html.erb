@@ -1,0 +1,28 @@
+<%# Under an Expires field (inside its data-controller="expiry-calc"): the link that opens Made on + Lasts,
+    and that box. Its fields have no name, so only Expires is sent (expiry_calc_controller.js).
+    base: the Expires field's id, for the helper fields' ids. compact: the smaller invoice-line look %>
+<% compact = local_assigns[:compact] %>
+<% small = "w-full rounded-md border border-gray-400 bg-white px-2 #{compact ? 'py-1' : 'py-1.5'} text-sm" %>
+<button type="button" class="cursor-pointer text-sm font-bold text-blue-800 underline-offset-2 hover:underline <%= compact ? '' : 'mt-1' %>"
+        data-expiry-calc-target="opener" data-action="expiry-calc#open"><%= t(compact ? "supplies.expiry_calc.open_short" : "supplies.expiry_calc.open") %></button>
+<div class="@container rounded-xl border-[1.5px] border-blue-200 bg-blue-50 p-2.5 <%= compact ? 'basis-full' : 'mt-2' %>" data-expiry-calc-target="box" data-expiry-calc-box hidden>
+  <div class="grid grid-cols-2 items-end gap-2 @xs:grid-cols-[minmax(0,1.3fr)_minmax(0,.6fr)_minmax(0,.8fr)]">
+    <div class="col-span-2 @xs:col-span-1">
+      <label for="<%= base %>_made" class="block text-xs font-semibold text-gray-800"><%= t("supplies.expiry_calc.made") %></label>
+      <input type="date" id="<%= base %>_made" max="<%= Current.household.today.iso8601 %>" class="<%= small %>"
+             data-expiry-calc-target="made" data-action="input->expiry-calc#work change->expiry-calc#work">
+    </div>
+    <div>
+      <label for="<%= base %>_lasts" class="block text-xs font-semibold text-gray-800"><%= t("supplies.expiry_calc.lasts") %></label>
+      <input type="number" id="<%= base %>_lasts" min="1" max="9999" step="1" inputmode="numeric" class="<%= small %>"
+             data-expiry-calc-target="length" data-action="input->expiry-calc#work">
+    </div>
+    <div>
+      <label for="<%= base %>_unit" class="sr-only"><%= t("supplies.expiry_calc.unit") %></label>
+      <select id="<%= base %>_unit" class="<%= small %>" data-expiry-calc-target="unit" data-action="change->expiry-calc#work">
+        <% %w[days months years].each do |unit| %><option value="<%= unit %>" <%= "selected" if unit == "years" %>><%= t("supplies.expiry_calc.units.#{unit}") %></option><% end %>
+      </select>
+    </div>
+  </div>
+  <p class="mt-1.5 text-sm font-bold text-green-800 empty:hidden" data-expiry-calc-target="result" aria-live="polite"></p>
+</div>

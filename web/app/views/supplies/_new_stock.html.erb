@@ -60,10 +60,11 @@
             <%= p.label :store, t("supplies.purchases.form.store"), class: "block text-sm font-medium" %>
             <%= p.text_field :store, maxlength: 60, class: field %>
           </div>
-          <div class="col-span-2">
+          <%= tag.div class: "col-span-2", data: supply_expiry_calc_data do %>
             <%= p.label :expires_on, t("supplies.purchases.form.expires_on"), class: "block text-sm font-medium" %>
-            <%= p.date_field :expires_on, class: field %>
-          </div>
+            <%= p.date_field :expires_on, class: field, data: supply_expires_field_data %>
+            <%= render "supplies/expiry_calc", base: p.field_id(:expires_on) %>
+          <% end %>
           <div class="col-span-2 has-[>[hidden]]:hidden"><%= render "supplies/pack_size_field", form: p, supply:, hidden: !supply.in_packs? %></div>
           <label class="col-span-2 flex items-center gap-2 text-sm"><%= check_box_tag :add_to_ledger, "1", params[:add_to_ledger] == "1" %> <%= t("supplies.purchases.form.add_to_ledger") %></label>
         </div>
@@ -83,10 +84,11 @@
       <%= fields_for :stock, stock do |s| %>
         <div class="mt-3 grid grid-cols-2 gap-3">
           <div class="col-span-2 has-[>[hidden]]:hidden"><%= render "supplies/pack_size_field", form: s, supply:, hidden: !supply.in_packs? %></div>
-          <div class="col-span-2">
+          <%= tag.div class: "col-span-2", data: supply_expiry_calc_data do %>
             <%= s.label :expires_on, t("supplies.purchases.form.expires_on"), class: "block text-sm font-medium" %>
-            <%= s.date_field :expires_on, disabled: !had, class: field %>
-          </div>
+            <%= s.date_field :expires_on, disabled: !had, class: field, data: supply_expires_field_data %>
+            <%= render "supplies/expiry_calc", base: s.field_id(:expires_on) %>
+          <% end %>
         </div>
       <% end %>
       <p class="mt-2 text-xs text-gray-600"><%= t("supplies.form.stock_had_more_hint") %></p>

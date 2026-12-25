@@ -165,6 +165,28 @@ en:
       blank: "Type the unit's name."
       not_inside: "%{unit} can't be inside a pack. Pick it under Counted in instead."
   supplies:
+    # Expires worked out from a made date + shelf life (supplies/_expiry_calc)
+    expiry_calc:
+      open: "Only a made date on it? Work it out ›"
+      open_short: "made + lasts ›"
+      made: "Made on"
+      lasts: "Lasts"
+      unit: "Days, months or years"
+      units:
+        days: "days"
+        months: "months"
+        years: "years"
+      unit_words:
+        days:
+          one: "day"
+          other: "days"
+        months:
+          one: "month"
+          other: "months"
+        years:
+          one: "year"
+          other: "years"
+      done: "✓ Made %{made} + %{lasts} = expires %{expires}"
     # "＋ New unit…" at the end of a unit list, and its small box (supplies/_new_unit_box)
     # Counted in pieces, bought in boxes of one size: boxes and the open one (Supplies::OpenBox)
     open_box:

@@ -122,10 +122,11 @@
             <%= form.label :purchased_on, t("supplies.purchases.form.purchased_on"), class: "block text-sm font-medium" %>
             <%= form.date_field :purchased_on, required: true, max: Current.household.today, class: field, data: { paid_currency_target: "date", action: "change->paid-currency#refresh" } %>
           </div>
-          <div>
+          <%= tag.div class: "has-[[data-expiry-calc-box]:not([hidden])]:col-span-2", data: supply_expiry_calc_data do %>
             <%= form.label :expires_on, t("supplies.purchases.form.expires_on"), class: "block text-sm font-medium" %>
-            <%= form.date_field :expires_on, class: field %>
-          </div>
+            <%= form.date_field :expires_on, class: field, data: supply_expires_field_data %>
+            <%= render "supplies/expiry_calc", base: form.field_id(:expires_on) %>
+          <% end %>
         </div>
         <div>
           <%= form.label :store, t("supplies.purchases.form.store"), class: "block text-sm font-medium" %>

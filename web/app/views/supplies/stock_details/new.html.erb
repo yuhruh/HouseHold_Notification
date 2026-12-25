@@ -29,10 +29,11 @@
         </div>
       </div>
       <p class="-mt-2 text-xs text-gray-600"><%= t("supplies.stock_details.new.bought_on_hint", date: l(@details.last_day, format: :long)) %> <%= t("supplies.stock_details.new.quantity_hint", left: amount) %></p>
-      <div>
+      <%= tag.div data: supply_expiry_calc_data do %>
         <%= form.label :expires_on, t("supplies.stock_details.new.expires_on"), class: "block text-sm font-medium" %>
-        <%= form.date_field :expires_on, class: field %>
-      </div>
+        <%= form.date_field :expires_on, class: field, data: supply_expires_field_data %>
+        <%= render "supplies/expiry_calc", base: form.field_id(:expires_on) %>
+      <% end %>
       <div data-controller="brand-name" data-brand-name-item-value="<%= @supply.name %>">
         <%= form.label :product_name, t("supplies.stock_details.new.product_name"), class: "block text-sm font-medium" %>
         <%= form.text_field :product_name, maxlength: Priced::PRODUCT_NAME_MAX, placeholder: @supply.name, class: field,
@@ -89,10 +90,11 @@
           <%= form.label :quantity, t("supplies.stock_details.new.quantity", unit:), class: "block text-sm font-medium" %>
           <%= form.number_field :quantity, min: 1, step: 1, required: true, inputmode: "numeric", class: field %>
         </div>
-        <div>
+        <%= tag.div class: "has-[[data-expiry-calc-box]:not([hidden])]:col-span-2", data: supply_expiry_calc_data do %>
           <%= form.label :expires_on, t("supplies.stock_details.new.expires_on"), class: "block text-sm font-medium" %>
-          <%= form.date_field :expires_on, class: field %>
-        </div>
+          <%= form.date_field :expires_on, class: field, data: supply_expires_field_data %>
+          <%= render "supplies/expiry_calc", base: form.field_id(:expires_on) %>
+        <% end %>
       </div>
       <p class="-mt-2 text-xs text-gray-600"><%= t("supplies.stock_details.new.quantity_hint", left: amount) %></p>
       <%= render "supplies/stock_details/ledger_box", hidden: false %>

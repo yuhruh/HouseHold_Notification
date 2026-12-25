@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.84.0"
+  date: 2026-12-25
+  en:
+    - "Supplies: for packages that print only a made date and a shelf life, tap “Only a made date on it? Work it out” under Expires. Fill in Made on and how long it lasts (days, months or years) and Expires fills itself in, e.g. made Jan 13, 2025 + 3 years = Jan 13, 2028. You can still type the expiry date yourself. Works on Restock, Correct a purchase, Add stock, Stock details and receipt lines."
+  zh-TW:
+    - "日用品：包裝上只印製造日期和保存期限的，點到期日下方的「只有製造日期？幫你算」，填入製造日期和保存期限（天、個月或年），到期日就會自動填好，例如 2025年1月13日製造 ＋ 3 年 ＝ 2028年1月13日。也可以照舊直接輸入到期日。補貨、修正購買、新增庫存、庫存明細和發票的每一項都能用。"
 - version: "1.83.1"
   date: 2026-12-25
   en:

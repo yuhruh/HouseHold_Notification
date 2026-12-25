@@ -31,7 +31,6 @@
     <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-6">
       <section class="min-w-0 space-y-3" aria-label="<%= t(".calendar", month: month_name) %>">
         <%= render "month_bar", link_for:, month_name: %>
-        <div class="lg:hidden"><%= render "summary", month_name: %></div>
         <% if @kind %>
           <p class="flex flex-wrap items-center gap-2 text-sm font-bold text-gray-700" data-spending-filter>
             <%= t(".showing") %>

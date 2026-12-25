@@ -41,9 +41,14 @@ class SpendingTest < ActionDispatch::SystemTestCase
     @home.spendings.create!(user: @alex, kind: @food, spent_on: old, amount: 4_321, note: "舊的午餐")
     sign_in
     visit household_spendings_path(@home)
+    # The month's name is the heading: tapping it opens the month and year picks
+    assert_selector "[data-spending-month-picker] h2", text: @today.strftime("%B %Y")
+    assert_no_selector "select#spending_pick_year"
+    find("[data-spending-month-picker] summary").click
     shot "month-pick-phone"
     select old.year.to_s, from: "spending_pick_year"
     assert_selector "[data-spending-month]", text: Date.new(old.year, @today.month, 1).strftime("%B %Y"), visible: :all
+    find("[data-spending-month-picker] summary").click unless page.has_selector?("select#spending_pick_month", wait: 1)
     select "Nov", from: "spending_pick_month"
     assert_selector "[data-spending-calendar] a[data-spending-day='#{old.iso8601}']", text: "4.3k"
     assert_current_path(/m=11&y=#{old.year}/)
@@ -52,6 +57,7 @@ class SpendingTest < ActionDispatch::SystemTestCase
 
     page.current_window.resize_to(1280, 900)
     visit household_spendings_path(@home)
+    find("[data-spending-month-picker] summary").click
     assert_selector "select#spending_pick_month"
     shot "month-pick-computer"
   end
@@ -63,8 +69,10 @@ class SpendingTest < ActionDispatch::SystemTestCase
     sign_in
     visit household_spendings_path(@home)
     assert_no_selector "[data-spending-find]"
-    find("a[data-spending-find-toggle]").click
+    # "Search your spending…" opens Find with the cursor already in its box
+    click_on "Search your spending…"
     assert_selector "[data-spending-find] input[name=q]"
+    assert_equal "spending_find_q", page.evaluate_script("document.activeElement.id")
     assert_no_selector "[data-spending-calendar]"
     fill_in "spending_find_q", with: "牛肉"
     assert_selector "[data-spending-find-total]", text: /2 found/

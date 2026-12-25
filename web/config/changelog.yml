@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.85.0"
+  date: 2026-12-25
+  en:
+    - "Spending: the top of the month is easier to read at a glance. The month is the heading (‹ December 2026 ›, tap its name to pick a month and year), the total sits right under it (“NT$63,014 spent”), then one big Add spending button and a “Search your spending…” box that opens Find. Import and Export are small links under them. Everything gets smaller on smaller screens, so a phone no longer looks crowded; a computer keeps the total in the side column."
+  zh-TW:
+    - "花費：月份上方一眼就看得懂。月份變成標題（‹ 2026年12月 ›，點名稱就能選月份和年份），總額就在下面（「花了 NT$63,014」），接著是一個大大的「記一筆花費」按鈕和「搜尋你的花費…」框，點了就會打開搜尋。匯入和匯出變成下方的小連結。螢幕越小，按鈕和字也跟著變小，手機上不再擠成一團；電腦上的總額仍在右邊欄。"
 - version: "1.84.0"
   date: 2026-12-25
   en:

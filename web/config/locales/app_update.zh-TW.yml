@@ -9,6 +9,7 @@ zh-TW:
     checking: "檢查中…"
     latest: "已是最新版本。"
     updating: "發現新版本，正在更新…"
+    updating_to: "↻ 正在更新至 %{version}（你在另一台裝置上檢查了更新）…"
     failed: "無法檢查更新，請連上網路後再試一次。"
   abouts:
     show:
@@ -18,5 +19,5 @@ zh-TW:
       new: "新"
       current: "目前版本"
       check_updates: "檢查更新"
-      auto_update_hint: "開啟應用程式時也會自動檢查，有新版本會自動更新。"
+      auto_update_hint: "開啟應用程式時也會自動檢查，有新版本會自動更新。在這裡檢查，你的其他裝置下次打開時也會跟著更新。"
       whats_new: "更新內容"

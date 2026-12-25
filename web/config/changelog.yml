@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.87.0"
+  date: 2026-12-26
+  en:
+    - "Check For Updates now updates your other devices too. Press it on your phone and your computer follows by itself: the moment you come back to it (or within 5 minutes if it's on screen), it shows “Updating to …” and reloads right where you were, with no press there. A phone or computer that was closed opens on the new version. And even with no press, an app left open now updates itself once it's been untouched for 20 seconds. If you're in the middle of typing, nothing reloads: it offers Update Now for when you've saved."
+  zh-TW:
+    - "「檢查更新」現在也會更新你的其他裝置。在手機上按一下，電腦就會自己跟上：你一回到電腦（或畫面開著時 5 分鐘內），就會顯示「正在更新至…」並在原本的位置重新載入，不用再按一次。關著的手機或電腦打開時就是新版本。就算沒按，開著的應用程式只要 20 秒沒被碰到，也會自己更新。如果你正在輸入，就不會重新載入，而是顯示「立即更新」，等你儲存後再按。"
 - version: "1.86.0"
   date: 2026-12-25
   en:

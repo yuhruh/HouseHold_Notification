@@ -208,6 +208,7 @@ Rails.application.routes.draw do
   # PWA
   get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
   get "version" => "app_versions#show", as: :app_version
+  post "version/everywhere" => "app_versions#everywhere", as: :app_version_everywhere
   # From the setup email: the ledger's forwarding address with a Copy button, no sign-in
   get "forward/:token" => "forwarding_addresses#show", as: :forwarding_address, constraints: { token: /[a-z0-9]{10}/ }
   get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker

@@ -47,4 +47,44 @@ class AppVersionFlowTest < ActionDispatch::IntegrationTest
     get about_path
     assert_redirected_to new_session_path
   end
+
+  test "Check For Updates tells your other devices: the version check then carries when you pressed" do
+    get app_version_path
+    assert_nil response.parsed_body["everywhere_at"]
+
+    sign_in_as users(:alex)
+    get app_version_path
+    assert_nil response.parsed_body["everywhere_at"]
+
+    freeze_time do
+      post app_version_everywhere_path
+      assert_response :no_content
+      assert_equal Time.current, users(:alex).reload.update_everywhere_at
+      get app_version_path
+      assert_equal (Time.current.to_f * 1000).to_i, response.parsed_body["everywhere_at"]
+    end
+  end
+
+  test "pressing needs you signed in, and the shared demo account doesn't tell anyone" do
+    post app_version_everywhere_path
+    assert_redirected_to new_session_path
+
+    demo = users(:alex)
+    demo.update!(demo: true)
+    sign_in_as demo
+    post app_version_everywhere_path
+    assert_response :no_content
+    assert_nil demo.reload.update_everywhere_at
+    get about_path
+    assert_select "body[data-app-update-everywhere-url-value]", count: 0
+  end
+
+  test "every page says when it was rendered and where a press goes" do
+    sign_in_as users(:alex)
+    freeze_time do
+      get about_path
+      assert_select "body[data-app-update-rendered-value=?][data-app-update-everywhere-url-value=?]", (Time.current.to_f * 1000).to_i.to_s, app_version_everywhere_path
+      assert_select "[data-app-update-target=bar][hidden]"
+    end
+  end
 end

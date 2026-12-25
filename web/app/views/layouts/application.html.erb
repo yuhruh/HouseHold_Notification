@@ -29,7 +29,10 @@
   <% tips = authenticated? && Current.household ? { controller: " tips", list: page_tips.to_json, url: tip_path("KEY"),
            strings: { next: t("tips.next"), got_it: t("tips.got_it"), step: t("tips.step", n: "%{n}", total: "%{total}") }.to_json } : nil %>
   <body data-controller="app-update supplies-view<%= tips&.dig(:controller) %>"<% if tips %> data-tips-list-value="<%= tips[:list] %>" data-tips-url-value="<%= tips[:url] %>" data-tips-strings-value="<%= tips[:strings] %>"<% end %> data-supplies-view-list-value="<%= household_supplies_path(Current.household) if Current.household %>" data-app-update-url-value="<%= app_version_path %>" data-app-update-version-value="<%= AppVersion.current %>"
-        data-app-update-build-value="<%= AppVersion.build %>" data-app-update-strings-value="<%= t("app_update").slice(:updated, :updated_short, :ready, :checking, :latest, :updating, :failed).to_json %>">
+        data-app-update-build-value="<%= AppVersion.build %>"<% if authenticated? %> data-app-update-rendered-value="<%= (Time.current.to_f * 1000).to_i %>"<% end %><% if authenticated? && !demo_account? %> data-app-update-everywhere-url-value="<%= app_version_everywhere_path %>"<% end %>
+        data-app-update-strings-value="<%= t("app_update").slice(:updated, :updated_short, :ready, :checking, :latest, :updating, :updating_to, :failed).to_json %>">
+    <%# Check For Updates was pressed on another of your devices: shown for the moment before the reload %>
+    <div hidden data-app-update-target="bar" role="status" class="fixed inset-x-0 top-0 z-50 bg-blue-100 px-4 py-2 text-center text-sm font-semibold text-gray-900 shadow-[0_2px_0_var(--color-gray-800)]"></div>
     <% if authenticated? %>
       <%= render "layouts/header" %>
       <%= render "layouts/demo_bar" if demo_account? %>

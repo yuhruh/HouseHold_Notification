@@ -9,6 +9,7 @@ en:
     checking: "Checking…"
     latest: "You have the latest version."
     updating: "New version found, updating…"
+    updating_to: "↻ Updating to %{version} (you checked for updates on another device)…"
     failed: "Couldn't check for updates. Try again when you're online."
   abouts:
     show:
@@ -18,5 +19,5 @@ en:
       new: "New"
       current: "Your Version"
       check_updates: "Check For Updates"
-      auto_update_hint: "The app also checks by itself when you open it, and updates automatically."
+      auto_update_hint: "The app also checks by itself when you open it, and updates automatically. Checking here also updates your other devices: the next time each one is on screen."
       whats_new: "What's New"

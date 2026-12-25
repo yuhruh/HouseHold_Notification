@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.83.1"
+  date: 2026-12-25
+  en:
+    - "Spending: the amounts in the month's day cells no longer spill out on tablets and small computers, with or without a kind chosen. From 550px wide a cell shows the full amount without NT$ (the month total above says it), its size following the cell's width; phones still show 2.3k."
+  zh-TW:
+    - "花費：月曆每一天的金額在平板和小螢幕電腦上不會再超出格子，選了類別也一樣。螢幕寬 550px 以上，格子裡顯示完整金額但不加 NT$（上方的月總計有寫），字的大小跟著格子寬度調整；手機一樣顯示 2.3k。"
 - version: "1.83.0"
   date: 2026-12-25
   en:

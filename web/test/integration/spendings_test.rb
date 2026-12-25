@@ -24,7 +24,8 @@ class SpendingsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-spending-month]", "2026年12月"
     assert_select "[data-spending-summary]", text: /12月 NT\$965.*今天 NT\$185/m
-    assert_select "[data-spending-calendar] a[data-spending-day='2026-12-16']", text: /NT\$780/
+    # A cell's amount has no currency sign (the month total says it); the day's label keeps it
+    assert_select "[data-spending-calendar] a[data-spending-day='2026-12-16'][aria-label$='· NT$780'] [data-spending-amount] span.hidden", "780"
     assert_select "[data-spending-calendar] a[data-spending-day='2026-12-18']", 0, "no day after today to pick"
     # Today is shown on a computer; a tapped day opens on a phone too
     assert_select "[data-spending-day='2026-12-17']", text: /午餐 便當/
@@ -42,7 +43,7 @@ class SpendingsTest < ActionDispatch::IntegrationTest
     get household_spendings_path(@home, month: "2026-12", kind: @food.id)
     assert_select "[data-spending-filter]", text: /餐飲/
     assert_select "[data-spending-summary]", text: /餐飲 NT\$280.*共 NT\$780/m
-    assert_select "a[data-spending-day='2026-12-16']", text: /NT\$280/
+    assert_select "a[data-spending-day='2026-12-16'] [data-spending-amount] span.hidden", "280"
     assert_select "a[data-spending-kind=?][aria-pressed=true]", @food.id.to_s
   end
 
@@ -132,7 +133,7 @@ class SpendingsTest < ActionDispatch::IntegrationTest
 
     get household_spendings_path(@home, y: "2023", m: "4")
     assert_select "[data-spending-month]", "2023年4月"
-    assert_select "[data-spending-calendar] a[data-spending-day='2023-04-02']", text: /NT\$99/
+    assert_select "[data-spending-calendar] a[data-spending-day='2023-04-02'] [data-spending-amount]", text: /99/
     get household_spendings_path(@home, y: "2019", m: "13")
     assert_select "[data-spending-month]", "2026年12月", "a month that isn't one: this month"
 

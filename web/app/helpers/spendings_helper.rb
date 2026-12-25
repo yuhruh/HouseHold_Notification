@@ -3,6 +3,12 @@ module SpendingsHelper
   # In the household's currency: NT$8,240
   def spending_money(amount) = money(amount, Current.household.default_currency)
 
+  # The amount without its currency sign, for a calendar cell: 11,277 (12.50 in a currency with cents)
+  def spending_number(amount)
+    entry = Supplies::Currency[Current.household.default_currency] || Supplies::Currency["TWD"]
+    money(amount, Current.household.default_currency).delete_prefix(entry.symbol)
+  end
+
   # A phone's calendar cell is narrow: 815, then 1.2k from a thousand up
   def spending_short(amount)
     amount >= 1000 ? "#{number_with_precision(amount / 1000.0, precision: 1)}k" : number_with_delimiter(amount.round)

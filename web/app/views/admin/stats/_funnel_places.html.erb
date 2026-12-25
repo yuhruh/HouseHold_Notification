@@ -1,13 +1,14 @@
 <%# How far new visitors got, by where they came from: one line per place (All first), its 7 steps as small
     upright bars on one scale (All's new visitors is the tallest), each with its number, and how many signed
-    up at the end. On a phone the bars go under the name. rows: Analytics::Stats#funnel_by_place %>
+    up at the end. On a phone the bars go under the name. The step names lean over their columns, so they
+    never run into each other however narrow the card. rows: Analytics::Stats#funnel_by_place %>
 <% steps = Analytics::Stats::FUNNEL %>
 <% top = rows.first[:steps][:visited].nonzero? || 1 %>
 <div class="text-sm" data-funnel-places>
   <div class="grid grid-cols-1 gap-x-2 sm:grid-cols-[8rem_1fr_5.5rem]" aria-hidden="true">
     <span class="hidden sm:block"></span>
-    <span class="grid grid-cols-7 text-center text-[11px] leading-3 font-bold text-gray-600">
-      <% steps.each do |step| %><span class="px-0.5"><%= t("admin.stats.show.funnel_short.#{step}") %></span><% end %>
+    <span class="mb-1 grid h-14 grid-cols-7 text-[11px] leading-3 font-bold text-gray-600" data-funnel-steps>
+      <% steps.each do |step| %><span class="relative"><span class="absolute bottom-0.5 left-[calc(50%-0.25rem)] origin-bottom-left -rotate-40 whitespace-nowrap"><%= t("admin.stats.show.funnel_short.#{step}") %></span></span><% end %>
     </span>
   </div>
   <ol>

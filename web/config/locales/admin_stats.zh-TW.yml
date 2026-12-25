@@ -193,7 +193,7 @@ zh-TW:
           active: "有在用"
           unknown: "不知道"
           bots: "機器人"
-          bots_note: "爬蟲、假的瀏覽器名稱，以及沒有執行頁面的抓取：不算訪客"
+          bots_note: "🤖 機器人：爬蟲、假的瀏覽器名稱，以及沒有執行頁面的抓取，不算訪客。"
           visitors: "訪客"
           map_title: "地圖"
           map_users: "使用者在哪裡"

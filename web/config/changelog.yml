@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.80.2"
+  date: 2026-12-25
+  en:
+    - "Stats (admins): in “How far new visitors got”, the seven step names now lean over their columns, so they no longer run into each other on a smaller computer or a phone. The country table is all on the card's own colour, with 🤖 Bots under a dashed line and what it counts explained in one line below the table."
+  zh-TW:
+    - "統計（管理員）：「新訪客走到哪一步」的七個步驟名稱現在斜放在各欄上方，小螢幕電腦或手機上不會再擠在一起。國家表格全部用卡片本身的底色，「🤖 機器人」放在虛線下方，算哪些在表格下方用一行說明。"
 - version: "1.80.1"
   date: 2026-12-25
   en:

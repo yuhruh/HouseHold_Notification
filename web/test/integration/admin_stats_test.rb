@@ -91,6 +91,7 @@ class AdminStatsTest < ActionDispatch::IntegrationTest
     sign_in_as @admin
     get admin_stats_path(tab: "countries", period: "7d")
     assert_select "[data-testid=countries-bots]", text: /機器人.*2/m
+    assert_select "p", text: /機器人：爬蟲/
   end
 
   test "counts: active people and households, who uses which areas, the funnel" do
@@ -145,6 +146,7 @@ class AdminStatsTest < ActionDispatch::IntegrationTest
     sign_in_as @admin
     get admin_stats_path(tab: "visitors", period: "7d")
     assert_select "[data-funnel-places] li", 5
+    assert_select "[data-funnel-steps] .-rotate-40", 7, "the step names lean, so they never run into each other"
     assert_select "[data-place=linkedin]", text: /LinkedIn/ do
       assert_select "[data-bar]", 7
     end

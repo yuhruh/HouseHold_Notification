@@ -193,7 +193,7 @@ en:
           active: "In use"
           unknown: "Unknown"
           bots: "Bots"
-          bots_note: "Crawlers, made-up browser names and pages nothing ran: not counted as visitors"
+          bots_note: "🤖 Bots: crawlers, made-up browser names and pages nothing ran. Not counted as visitors."
           visitors: "Visitors"
           map_title: "Map"
           map_users: "Where people are"

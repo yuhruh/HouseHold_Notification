@@ -23,17 +23,16 @@
       </tr></thead>
       <tbody>
         <% rows.each do |row| %>
-          <tr class="border-b border-gray-100">
+          <tr class="border-b border-mauve-200">
             <td class="py-1 pr-3 whitespace-nowrap"><%= stats_flag(row[:code]) %> <%= stats_country(row) %></td>
-            <td class="py-1 pr-3"><span class="block h-3 overflow-hidden rounded bg-gray-100"><span class="block h-full rounded bg-blue-500" style="width: <%= most.zero? ? 0 : (100.0 * [ row[:users], row[:visitors] ].max / most).round %>%"></span></span></td>
+            <td class="py-1 pr-3"><span class="block h-3 overflow-hidden rounded bg-mauve-200"><span class="block h-full rounded bg-blue-500" style="width: <%= most.zero? ? 0 : (100.0 * [ row[:users], row[:visitors] ].max / most).round %>%"></span></span></td>
             <td class="py-1 pr-3 text-right font-bold"><%= row[:users] %></td><td class="py-1 pr-3 text-right"><%= row[:active] %></td>
             <td class="py-1 pr-3 text-right"><%= row[:visitors] %></td><td class="py-1 pr-3 text-right"><%= row[:tried_demo] %></td><td class="py-1 text-right"><%= row[:signed_up] %></td>
           </tr>
         <% end %>
         <% if (bots = s.bots).positive? %>
-          <tr class="bg-gray-50 text-gray-600" data-testid="countries-bots">
-            <td class="py-1 pr-3 whitespace-nowrap italic">🤖 <%= t("admin.stats.show.countries.bots") %></td>
-            <td class="py-1 pr-3 text-xs"><%= t("admin.stats.show.countries.bots_note") %></td>
+          <tr class="border-t-2 border-dashed border-mauve-300 text-gray-600" data-testid="countries-bots">
+            <td class="py-1 pr-3 whitespace-nowrap">🤖 <%= t("admin.stats.show.countries.bots") %></td><td class="py-1 pr-3"></td>
             <td class="py-1 pr-3 text-right">–</td><td class="py-1 pr-3 text-right">–</td>
             <td class="py-1 pr-3 text-right"><%= bots %></td><td class="py-1 pr-3 text-right">–</td><td class="py-1 text-right">–</td>
           </tr>
@@ -41,4 +40,5 @@
       </tbody>
     </table>
   </div>
+  <% if bots.positive? %><p class="text-xs text-gray-600"><%= t("admin.stats.show.countries.bots_note") %></p><% end %>
 <% end %>

@@ -65,6 +65,34 @@ class AdminStatsTest < ActionDispatch::IntegrationTest
     assert_select "a[href*='map=visitors'][aria-current]"
   end
 
+  # Dec 24: 9 "Unknown" visitors were scrapers that never ran the page, and a person who closed the
+  # browser before the page reported back. Now the page reports at once, and what never ran it is a bot
+  test "bots and pages nothing ran aren't visitors: their own row; Unknown is a report with no time zone" do
+    visit = ->(hash, **attrs) { PageVisit.create!(visited_on: yesterday, page: "home", source: "direct", device: "computer", visitor_hash: hash, **attrs) }
+    visit.call("person", seconds: 0, time_zone: "Asia/Taipei")
+    visit.call("utc", seconds: 4)
+    visit.call("old-zero", time_zone: "Europe/Madrid")
+    visit.call("scraper")
+    visit.call("crawler", bot: true)
+    visit.call("crawler", bot: true, page: "features")
+    journey = ->(token, **attrs) { SignupJourney.create!(token:, source: "direct", landing: "home", device: "computer", first_seen_at: yesterday.in_time_zone(W::ZONE) + 9.hours, **attrs) }
+    journey.call("ran", reported_at: Time.current)
+    journey.call("scraper")
+    journey.call("demo", demo_at: Time.current)
+    W.build(yesterday - 6, yesterday)
+
+    stats = Analytics::Stats.new("7d")
+    assert_equal 3, stats.tiles[:visitors].value
+    assert_equal 2, stats.bots
+    assert_equal({ "TW" => 1, "ES" => 1, nil => 1 }, stats.countries.to_h { [ it[:code], it[:visitors] ] }.select { |_, n| n.positive? })
+    assert_equal 2, stats.funnel[:visited], "the scraper's journey isn't a new visitor"
+    assert_equal [ 3 ], stats.pages.map { it[:visitors] }
+
+    sign_in_as @admin
+    get admin_stats_path(tab: "countries", period: "7d")
+    assert_select "[data-testid=countries-bots]", text: /機器人.*2/m
+  end
+
   test "counts: active people and households, who uses which areas, the funnel" do
     home = households(:home)
     home.supplies.create!(name: "Lux", unit: "bottle", level: 1, category: SupplyCategory.named(home, "洗髮精"),
@@ -99,7 +127,7 @@ class AdminStatsTest < ActionDispatch::IntegrationTest
   end
 
   test "how far new visitors got, by place: All first, a site's names together, the smallest in Other" do
-    journey = ->(source, n, **steps) { n.times { SignupJourney.create!(token: SecureRandom.hex(6), source:, landing: "home", device: "phone", first_seen_at: yesterday.in_time_zone(W::ZONE) + 9.hours, **steps) } }
+    journey = ->(source, n, **steps) { n.times { SignupJourney.create!(token: SecureRandom.hex(6), source:, landing: "home", device: "phone", first_seen_at: yesterday.in_time_zone(W::ZONE) + 9.hours, reported_at: Time.current, **steps) } }
     journey.call("linkedin", 2, features_at: Time.current)
     journey.call("lnkd.in", 2)
     journey.call("com.linkedin.android", 1, features_at: Time.current, demo_at: Time.current)

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -284,6 +284,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
     t.string "country_code"
     t.string "visitor_hash", null: false
     t.integer "seconds"
+    t.boolean "is_bot", default: false, null: false
     t.index ["date_key"], name: "index_fct_page_visit_on_date_key"
   end
 
@@ -315,6 +316,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
     t.boolean "confirmed", default: false, null: false
     t.boolean "first_entry", default: false, null: false
     t.string "user_key"
+    t.boolean "is_bot", default: false, null: false
     t.index ["first_date_key"], name: "index_fct_signup_journey_on_first_date_key"
     t.index ["journey_key"], name: "index_fct_signup_journey_on_journey_key", unique: true
   end
@@ -582,6 +584,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
     t.string "time_zone"
     t.integer "seconds"
     t.datetime "created_at", null: false
+    t.boolean "bot", default: false, null: false
+    t.string "beacon_key"
+    t.index ["beacon_key"], name: "index_page_visits_on_beacon_key", unique: true
     t.index ["visited_on"], name: "index_page_visits_on_visited_on"
   end
 
@@ -890,6 +895,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
     t.bigint "user_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "reported_at"
     t.index ["first_seen_at"], name: "index_signup_journeys_on_first_seen_at"
     t.index ["token"], name: "index_signup_journeys_on_token", unique: true
     t.index ["user_id"], name: "index_signup_journeys_on_user_id", unique: true

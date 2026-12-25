@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.80.1"
+  date: 2026-12-25
+  en:
+    - "Stats (admins): a visitor counts once their page has reported back. A public page now reports its time zone as soon as it opens, so closing the browser right after no longer leaves a real visitor in Unknown. Bots (ones that say so, made-up browser names like an old Chrome with a full build number, and pages nothing ran) are no longer visitors: they get their own 🤖 Bots row under countries and stay out of the visitor counts, sources, pages and “How far new visitors got”. Unknown now means a browser that reported back without a time zone. Pages opened by clicking a link (Guide, Privacy…) now count too. Visits from the last 35 days are counted again tonight."
+  zh-TW:
+    - "統計（管理員）：訪客的頁面回報後才算訪客。公開頁面現在一打開就回報時區，關掉瀏覽器也不會再讓真的訪客變成「不知道」。機器人（自己說是機器人的、假的瀏覽器名稱，例如帶完整版本號的舊 Chrome，以及沒有執行頁面的抓取）不再算訪客：在國家表裡有自己的「🤖 機器人」一列，也不算進訪客數、來源、頁面和「新訪客走到哪一步」。「不知道」現在是有回報但沒給時區的瀏覽器。點連結打開的頁面（使用說明、隱私權政策等）現在也會算。過去 35 天的造訪今晚會重新計算。"
 - version: "1.80.0"
   date: 2026-12-24
   en:

@@ -1,8 +1,9 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Public pages only (VisitTracking): adds up the seconds the page is in view, and each time it's hidden
-// or left sends them, with the browser's time zone, to the server (PageVisitsController). The server
-// keeps the largest number it gets, so sending more than once is fine.
+// Public pages only (VisitTracking): reports back as soon as the page opens (0 seconds and the browser's
+// time zone), so the visit and its country are kept even if the browser is closed right after. Then
+// it adds up the seconds the page is in view and sends them each time it's hidden or left
+// (PageVisitsController). The server keeps the largest number it gets, so sending more than once is fine.
 export default class extends Controller {
   static values = { url: String, visit: String }
 
@@ -18,6 +19,7 @@ export default class extends Controller {
       }
     }
     document.addEventListener("visibilitychange", this.onVisibility)
+    this.send()
   }
 
   disconnect() {

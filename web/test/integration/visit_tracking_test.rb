@@ -59,38 +59,100 @@ class VisitTrackingTest < ActionDispatch::IntegrationTest
     assert_not_equal first, tomorrow
   end
 
-  test "bots, prefetches, frames and people signed in aren't counted" do
-    browse root_path, agent: "Googlebot/2.1 (+http://www.google.com/bot.html)"
-    browse root_path, agent: ""
-    browse features_path, "X-Sec-Purpose" => "prefetch"
+  test "frames and people signed in aren't counted; a prefetch gets no row until its page opens" do
     browse features_path, "Turbo-Frame" => "x"
+    browse features_path, "X-Sec-Purpose" => "prefetch"
+    assert beacon_id, "a prefetched page still carries its beacon"
     sign_in_as users(:alex)
     browse guide_path
     assert_equal 0, PageVisit.count
     assert_equal 0, SignupJourney.count
   end
 
-  test "the beacon raises the seconds, sets the time zone once, and needs the page's signed id" do
-    browse new_registration_path
-    id = beacon_id
+  test "a bot gets a row marked bot, once a day per page, and no journey or beacon" do
+    3.times { browse root_path, agent: "Googlebot/2.1 (+http://www.google.com/bot.html)" }
+    browse features_path, agent: "Googlebot/2.1 (+http://www.google.com/bot.html)"
+    browse root_path, agent: ""
+    assert_nil beacon_id
 
-    post page_visits_path, params: { visit: id, seconds: 12, tz: "Europe/Madrid" }
+    assert_equal [ [ "home", true ], [ "features", true ], [ "home", true ] ], PageVisit.order(:id).pluck(:page, :bot)
+    assert_equal 0, SignupJourney.count
+    travel 1.day
+    browse root_path, agent: "Googlebot/2.1 (+http://www.google.com/bot.html)"
+    assert_equal 4, PageVisit.count, "a new day, a new row"
+  end
+
+  # The 22:28 visitor of Dec 24: a scraper with a name from an old list. Real Chrome on a computer says
+  # Mac OS X 10_15_7 and Chrome/NNN.0.0.0; phones' in-app browsers do send full builds and stay people
+  test "a made-up desktop browser name is a bot; real browsers and phone apps aren't" do
+    fake = [
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_4_1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.6998.45 Safari/537.36",
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36",
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 13_2) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.0.0 Safari/537.36"
+    ]
+    real = [
+      CHROME, IPHONE,
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.0.0 Safari/537.36 Edg/161.0.0.0",
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15",
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:135.0) Gecko/20100101 Firefox/135.0",
+      "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.135 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/489.0.0.66.81;]"
+    ]
+    (fake + real).each { browse privacy_path, agent: it }
+    assert_equal [ true ] * fake.size + [ false ] * real.size, PageVisit.order(:id).pluck(:bot)
+  end
+
+  test "the page reports back at once with 0 seconds, then raises them; the zone is set once" do
+    browse new_registration_path
+    token = beacon_id
+
+    post page_visits_path, params: { visit: token, seconds: 0, tz: "Europe/Madrid" }
     assert_response :no_content
-    post page_visits_path, params: { visit: id, seconds: 5, tz: "Asia/Tokyo" }
+    visit = PageVisit.sole
+    assert_equal [ 0, "Europe/Madrid" ], [ visit.seconds, visit.time_zone ], "0 seconds is kept: the page reported back"
+    journey = SignupJourney.sole
+    assert journey.reported_at
+    assert_equal "Europe/Madrid", journey.time_zone
+    assert journey.signup_view_at
+
+    post page_visits_path, params: { visit: token, seconds: 12, tz: "Asia/Tokyo" }
+    post page_visits_path, params: { visit: token, seconds: 5 }
     post page_visits_path, params: { visit: "forged", seconds: 999 }
     assert_response :no_content
+    assert_equal [ 12, "Europe/Madrid" ], [ visit.reload.seconds, visit.time_zone ]
 
-    visit = PageVisit.sole
-    assert_equal [ 12, "Europe/Madrid" ], [ visit.seconds, visit.time_zone ]
-    assert_equal "Europe/Madrid", SignupJourney.sole.time_zone
-    assert SignupJourney.sole.signup_view_at
-
-    post page_visits_path, params: { visit: id, seconds: 99_999, tz: "Not/AZone" }
+    post page_visits_path, params: { visit: token, seconds: 99_999, tz: "Not/AZone" }
     assert_equal [ PageVisit::MAX_SECONDS, "Europe/Madrid" ], [ visit.reload.seconds, visit.time_zone ]
+    assert_equal 1, PageVisit.count
+  end
 
-    travel 3.hours
-    post page_visits_path, params: { visit: id, seconds: 20 }
-    assert_equal PageVisit::MAX_SECONDS, visit.reload.seconds, "the signed id expires"
+  test "the beacon is taken for 12 hours, so a tab left open overnight still counts" do
+    browse features_path
+    token = beacon_id
+    travel 11.hours
+    post page_visits_path, params: { visit: token, seconds: 40 }
+    assert_equal 40, PageVisit.sole.seconds
+    travel 2.hours
+    post page_visits_path, params: { visit: token, seconds: 50 }
+    assert_equal 40, PageVisit.sole.seconds, "too old"
+  end
+
+  # Turbo fetches a link on hover; the click then shows that page without asking again (Dec 25: Guide
+  # and Privacy opened this way were never counted)
+  test "a page opened from a prefetch is created by its first report, with the journey's step" do
+    browse root_path
+    post page_visits_path, params: { visit: beacon_id, seconds: 0, tz: "Asia/Taipei" }
+    browse guide_path, "X-Sec-Purpose" => "prefetch", "Referer" => "http://www.example.com/"
+    token = beacon_id
+    assert_equal 1, PageVisit.count
+    assert_nil SignupJourney.sole.guide_at
+
+    post page_visits_path, params: { visit: token, seconds: 0, tz: "Asia/Taipei" }, headers: { "User-Agent" => CHROME }
+    post page_visits_path, params: { visit: token, seconds: 7, tz: "Asia/Taipei" }, headers: { "User-Agent" => CHROME }
+    guide = PageVisit.find_by!(page: "guide")
+    assert_equal [ "internal", "computer", 7, "Asia/Taipei" ], [ guide.source, guide.device, guide.seconds, guide.time_zone ]
+    assert_equal PageVisit.find_by!(page: "home").visitor_hash, guide.visitor_hash, "the same visitor"
+    assert_equal 2, PageVisit.count, "one row for all its reports"
+    assert SignupJourney.sole.guide_at
   end
 
   test "UTC isn't kept, so a later real zone still sets the country; old names are kept" do

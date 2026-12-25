@@ -30,6 +30,14 @@
             <td class="py-1 pr-3 text-right"><%= row[:visitors] %></td><td class="py-1 pr-3 text-right"><%= row[:tried_demo] %></td><td class="py-1 text-right"><%= row[:signed_up] %></td>
           </tr>
         <% end %>
+        <% if (bots = s.bots).positive? %>
+          <tr class="bg-gray-50 text-gray-600" data-testid="countries-bots">
+            <td class="py-1 pr-3 whitespace-nowrap italic">🤖 <%= t("admin.stats.show.countries.bots") %></td>
+            <td class="py-1 pr-3 text-xs"><%= t("admin.stats.show.countries.bots_note") %></td>
+            <td class="py-1 pr-3 text-right">–</td><td class="py-1 pr-3 text-right">–</td>
+            <td class="py-1 pr-3 text-right"><%= bots %></td><td class="py-1 pr-3 text-right">–</td><td class="py-1 text-right">–</td>
+          </tr>
+        <% end %>
       </tbody>
     </table>
   </div>

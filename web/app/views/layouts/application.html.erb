@@ -79,6 +79,6 @@
       </div>
     </div>
     <%# A public page's visit (VisitTracking): its seconds in view and time zone go back when it's left %>
-    <% if @page_visit %><div hidden data-controller="visit" data-visit-url-value="<%= page_visits_path %>" data-visit-visit-value="<%= @page_visit.signed_id(purpose: :beacon, expires_in: 2.hours) %>"></div><% end %>
+    <% if @visit_beacon %><div hidden data-controller="visit" data-visit-url-value="<%= page_visits_path %>" data-visit-visit-value="<%= @visit_beacon %>"></div><% end %>
   </body>
 </html>

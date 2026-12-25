@@ -120,7 +120,7 @@ module Analytics
     # Visitors: new visitors in each day, week or month, by the kind of place they came from
     # (moving between the site's own pages left out)
     def visitors_by_source
-      rows = FctPageVisit.where(date_key: keys).where.not(source_key: "internal")
+      rows = people_visits.where.not(source_key: "internal")
         .joins("JOIN dim_source s ON s.source_key = fct_page_visit.source_key")
         .group(:date_key, "s.kind").pluck(:date_key, "s.kind", Arel.sql("count(DISTINCT visitor_hash)"))
       kinds = rows.map { it[1] }.uniq.sort
@@ -135,8 +135,8 @@ module Analytics
 
     # Each public page: views, visitors, how many started there, median seconds, and left within 10s
     def pages
-      landed = FctSignupJourney.where(first_date_key: keys).group(:landing).count
-      FctPageVisit.where(date_key: keys).group(:page).pluck(:page, Arel.sql("count(*)"),
+      landed = journeys.group(:landing).count
+      people_visits.group(:page).pluck(:page, Arel.sql("count(*)"),
         Arel.sql("count(DISTINCT (date_key, visitor_hash))"), Arel.sql("percentile_cont(0.5) WITHIN GROUP (ORDER BY seconds)"),
         Arel.sql("count(*) FILTER (WHERE seconds < 10)"), Arel.sql("count(seconds)"))
         .map { |page, views, people, median, quick, timed| { page:, views:, visitors: people, landed: landed[page].to_i, median: median&.round, quick:, timed: } }
@@ -176,12 +176,16 @@ module Analytics
       end
     end
 
+    # Bots in the period, counted like visitors (once a day each): ones that said so or faked a browser,
+    # and pages that never reported back. Shown on their own, never as visitors
+    def bots = FctPageVisit.where(date_key: keys, is_bot: true).pick(Arel.sql("count(DISTINCT (date_key, visitor_hash))")).to_i
+
     # Countries: people (signed up so far and active in the period), and the period's visitors,
-    # demo tries and sign-ups. nil is "unknown"
+    # demo tries and sign-ups. nil is "unknown": a page that reported back without a time zone in a country
     def countries
       users = DimUser.where(is_demo: false).group(:country_code).count
       active = DimUser.where(is_demo: false, user_key: active_people).group(:country_code).count
-      visitors = FctPageVisit.where(date_key: keys).group(:country_code).pluck(:country_code, Arel.sql("count(DISTINCT (date_key, visitor_hash))")).to_h
+      visitors = people_visits.group(:country_code).pluck(:country_code, Arel.sql("count(DISTINCT (date_key, visitor_hash))")).to_h
       tries = journeys.group(:country_code).pluck(:country_code, Arel.sql(step_sql(:tried_demo)), Arel.sql(step_sql(:signed_up)))
         .to_h { [ it[0], it[1..] ] }
       names = DimCountry.pluck(:country_code, :name).to_h
@@ -229,11 +233,14 @@ module Analytics
       end
 
       # A visitor counts once a day (visitor_hash changes every day)
-      def visitors(range = days) = FctPageVisit.where(date_key: keys(range)).pick(Arel.sql("count(DISTINCT (date_key, visitor_hash))")).to_i
+      def visitors(range = days) = people_visits(range).pick(Arel.sql("count(DISTINCT (date_key, visitor_hash))")).to_i
+
+      # Visits Stats counts: not a bot's, and the page reported back (fct_page_visit.is_bot)
+      def people_visits(range = days) = FctPageVisit.where(date_key: keys(range), is_bot: false)
 
       def signups(range = days) = DimUser.where(is_demo: false, signed_up_on: range).count
 
-      def journeys = FctSignupJourney.where(first_date_key: keys)
+      def journeys = FctSignupJourney.where(first_date_key: keys, is_bot: false)
 
       def step_sql(step)
         case step

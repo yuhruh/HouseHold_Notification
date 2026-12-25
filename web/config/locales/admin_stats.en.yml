@@ -163,7 +163,7 @@ en:
           referral: "Another site"
           campaign: "Campaign link"
         visitors:
-          privacy: "Counted by the app itself: a visitor counts once a day, bots and prefetches don't count, and no IP address or cookie from another company is used."
+          privacy: "Counted by the app itself: a visitor counts once their page has reported back, once a day. Bots, and pages nothing ran, don't count. No IP address or cookie from another company is used."
           none: "No visits in this period. Visits are counted from the day this went live."
           funnel_title: "How far new visitors got, by where they came from"
           of: "%{count} of %{total}"
@@ -192,11 +192,13 @@ en:
           users: "People"
           active: "In use"
           unknown: "Unknown"
+          bots: "Bots"
+          bots_note: "Crawlers, made-up browser names and pages nothing ran: not counted as visitors"
           visitors: "Visitors"
           map_title: "Map"
           map_users: "Where people are"
           map_visitors: "Where visitors are, in the period"
-          map_note: "The darker, the more. Not on the map: %{unknown} with no time zone known, and countries too small to draw. Country outlines: Natural Earth."
+          map_note: "The darker, the more. Not on the map: %{unknown} whose browser sent no time zone, and countries too small to draw. Country outlines: Natural Earth."
         country_names:
           TW: "Taiwan"
           "ES": "Spain"

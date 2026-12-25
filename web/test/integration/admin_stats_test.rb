@@ -147,6 +147,7 @@ class AdminStatsTest < ActionDispatch::IntegrationTest
     get admin_stats_path(tab: "visitors", period: "7d")
     assert_select "[data-funnel-places] li", 5
     assert_select "[data-funnel-steps] .-rotate-40", 7, "the step names lean, so they never run into each other"
+    assert_select "[data-place=linkedin] [data-signed-up].bg-mauve-200", text: "0 人註冊"
     assert_select "[data-place=linkedin]", text: /LinkedIn/ do
       assert_select "[data-bar]", 7
     end

@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.80.3"
+  date: 2026-12-25
+  en:
+    - "Stats (admins): in “How far new visitors got”, how many signed up is now a small tag by each place's name (green once anyone did): under the name on a computer, after it on a phone. On a phone it no longer sits under the Email OK and Added step names, and on a computer the bars get the room of the old column."
+  zh-TW:
+    - "統計（管理員）：「新訪客走到哪一步」裡，幾人註冊現在是每個來源名稱旁的小標籤（有人註冊時變綠色）：電腦上在名稱下方，手機上在名稱後面。手機上不會再排在「確認信」和「記一筆」下面，電腦上長條也多了原本那欄的空間。"
 - version: "1.80.2"
   date: 2026-12-25
   en:

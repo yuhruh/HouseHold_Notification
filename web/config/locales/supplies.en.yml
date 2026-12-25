@@ -396,6 +396,9 @@ en:
         one: "%{count} day"
         other: "%{count} days"
     used_ask:
+      short: "Used %{amount}?"
+      after_html: "%{was} → %{now} left"
+      save: "✓ Save"
       question: "Used %{amount} of %{item}?"
       "yes": "Yes, save"
       cancel: "Cancel"
@@ -454,6 +457,7 @@ en:
       still_have: "Still have some? Update the count"
     toast:
       used_one: "Used %{count} · %{left} left"
+      used_one_was: "Used %{count} · %{was} → %{left} left"
       used_one_product: "Used %{count} %{product} · %{left} left"
       used_one_batch: "Used %{count} · %{batch} · %{left} left"
       counted: "Count saved · %{left} left"

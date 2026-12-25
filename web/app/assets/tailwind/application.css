@@ -169,3 +169,11 @@
    pips under it show there's more */
 .style-row { scrollbar-width: none; }
 .style-row::-webkit-scrollbar { display: none; }
+
+/* Supplies: the row, card or Forecast card a Used just changed, while its ✓ line shows (used-line takes
+   data-used-flash off): pale green with a green edge on the left, and "~~8~~ → 7" by the number */
+[data-used-flash] { background-image: linear-gradient(to right, var(--color-emerald-500) 5px, var(--color-emerald-50) 5px); }
+[data-used-was] { display: none; }
+[data-used-flash] [data-used-was] { display: inline; }
+[data-used-flash] span[data-used-was].inline-block { display: inline-block; }
+[data-used-flash] [data-used-now] { color: var(--color-emerald-800); }

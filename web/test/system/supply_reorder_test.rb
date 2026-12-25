@@ -36,16 +36,17 @@ class SupplyReorderTest < ActionDispatch::SystemTestCase
 
     find("button[aria-label='Used 1 pack: Toilet paper']").click
     within(row) do
-      assert_text "Used 1 pack of Toilet paper?"
+      assert_selector "[data-used-ask-question]", text: "Used 1 pack? 2 → 1 left"
       assert_no_selector "a[data-hide-while-asking]", text: "Details"
-      click_on "Cancel"
+      find("button[aria-label=Cancel]").click
       assert_selector "a", text: "Details"
     end
     assert_equal 2, paper.reload.level, "Cancel saves nothing"
 
     find("button[aria-label='Used 1 pack: Toilet paper']").click
-    within(row) { click_on "Yes, save" }
-    assert_selector "#{row} [role=status]", text: "Used 1 · 1 pack left", wait: 5
+    within(row) { click_on "✓ Save" }
+    assert_selector "#{row} [role=status]", text: "Used 1 · 2 → 1 pack left", wait: 5
+    assert_selector "#{row}[data-used-flash] [data-used-was]", text: "2 →", visible: true
     assert_no_selector "#supply_toast *"
     assert_selector "#row_supply_#{soap.id} ~ #{row}" # it holds still while the line shows
     within("#{row} [role=status]") { click_on "Undo" }
@@ -57,9 +58,11 @@ class SupplyReorderTest < ActionDispatch::SystemTestCase
     assert_equal 2, paper.reload.level
 
     find("button[aria-label='Used 1 pack: Toilet paper']").click
-    within(row) { click_on "Yes, save" }
-    assert_selector "#{row} [role=status]", text: "Used 1 · 1 pack left", wait: 5
+    within(row) { click_on "✓ Save" }
+    assert_selector "#{row} [role=status]", text: "Used 1 · 2 → 1 pack left", wait: 5
     assert_selector "#{row} ~ #row_supply_#{soap.id}", wait: 10
+    assert_no_selector "#{row}[data-used-flash]"
+    assert_no_selector "#{row} [data-used-was]", visible: true
     assert_no_selector "#{row} [role=status]"
     assert_selector row, text: "Restock soon"
     assert_selector to_buy_count, text: "1"
@@ -76,8 +79,8 @@ class SupplyReorderTest < ActionDispatch::SystemTestCase
     assert_no_selector "h2", text: "Out Or Buy Now"
 
     find("button[aria-label='Used 1 box: Oat milk']").click
-    click_on "Yes, save"
-    assert_selector "#card_supply_#{milk.id} [role=status]", text: "Used 1 · 1 box left", wait: 5
+    click_on "✓ Save"
+    assert_selector "#card_supply_#{milk.id} [role=status]", text: "Used 1 · 2 → 1 box left", wait: 5
     assert_selector "h2", text: "Out Or Buy Now (1)", wait: 10
     assert_no_selector "h2", text: "Buy In The Next 7 Days"
     assert_selector "#card_supply_#{milk.id}", text: "Restock now · 1 box left"

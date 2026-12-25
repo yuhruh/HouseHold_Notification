@@ -46,7 +46,7 @@ class SupplyUsedMoreTest < ActionDispatch::SystemTestCase
     end
     assert_equal 12, paper.reload.level, "a number only picks"
     within("#{row} details[open]") { click_on "Save: used 3 rolls" }
-    assert_selector "#{row} [role=status]", text: "Used 3 · 9 rolls left", wait: 5
+    assert_selector "#{row} [role=status]", text: "Used 3 · 12 → 9 rolls left", wait: 5
     shot "3-saved"
     assert_equal 9, paper.reload.level
 
@@ -59,7 +59,7 @@ class SupplyUsedMoreTest < ActionDispatch::SystemTestCase
       find("input[aria-label='How many rolls']").set("５")
       click_on "Save: used 5 rolls"
     end
-    assert_selector "#{row} [role=status]", text: "Used 5 · 4 rolls left", wait: 5
+    assert_selector "#{row} [role=status]", text: "Used 5 · 9 → 4 rolls left", wait: 5
     assert_equal 4, paper.reload.level
 
     visit household_supply_path(home, paper)
@@ -78,12 +78,12 @@ class SupplyUsedMoreTest < ActionDispatch::SystemTestCase
     visit household_supplies_path(home, tab: "favorites")
     find("button[aria-label='Used 1 roll: Toilet paper']").click
     within(card) do
-      assert_text "Used 1 roll of Toilet paper?"
+      assert_selector "[data-used-ask-question]", text: "Used 1 roll? 3 → 2 left"
       assert_no_text "Details"
       assert_no_selector "a", text: "Restock"
       shot "9-asks"
-      click_on "Yes, save"
-      assert_selector "[role=status]", text: "Used 1 · 2 rolls left", wait: 5
+      click_on "✓ Save"
+      assert_selector "[role=status]", text: "Used 1 · 3 → 2 rolls left", wait: 5
       assert_selector "a", text: "Details"
       shot "10-line"
     end

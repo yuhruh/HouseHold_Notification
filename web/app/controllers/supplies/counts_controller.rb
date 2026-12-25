@@ -11,6 +11,7 @@ class Supplies::CountsController < ApplicationController
 
   def create
     authorize @supply, :update?
+    was = @supply.level
     @count = if params[:used_one].present? then used_one
     elsif params.dig(:supply_count, :brands).present? then counted_by_brand
     else Supplies::RecordCount.call(@supply, count_level, user: Current.user)
@@ -20,6 +21,8 @@ class Supplies::CountsController < ApplicationController
     @supply.reload
     @forecast = @supply.forecast
     @toast = params[:used_one].present? ? :used_one : :counted
+    # The count before a Used, for "8 → 7" on its row and ✓ line (supply_used_flash)
+    @was = was if @toast == :used_one && was > @supply.level
     keep_menu_open(@count) if params[:used_one].present? && (params.key?(:product) || params.key?(:batch))
     respond_to do |format|
       format.turbo_stream { render :update }
@@ -222,6 +225,7 @@ class Supplies::CountsController < ApplicationController
       if @batch then t("supplies.toast.used_one_batch", batch: helpers.supply_expiry(@batch.expires_on), left:, count:)
       elsif @brand&.named? then t("supplies.toast.used_one_product", product: @brand.name, left:, count:)
       elsif (box = Supplies::OpenBox.for(@supply, @forecast)) then box_used_text(box, count)
+      elsif @was then t("supplies.toast.used_one_was", was: helpers.number_with_delimiter(@was), left:, count:)
       else t("supplies.toast.used_one", left:, count:)
       end
     when :counted then t("supplies.toast.counted", left:)

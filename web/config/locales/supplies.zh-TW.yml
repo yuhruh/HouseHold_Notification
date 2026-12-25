@@ -393,6 +393,9 @@ zh-TW:
         one: "%{count} 天"
         other: "%{count} 天"
     used_ask:
+      short: "用掉 %{amount}？"
+      after_html: "%{was} → 剩 %{now}"
+      save: "✓ 記下"
       question: "%{item} 用掉 %{amount}？"
       "yes": "確定，記下"
       cancel: "取消"
@@ -450,6 +453,7 @@ zh-TW:
       still_have: "還有剩？更新數量"
     toast:
       used_one: "用掉 %{count} · 剩 %{left}"
+      used_one_was: "用掉 %{count} · %{was} → 剩 %{left}"
       used_one_batch: "用掉 %{count} · %{batch} · 剩 %{left}"
       used_one_product: "用掉 %{count}（%{product}）· 剩 %{left}"
       counted: "已更新數量 · 剩 %{left}"

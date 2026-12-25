@@ -55,7 +55,7 @@ class SupplyCountInsideSystemTest < ActionDispatch::SystemTestCase
     click_on "⇄ Make “Used 1 piece” the button"
     assert_selector "[data-tip=used_one]", text: "Used 1 piece", wait: 5
     click_on "Used 1 piece"
-    click_on "Yes, save"
+    click_on "✓ Save"
     assert_selector "[data-open-box]", text: "3 boxes + 29 pieces in the open box", wait: 5
   end
 end

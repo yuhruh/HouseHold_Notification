@@ -22,7 +22,7 @@
             end %>
 <% row_line = line if writer && line&.dig(:at) && listed.include?(line[:at]) %>
 <% line_at = ->(at) { render("supplies/used_line", supply:, line: row_line) if row_line && row_line[:at] == at } %>
-<section id="<%= dom_id(supply, :forecast) %>" class="card-raised space-y-3 rounded-2xl p-4 <%= supply_tone(status, :card) %>" aria-labelledby="<%= dom_id(supply, :forecast_title) %>">
+<section id="<%= dom_id(supply, :forecast) %>" <%= supply_used_flash(line) %> class="card-raised space-y-3 rounded-2xl p-4 <%= supply_tone(status, :card) %>" aria-labelledby="<%= dom_id(supply, :forecast_title) %>">
   <div class="relative flex flex-wrap items-start justify-between gap-3">
     <div class="flex items-center gap-2">
       <h2 id="<%= dom_id(supply, :forecast_title) %>" class="text-lg font-bold"><%= t("supplies.show.forecast") %></h2>
@@ -34,7 +34,7 @@
     <%= render "supplies/open_box_count", supply:, forecast:, box: %>
     <% if writer %><%= render "supplies/open_box_ask", supply:, box:, box_line: local_assigns[:box_line] %><% end %>
   <% else %>
-    <p class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"><span><span class="text-2xl font-extrabold"><%= t("supplies.show.now", left: supply_left(supply, forecast)) %></span><% if (inside = supply_inside(supply, forecast)) %> <span class="text-gray-600"><%= t("supplies.inside", count: forecast.estimated? && forecast.on_hand_rounded.positive? ? "~#{inside}" : inside) %></span><% end %></span><%= supply_total(supply, forecast) %></p>
+    <p class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"><span><span class="text-2xl font-extrabold"><%= t("supplies.show.now", left: supply_left(supply, forecast)) %></span><%= supply_was_chip(line, forecast.on_hand_rounded) %><% if (inside = supply_inside(supply, forecast)) %> <span class="text-gray-600"><%= t("supplies.inside", count: forecast.estimated? && forecast.on_hand_rounded.positive? ? "~#{inside}" : inside) %></span><% end %></span><%= supply_total(supply, forecast) %></p>
     <div class="h-2.5 w-full overflow-hidden rounded-full bg-gray-200" aria-hidden="true"><div class="h-full rounded-full <%= SuppliesHelper::BAR.fetch(status) %>" style="width: <%= forecast.fill_percent %>%"></div></div>
     <%# Back to boxes from the ⌄ menu's "Count what's inside too" (its Undo): what was done %>
     <% if writer && local_assigns[:box_line] %><%= render "supplies/open_box_ask", supply:, box: nil, box_line: local_assigns[:box_line] %><% end %>

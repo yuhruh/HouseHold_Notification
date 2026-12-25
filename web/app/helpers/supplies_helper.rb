@@ -101,6 +101,27 @@ module SuppliesHelper
     safe_join([ tag.span(number, aria: { hidden: true }), tag.span(supply_left(supply, forecast), class: "sr-only") ])
   end
 
+  # The count before a Used, struck through: "~~8~~ → 7" in the Used question and, for the 8 seconds
+  # its ✓ line shows, by the item's number (supplies/used_flash)
+  def supply_was(count) = tag.s(number_with_delimiter(count), class: "font-bold text-gray-500")
+
+  # Just after a Used (`line` with `was`, the count before it): the row, card or Forecast card turns
+  # green and shows the change, for as long as its ✓ line shows (used-line takes data-used-flash off).
+  # In the list's Left column "~~8~~ → " goes before the number (supply_was_prefix); on a card and the
+  # Forecast card a small chip "~~8~~ → 7" after its headline (supply_was_chip)
+  def supply_used_flash(line) = ("data-used-flash" if line&.dig(:was))
+
+  def supply_was_prefix(line)
+    return unless line&.dig(:was)
+    tag.span(safe_join([ supply_was(line[:was]), " → " ]), data: { used_was: true })
+  end
+
+  def supply_was_chip(line, now)
+    return unless line&.dig(:was)
+    tag.span(safe_join([ supply_was(line[:was]), " → ", tag.span(number_with_delimiter(now), class: "font-extrabold") ]),
+             data: { used_was: true }, class: "ml-2 inline-block rounded-lg bg-emerald-100 px-2 py-0.5 align-middle text-sm font-bold whitespace-nowrap text-emerald-900")
+  end
+
   # "Total: 25 bottles" over the right end of the stock bar (the bar's full length); in the lists just
   # "Total: 25", the unit is right beside it. Nothing for an empty item nobody has bought yet
   def supply_total(supply, forecast, unit: true)

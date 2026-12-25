@@ -62,7 +62,7 @@ class SupplyNewUnitTest < ActionDispatch::SystemTestCase
     assert_selector "[data-open-box]", text: "3 boxes + 1 tablet in the open box"
     shot "3-last-tablet"
     click_on "Used 1 tablet"
-    click_on "Yes, save"
+    click_on "✓ Save"
     assert_selector "[data-open-box-ask]", text: "The open box is empty. Open a new one?", wait: 5
     assert_selector "[data-open-box]", text: "3 boxes"
     shot "4-asks"
@@ -71,7 +71,7 @@ class SupplyNewUnitTest < ActionDispatch::SystemTestCase
     assert_selector "[data-open-box]", text: "2 boxes + 30 tablets in the open box"
     shot "5-opened"
     click_on "Used 1 tablet"
-    click_on "Yes, save"
+    click_on "✓ Save"
     assert_selector "[data-open-box]", text: "2 boxes + 29 tablets in the open box", wait: 5
 
     find("summary[aria-label='Used more than 1: Collagen tablets']").click

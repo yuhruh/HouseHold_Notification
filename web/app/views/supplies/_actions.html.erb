@@ -1,6 +1,6 @@
 <%# Used 1 bottle, in the item's own unit (off once nothing is left, saying why) and
     Restock (a dialog on a computer; the same name on every list and on the item's page, since it opens the same form).
-    Used 1 bottle asks first (used-ask): "Used 1 bottle of Shampoo? Cancel · Yes, save" takes the buttons' place
+    Used 1 bottle asks first (used-ask): "Used 1 bottle? 8 → 7 left ✕ ✓ Save" takes the buttons' place
     (Details too: data-hide-while-asking); without JavaScript it saves at once. Once saved, a ✓ line with Undo
     shows under the buttons for 8 seconds (`line`, supplies/used_line), in place of the toast at the bottom.
     Used 1 bottle has a ▾ joined to its right: "How many bottles did you use?" with 2, 3, 4 and 6 (one above
@@ -213,9 +213,9 @@
     <% end %>
   </div>
   <% if asks %>
-    <div data-used-ask-target="panel" data-action="keydown.esc->used-ask#cancel" hidden class="flex basis-full flex-col gap-2 rounded-xl border-2 border-(--card-line) bg-white p-2.5 text-gray-900">
-      <p class="text-[15px] font-extrabold [overflow-wrap:anywhere]"><%= t("supplies.used_ask.question", amount: box ? unit_count(supply.packed_in, 1) : supply_count(supply, 1), item: supply.name) %></p>
+    <div data-used-ask-target="panel" data-action="keydown.esc->used-ask#cancel" hidden class="flex basis-full flex-col gap-2 <%= box && open_box.asks_which_box? ? 'rounded-xl border-2 border-(--card-line) bg-white p-2.5' : '' %> text-gray-900">
       <% if box && open_box.asks_which_box? %>
+        <p class="text-[15px] font-extrabold [overflow-wrap:anywhere]"><%= t("supplies.used_ask.question", amount: unit_count(supply.packed_in, 1), item: supply.name) %></p>
         <%# A part-used box is open: which box was it? Each choice saves at once %>
         <% [ [ open_box.rest, t("supplies.open_box.finished", word: unit_word(open_box.word)), unit_count(open_box.word, open_box.full) ],
              [ open_box.size, t("supplies.open_box.whole", word: unit_word(open_box.word)),
@@ -228,9 +228,15 @@
         <% end %>
         <button type="button" data-action="used-ask#cancel" class="btn-press min-h-11 cursor-pointer rounded-xl bg-gray-100 px-3 text-sm font-bold text-gray-900 lg:min-h-9"><%= t("supplies.used_ask.cancel") %></button>
       <% else %>
-      <div class="flex gap-2">
-        <button type="button" data-action="used-ask#cancel" class="btn-press min-h-11 flex-1 cursor-pointer rounded-xl bg-gray-100 px-3 text-sm font-bold text-gray-900 lg:min-h-9"><%= t("supplies.used_ask.cancel") %></button>
-        <button type="button" data-action="used-ask#yes" data-used-ask-target="yes" class="btn-press min-h-11 flex-1 cursor-pointer rounded-xl bg-blue-200 px-3 text-sm font-bold text-gray-900 lg:min-h-9"><%= t("supplies.used_ask.yes") %></button>
+      <%# One line as tall as the buttons it replaces: "Used 1 pack? 8 → 7 left  ✕  ✓ Save". No item name
+          (it's on the row); 8 → 7 is what Save does, the same the row then shows (supplies/used_flash) %>
+      <div class="flex items-center gap-2">
+        <p class="min-w-0 flex-1 text-[15px] font-extrabold lg:text-sm" data-used-ask-question>
+          <%= t("supplies.used_ask.short", amount: box ? unit_count(supply.packed_in, 1) : supply_count(supply, 1)) %>
+          <% unless box %><span class="ml-1 text-xs font-semibold whitespace-nowrap text-gray-700"><%= t("supplies.used_ask.after_html", was: supply_was(supply.level), now: number_with_delimiter([ supply.level - 1, 0 ].max)) %></span><% end %>
+        </p>
+        <button type="button" data-action="used-ask#cancel" aria-label="<%= t("supplies.used_ask.cancel") %>" class="btn-press min-h-11 shrink-0 cursor-pointer rounded-xl bg-white px-3 text-sm font-bold text-gray-900 lg:min-h-9">✕</button>
+        <button type="button" data-action="used-ask#yes" data-used-ask-target="yes" class="btn-press min-h-11 shrink-0 cursor-pointer rounded-xl bg-blue-200 px-3.5 text-sm font-bold text-gray-900 lg:min-h-9"><%= t("supplies.used_ask.save") %></button>
       </div>
       <% end %>
     </div>

@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.82.0"
+  date: 2026-12-25
+  en:
+    - "Supplies: Used 1 asks in one short line, “Used 1 pack? 8 → 7 left ✕ ✓ Save”, without repeating the item's name. After Save the row (or card, or Forecast card) turns green for 8 seconds and shows 8 → 7 by its number, so you can see the amount went down, even when it said ~7 before."
+  zh-TW:
+    - "日用品：「用掉 1 個」改成一行短短的確認：「用掉 1 包？8 → 剩 7 ✕ ✓ 記下」，不再重複品名。記下後那一列（或卡片、庫存預測）會變綠 8 秒，數字旁顯示 8 → 7，看得出數量真的減少了，即使原本顯示的是約 7。"
 - version: "1.81.0"
   date: 2026-12-25
   en:

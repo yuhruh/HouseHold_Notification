@@ -1229,7 +1229,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "section#forecast_supply_#{shampoo.id} h3 + ul > li:first-child", /\AShampoo\s+最早買的/
 
     post household_supply_counts_path(@home, shampoo), params: { used_one: 1, product: "" }, as: :turbo_stream
-    assert_match "用掉 1 · 剩 2 瓶", response.body
+    assert_match "用掉 1 · 3 → 剩 2 瓶", response.body
     assert_equal "", shampoo.counts.order(:id).last.used_product
     assert_equal [ [ "Lux Shampoo 750ml", 2 ] ], shampoo.reload.brands.list.map { [ it.name, it.known ] }
     get household_supply_path(@home, shampoo)
@@ -2160,9 +2160,10 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "#row_supply_#{supply.id}" do
       assert_select "form[data-action='submit->used-ask#ask'] button[aria-label='Toilet paper 用掉 1 捲']", "用掉 1 捲"
       assert_select "[data-used-ask-target=panel][hidden]" do
-        assert_select "p", "Toilet paper 用掉 1 捲？"
-        assert_select "button[data-action='used-ask#cancel']", "取消"
-        assert_select "button[data-action='used-ask#yes']", "確定，記下"
+        assert_select "p[data-used-ask-question]", /\A用掉 1 捲？\s+12 → 剩 11\z/, "short, no item name, with what Save does"
+        assert_select "p[data-used-ask-question] s", "12"
+        assert_select "button[data-action='used-ask#cancel'][aria-label='取消']", "✕"
+        assert_select "button[data-action='used-ask#yes']", "✓ 記下"
       end
       assert_select "a[data-hide-while-asking]", 1, "Details steps aside while it asks"
       assert_select "details summary[aria-label='Toilet paper 用掉不只 1 個']"
@@ -2181,14 +2182,22 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     count = supply.counts.order(:id).last
     assert_equal [ 9, true, 3 ], [ supply.reload.level, count.used_one, count.used_count ]
     # The ✓ line with Undo under the buttons says it, not the toast at the bottom
-    assert_select "turbo-stream[target=row_supply_#{supply.id}] template [data-controller=used-line]", text: /用掉 3 · 剩 9 捲/ do
+    assert_select "turbo-stream[target=row_supply_#{supply.id}] template [data-controller=used-line]", text: /用掉 3 · 12 → 剩 9 捲/ do
       assert_select "form[action=?] input[name=line]", household_supply_count_path(@home, supply, count)
     end
+    # …and the row turns green with 12 → 9 by its number, until the line goes (used-line)
+    assert_select "turbo-stream[target=row_supply_#{supply.id}] template li[data-used-flash]" do
+      assert_select "[data-used-was] s", "12"
+      assert_select "[data-used-now]", /\A9/
+    end
+    assert_select "turbo-stream[target=card_supply_#{supply.id}] template li[data-used-flash] [data-used-was]", /12\s*→\s*9/
+    assert_select "turbo-stream[target=forecast_supply_#{supply.id}] template section[data-used-flash] [data-used-was]", /12\s*→\s*9/
     assert_select "turbo-stream[target=supply_toast] template *", 0
 
     # Its Undo says so on the line, without Undo
     delete household_supply_count_path(@home, supply, count), params: { line: 1 }, as: :turbo_stream
     assert_equal 12, supply.reload.level
+    assert_select "turbo-stream[target=row_supply_#{supply.id}] template li[data-used-flash]", 0, "Undone: no green row"
     assert_select "turbo-stream[target=row_supply_#{supply.id}] template [data-controller=used-line]", text: /已復原 · 剩 12 捲/ do
       assert_select "form", 0
     end

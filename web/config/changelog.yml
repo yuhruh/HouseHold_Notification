@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.86.0"
+  date: 2026-12-25
+  en:
+    - "Spending on a phone: tap any date and that day shows at once, right under the calendar. No more tapping twice (once to close the day, once to open the next), no wait, and nothing covers the dates, so the next one is always a tap away. The first tap slides the calendar up so you see the month and the day together; a busy day scrolls inside. On a computer the day beside the calendar also switches instantly, and Back now leaves Spending instead of stepping through each day you looked at."
+  zh-TW:
+    - "手機上的花費：點任何一天，那天的明細馬上出現在月曆正下方。不用再點兩次（一次關掉、一次打開下一天），也不用等，日期不會被蓋住，下一天隨時點得到。第一次點會把月曆往上滑，讓整個月和那天的明細一起看到；花費多的日子可以在裡面捲動。電腦上月曆旁的那天也會立刻切換，而且按返回會直接離開花費，不會一天一天往回跳。"
 - version: "1.85.0"
   date: 2026-12-25
   en:

@@ -1,0 +1,31 @@
+<%# One day inside the day panel (spendings/_day): its title, its rows, Add to that day. Also each
+    pickable day's <template>, which spending_days_controller swaps in on a tap %>
+<% rows = @month.rows_on(day) %>
+<h3 class="shrink-0 text-lg font-extrabold"><%= t("spendings.index.day_total", day: l(day, format: :spending_day), amount: spending_money(rows.sum(&:amount))) %></h3>
+<% if rows.any? %>
+  <ul class="min-h-0 divide-y divide-gray-100 overflow-hidden rounded-xl border-2 border-gray-200 max-lg:overflow-y-auto">
+    <% rows.each do |spending| %>
+      <li><%= link_to edit_household_spending_path(Current.household, spending), data: modal_link_data.merge(spending_row: spending.id),
+                class: "flex min-h-12 items-center gap-3 px-3 py-2 hover:bg-gray-50", "aria-label": t("spendings.index.edit", what: spending.label) do %>
+        <%= spending_kind_dot(spending.kind) %>
+        <span class="min-w-0 flex-1">
+          <span class="block truncate font-semibold"><%= spending.label %></span>
+          <% details = [ (spending.kind.name if spending.note), paid_with(spending.payment_method) ].compact %>
+          <% if details.any? %><span class="block text-sm text-gray-600"><%= details.join(" · ") %></span><% end %>
+          <% if spending.memo %>
+            <span class="mt-0.5 flex items-center gap-1 text-sm text-gray-600" data-spending-memo>
+              <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h5"/></svg>
+              <span class="truncate"><%= spending.memo.lines.first.strip %></span></span>
+          <% end %>
+        </span>
+        <b class="whitespace-nowrap"><%= money(spending.amount, spending.currency) %></b>
+      <% end %></li>
+    <% end %>
+  </ul>
+<% else %>
+  <p class="text-gray-600"><%= t("spendings.index.nothing_on_day") %></p>
+<% end %>
+<%= link_to new_household_spending_path(Current.household, day: day.iso8601), data: modal_link_data.merge(spending_add_to: day.iso8601),
+      class: "btn-press flex min-h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-green-200 px-4 font-bold text-gray-900" do %>
+  <%= image_tag "icons/add.png", alt: "", class: "h-5 w-5 object-contain" %><%= t("spendings.index.add_to", day: l(day, format: :spending_short)) %>
+<% end %>

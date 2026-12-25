@@ -198,21 +198,17 @@ class SpendingTest < ActionDispatch::SystemTestCase
     today_cell = find("a[data-spending-day='#{@today.iso8601}']")
     assert_includes today_cell.text, (before + 120).round.to_s
     assert_equal before + 120, @home.spendings.where(spent_on: @today).sum(:amount)
-    # Back on the month, the day just added to opens with the new row in it
-    assert_selector "section[data-spending-day='#{@today.iso8601}'].fixed", text: "午餐 便當"
+    # Back on the month, the day just added to shows under the calendar with the new row in it
+    assert_selector "section[data-spending-day='#{@today.iso8601}']", text: "午餐 便當"
     shot "2b-saved"
-    find("section[data-spending-day] a[aria-label='Close']").click
-    assert_no_selector "section[data-spending-day].fixed"
 
-    # A tapped day opens as a sheet with its rows and Add to that day
+    # A tapped day swaps in under the calendar at once, with its rows and Add to that day
     yesterday = @today - 1
     if yesterday.month == @today.month
       find("a[data-spending-day='#{yesterday.iso8601}']").click
       assert_selector "section[data-spending-day='#{yesterday.iso8601}']", text: "剪頭髮"
       assert_selector "a[data-spending-add-to='#{yesterday.iso8601}']"
       shot "3-day"
-      find("section[data-spending-day] a[aria-label='Close']").click
-      assert_no_selector "section[data-spending-day].fixed"
     end
 
     # A tapped kind: the calendar shows only it, with a ✕ chip to see all again

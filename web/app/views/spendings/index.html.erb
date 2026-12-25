@@ -1,6 +1,7 @@
 <% content_for :title, t(".title") %>
-<%# Spending: the person's own month. Phone: summary, the month as a calendar, then the month by kind; a
-    tapped day opens as a sheet from the bottom. Computer: the calendar on the left; the summary, the
+<%# Spending: the person's own month. Phone: the month bar with its total, the calendar, the chosen day
+    in a short sheet under it (today's until a date is tapped; spending_days_controller swaps days at once),
+    then the month by kind. Computer: the calendar on the left; the summary, the
     chosen day (today unless one is tapped) and the kinds on the right. Day, kind and month links move
     inside the "spending_month" frame, so the page keeps its place (spendings_controller) %>
 <% household = Current.household %>
@@ -28,7 +29,7 @@
         <%= render "find", link_for: %>
       </div>
     <% else %>
-    <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-6">
+    <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-6" data-controller="spending-days">
       <section class="min-w-0 space-y-3" aria-label="<%= t(".calendar", month: month_name) %>">
         <%= render "month_bar", link_for:, month_name: %>
         <% if @kind %>
@@ -44,11 +45,14 @@
           <p class="rounded-xl border-2 border-dashed border-gray-300 bg-white px-4 py-3 text-gray-700" data-spending-empty><%= t(".empty_month", month: month_name) %></p>
         <% end %>
         <%= render "calendar", link_for: %>
+        <%= render "day", place: :under %>
         <%= render "big_key" unless @month.empty? %>
+        <%# Every pickable day, ready to swap in on a tap (spending_days_controller) %>
+        <% @month.days.each do |day| %><% next if day > @today %><template data-spending-days-target="template" data-day="<%= day.iso8601 %>"><%= render "day_body", day: %></template><% end %>
       </section>
       <aside class="min-w-0 space-y-4">
         <div class="hidden lg:block"><%= render "summary", month_name: %></div>
-        <% if @day %><%= render "day", link_for:, sheet: params[:day].present? %><% end %>
+        <%= render "day", place: :side %>
         <%= render "kinds", link_for:, month_name: %>
       </aside>
     </div>

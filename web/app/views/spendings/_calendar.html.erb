@@ -6,7 +6,7 @@
     after today can't be picked %>
 <% weekdays = t("date.abbr_day_names") %>
 <% filtered = @kind.present? %>
-<div class="grid grid-cols-7 gap-1 sm:gap-1.5" data-spending-calendar>
+<div class="grid grid-cols-7 gap-1 sm:gap-1.5" data-spending-calendar data-spending-days-target="calendar" data-turbo-prefetch="false">
   <% weekdays.each do |name| %>
     <span class="pb-0.5 text-center text-xs font-bold text-gray-600" aria-hidden="true"><%= name %></span>
   <% end %>
@@ -32,7 +32,7 @@
     <% if day > @today %>
       <span class="<%= css %> opacity-70" aria-hidden="true"><%= inside %></span>
     <% else %>
-      <%= link_to link_for.(day: day.iso8601), class: "#{css} hover:border-gray-500", "aria-label": label, "aria-current": (day == @day && params[:day].present? ? "date" : nil), data: { spending_day: day.iso8601 } do %><%= inside %><% end %>
+      <%= link_to link_for.(day: day.iso8601), class: "#{css} hover:border-gray-500", "aria-label": label, "aria-current": (day == @day && params[:day].present? ? "date" : nil), data: { spending_day: day.iso8601, action: "spending-days#pick" } do %><%= inside %><% end %>
     <% end %>
   <% end %>
 </div>

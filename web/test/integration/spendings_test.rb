@@ -37,7 +37,13 @@ class SpendingsTest < ActionDispatch::IntegrationTest
     spend(16, 500, kind(@alex, "剪髮")); spend(16, 280)
     sign_in_as @alex
     get household_spendings_path(@home, month: "2026-12", day: "2026-12-16")
-    assert_select "section[data-spending-day='2026-12-16'].fixed", text: /12月16日.*NT\$780/m
+    assert_select "section[data-spending-day='2026-12-16']", text: /12月16日.*NT\$780/m
+    # Nothing lies over the calendar any more: the day sits under it (a phone) or beside it (a computer)
+    assert_select "section[data-spending-day].fixed", 0
+    assert_select "[data-spending-calendar] a[data-spending-day='2026-12-16'].ring-blue-600[aria-current=date][data-action='spending-days#pick']"
+    # Every day up to today comes with the page, ready to swap in on a tap; none after today
+    assert_select "template[data-spending-days-target=template]", 17
+    assert_select "template[data-day='2026-12-18']", 0
     assert_select "a[data-spending-add-to='2026-12-16'][href=?]", new_household_spending_path(@home, day: "2026-12-16")
 
     get household_spendings_path(@home, month: "2026-12", kind: @food.id)

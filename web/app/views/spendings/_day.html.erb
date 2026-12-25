@@ -1,42 +1,13 @@
-<%# One day's spending and Add to that day. Computer: a card in the right column (today until a day is
-    clicked). Phone: only when a day is tapped (sheet), as a sheet over the bottom of the page; tapping
-    outside it or Close goes back to the month. m-0: the column's space-y margin would lift them off the edge %>
-<% rows = @month.rows_on(@day) %>
-<% close = link_for.(day: nil) %>
-<% if sheet %>
-  <%= link_to "", close, class: "fixed inset-0 z-40 m-0 bg-slate-900/25 lg:hidden", "aria-hidden": "true", tabindex: "-1" %>
-<% end %>
-<section class="<%= sheet ? 'fixed inset-x-0 bottom-0 z-50 max-lg:m-0 max-h-[75dvh] overflow-y-auto rounded-t-2xl border-t-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:static lg:max-h-none lg:rounded-2xl lg:border-2 lg:pb-4' : 'hidden rounded-2xl border-2 lg:block' %> space-y-3 border-(--card-line) bg-white p-4"
-         aria-labelledby="spending-day-title" data-spending-day="<%= @day.iso8601 %>">
-  <div class="flex items-center justify-between gap-3">
-    <h3 id="spending-day-title" class="text-lg font-extrabold"><%= t("spendings.index.day_total", day: l(@day, format: :spending_day), amount: spending_money(rows.sum(&:amount))) %></h3>
-    <% if sheet %><%= link_to "×", close, class: "-mr-2 inline-flex h-11 w-11 items-center justify-center text-2xl text-gray-600 lg:hidden", "aria-label": t("spendings.index.close") %><% end %>
+<%# The chosen day: today's until a day is tapped. Computer: a card in the right column (place :side).
+    Phone and tablet (place :under): a short sheet right under the calendar, over nothing, so every date
+    stays tappable; spending_days_controller sizes it to the screen left under the calendar and lets its
+    rows scroll inside. A tap on a date swaps the day in at once from the month's templates (no request);
+    ?day= still opens a day from a link. Hidden in a month without today until a day is tapped %>
+<% side = place == :side %>
+<section class="<%= side ? 'hidden lg:flex' : 'flex lg:hidden' %> flex-col gap-3 rounded-2xl border-2 border-(--card-line) bg-white p-4 <%= 'max-lg:max-h-(--spending-day-max) max-lg:rounded-t-3xl max-lg:pt-2 max-lg:shadow-[0_-3px_0_var(--card-line)]' unless side %>"
+         <%= "hidden" unless @day %> data-spending-days-target="panel" data-spending-day="<%= @day&.iso8601 %>">
+  <% unless side %><span class="mx-auto block h-1 w-10 shrink-0 rounded-full bg-gray-300" aria-hidden="true"></span><% end %>
+  <div class="contents" data-spending-days-body>
+    <% if @day %><%= render "day_body", day: @day %><% end %>
   </div>
-  <% if rows.any? %>
-    <ul class="divide-y divide-gray-100 overflow-hidden rounded-xl border-2 border-gray-200">
-      <% rows.each do |spending| %>
-        <li><%= link_to edit_household_spending_path(Current.household, spending), data: modal_link_data.merge(spending_row: spending.id),
-                  class: "flex min-h-12 items-center gap-3 px-3 py-2 hover:bg-gray-50", "aria-label": t("spendings.index.edit", what: spending.label) do %>
-          <%= spending_kind_dot(spending.kind) %>
-          <span class="min-w-0 flex-1">
-            <span class="block truncate font-semibold"><%= spending.label %></span>
-            <% details = [ (spending.kind.name if spending.note), paid_with(spending.payment_method) ].compact %>
-            <% if details.any? %><span class="block text-sm text-gray-600"><%= details.join(" · ") %></span><% end %>
-            <% if spending.memo %>
-              <span class="mt-0.5 flex items-center gap-1 text-sm text-gray-600" data-spending-memo>
-                <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h5"/></svg>
-                <span class="truncate"><%= spending.memo.lines.first.strip %></span></span>
-            <% end %>
-          </span>
-          <b class="whitespace-nowrap"><%= money(spending.amount, spending.currency) %></b>
-        <% end %></li>
-      <% end %>
-    </ul>
-  <% else %>
-    <p class="text-gray-600"><%= t("spendings.index.nothing_on_day") %></p>
-  <% end %>
-  <%= link_to new_household_spending_path(Current.household, day: @day.iso8601), data: modal_link_data.merge(spending_add_to: @day.iso8601),
-        class: "btn-press flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-green-200 px-4 font-bold text-gray-900" do %>
-    <%= image_tag "icons/add.png", alt: "", class: "h-5 w-5 object-contain" %><%= t("spendings.index.add_to", day: l(@day, format: :spending_short)) %>
-  <% end %>
 </section>

@@ -31,7 +31,7 @@ class SupplyCountedInTest < ActionDispatch::IntegrationTest
 
     get household_supply_path(@home, @ciao)
     assert_response :success
-    assert_select "[data-used-amount-target=chip][data-amount='4']", 1, "a whole pack of 4 at once"
+    assert_select "[data-brand-use-panel] form:has(input[name=amount][value='4']) button", /4\s*一包/, "a whole pack of 4 at once"
 
     post household_supply_counted_in_path(@home, @ciao), params: { to: "packs" }
     assert_equal [ "pack", nil, 6 ], @ciao.reload.then { [ it.unit, it.packed_in, it.level ] }

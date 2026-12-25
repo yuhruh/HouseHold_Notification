@@ -1075,7 +1075,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "#notice span", 0, "no expiry dates: nothing to add under Saved"
   end
 
-  test "two brands, one bought twice: its batches are listed under it, each with a −1, and it has none of its own" do
+  test "two brands, one bought twice: its batches are listed under it, each tapped to say how many, and it has none of its own" do
     travel_to ActiveSupport::TimeZone[@home.time_zone].now.noon
     shampoo = two_brands
     Supplies::LogPurchase.call(shampoo, { quantity: 2, total_price: 398, store: "PX Mart", purchased_on: @home.today, left_before: 3, product_name: "Lux Shampoo 750ml", expires_on: @home.today + 300 }, user: users(:alex))
@@ -1086,13 +1086,14 @@ class SuppliesTest < ActionDispatch::IntegrationTest
       lux = shampoo.reload.brands.list.find { it.name == "Lux Shampoo 750ml" }
       assert_equal 2, lux.batches.size
       assert_select "h3 + ul > li ul > li", 2
-      assert_select "h3 + ul > li ul > li form input[name=batch]", 2
+      assert_select "h3 + ul > li ul > li > details[data-brand-use]", 2
+      assert_select "h3 + ul > li ul > li > details[data-brand-use] form input[name=batch]", minimum: 2
       assert_select "h3 + ul > li form input[name=product][value='Lux Shampoo 750ml']", 0
-      assert_select "h3 + ul > li form input[name=product][value='Pantene 700ml']", 1
+      assert_select "h3 + ul > li > details[data-brand-use] form input[name=product][value='Pantene 700ml']", minimum: 1
     end
   end
 
-  test "an item's page with several brands: In stock by brand, a −1 for each, Inventory by brand, and History names the brand" do
+  test "an item's page with several brands: In stock by brand, each line asks how many, Inventory by brand, and History names the brand" do
     travel_to ActiveSupport::TimeZone[@home.time_zone].now.noon
     shampoo = two_brands
     counts = household_supply_counts_path(@home, shampoo)
@@ -1110,10 +1111,32 @@ class SuppliesTest < ActionDispatch::IntegrationTest
       assert_select "details input[name='supply_count[brands][][name]'][value='Pantene 700ml'] + input[name='supply_count[brands][][left]'][value='1']"
       assert_select "details input[name='supply_count[brands][][name]'][value='Lux Shampoo 750ml'] + input[name='supply_count[brands][][left]'][value='2']"
       assert_select "input[name='supply_count[level]']", 0
-      assert_select "details p", "用掉哪一個？"
+      assert_select "p", { text: "用掉哪一個？", count: 0 }, "no Used button on the page: the brand lines ask instead"
+      assert_select "details[name] > summary[aria-label=?]", "記下用了多少：Pantene 700ml"
+      assert_select "details[name] > summary[aria-label=?] + [data-brand-use-panel]", "記下用了多少：Pantene 700ml" do
+        assert_select "p", /用掉了幾瓶？/
+        assert_select "p", /Pantene 700ml · 剩 1/
+        assert_select "form input[name=amount][value='1']", 1
+        assert_select "form:has(input[name=amount][value='2']) button[disabled]", 1, "only 1 left: 2 is off"
+        assert_select "form input[name=other]", 1
+      end
+      assert_select "p", "點一下品牌，記下用了多少。"
     end
 
-    post counts, params: { used_one: 1, product: "Pantene 700ml" }, as: :turbo_stream
+    # Lux, 2 left: the ✓ line shows under Lux's line, which is still listed, with no toast
+    post counts, params: { used_one: 1, amount: 1, product: "Lux Shampoo 750ml" }, as: :turbo_stream
+    card = Nokogiri::HTML(response.body).at_css("turbo-stream[target=forecast_supply_#{shampoo.id}] template")
+    line = Nokogiri::HTML(card.inner_html).at_css("details[data-brand-use] ~ [data-controller=used-line]")
+    assert line, "the ✓ line shows under the brand it took from"
+    assert_match "Lux Shampoo 750ml", line.text
+    assert_equal "product:Lux Shampoo 750ml", line.at_css("input[name=at]")["value"], "its Undo keeps it there"
+    assert_no_match "supply-toast", response.body, "no toast at the bottom"
+    delete household_supply_count_path(@home, shampoo, shampoo.counts.order(:id).last), params: { line: 1, at: "product:Lux Shampoo 750ml" }, as: :turbo_stream
+    card = Nokogiri::HTML(response.body).at_css("turbo-stream[target=forecast_supply_#{shampoo.id}] template")
+    assert_match "已復原", Nokogiri::HTML(card.inner_html).at_css("details[data-brand-use] ~ [data-controller=used-line]").text, "Undone, still under Lux"
+
+    # Pantene's last one: History lists it under Pantene's purchase
+    post counts, params: { used_one: 1, amount: 1, product: "Pantene 700ml" }, as: :turbo_stream
     assert_match %r{<span class="font-bold">Pantene 700ml</span>.*用掉 1 · 最後 1 瓶}m, response.body, "History lists the −1 under Pantene's purchase"
     assert_no_match "各品牌庫存", response.body
 
@@ -1152,7 +1175,12 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     newer = Supplies::LogPurchase.call(drink.reload, { quantity: 24, total_price: 348, store: "酷澎", purchased_on: @home.today, left_before: 4,
                                                        expires_on: @home.today + 170, product_name: "Super Supau 590ml" }, user: users(:alex))
 
-    [ household_supplies_path(@home, tab: "all"), household_supply_path(@home, drink) ].each do |path|
+    get household_supply_path(@home, drink)
+    assert_select "details summary", { text: /用掉 1 瓶/, count: 0 }, "the page lists the batches, each asking how many"
+    assert_select "details[data-brand-use]", 2
+    assert_select "li:first-child > details[data-brand-use] input[name=batch][value=?]", older.id.to_s, minimum: 1
+
+    [ household_supplies_path(@home, tab: "all") ].each do |path|
       get path
       assert_select "details summary", /用掉 1 瓶/
       assert_select "details form input[name=batch]", 2
@@ -1399,7 +1427,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_match "每個貴 NT$3", response.body, "Where to buy compares per piece"
     assert_match "最低每包 NT$240 · 每個 NT$12", response.body
     assert_match "每包 NT$60 · 每個 NT$15", response.body
-    assert_match "用掉 1 包", response.body # a menu of the two brands
+    assert_select "details[data-brand-use]", 2 # each brand's line asks how many
 
     # Bought again: the form knows each brand's size, and fills in the last one's
     get new_household_supply_purchase_path(@home, snack)

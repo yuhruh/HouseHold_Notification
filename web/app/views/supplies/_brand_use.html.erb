@@ -1,0 +1,48 @@
+<%# The item page's "In stock by brand" (or "by expiry date"): one brand's line, or one batch's, wrapped as a
+    button. Tapping it opens "How many did you use?" right under it, for that one only: 1 · 2 · 3 and the
+    item's pack sizes, each saving at once, and Other: a box and Save. It scrolls into view above the tab
+    bar, and a tap outside or Escape closes it (dropdown). One line is open at a time (`name`),
+    and the card is replaced after a save, so it closes again; the ✓ line with Undo then shows under the
+    line it took from (supplies/forecast). The page's own Used button is gone while this list shows
+    (supplies/actions), so this is the one way to say what was used here.
+    `choice`: product or batch, as the −1 sent; `left`: what the line shows (a bigger amount is off);
+    `who`: its name in the panel and for screen readers; `small`: a batch under a brand. The block is the
+    line itself %>
+<% counts = household_supply_counts_path(Current.household, supply) %>
+<% unit = unit_word(supply.unit, :other) %>
+<% packs = supply_pack_amounts(supply, forecast) %>
+<% question = t("supplies.used_more.question", unit:) %>
+<details name="<%= dom_id(supply, :use) %>" class="group/use" data-brand-use data-controller="dropdown" data-action="toggle->dropdown#reveal">
+  <summary aria-label="<%= t("supplies.brands.open_label", product: who) %>"
+           class="-mx-1.5 flex cursor-pointer list-none items-center gap-2 rounded-lg px-1.5 hover:bg-mauve-100 group-open/use:bg-violet-50 group-open/use:outline-2 group-open/use:outline-violet-300 [&::-webkit-details-marker]:hidden <%= local_assigns[:small] ? 'py-0.5' : 'py-1' %>">
+    <span class="min-w-0 flex-1"><%= yield %></span>
+    <svg aria-hidden="true" class="h-4 w-4 shrink-0 text-gray-500 group-open/use:rotate-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+  </summary>
+  <div class="card-raised mt-2 mb-1 flex scroll-mb-28 flex-col gap-2.5 rounded-xl bg-white p-3 text-left text-gray-900" data-brand-use-panel data-dropdown-target="panel">
+    <div>
+      <p class="text-sm font-extrabold"><%= question %></p>
+      <p class="text-xs text-gray-600 [overflow-wrap:anywhere]"><%= who %> · <%= t("supplies.brands.left", count: number_with_delimiter(left)) %></p>
+    </div>
+    <div class="grid max-w-sm grid-cols-4 gap-2" role="group" aria-label="<%= question %>">
+      <% ([ 1, 2, 3 ] + packs.keys).uniq.each do |amount| %>
+        <%= button_to counts, params: { used_one: 1, amount:, **choice }, disabled: amount > 1 && left < amount,
+              form: { data: { turbo_stream: true } }, form_class: "button_to flex",
+              "aria-label": amount == 1 ? label : t("supplies.brands.used_label", count: amount, product: who),
+              class: "btn-press flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-white text-lg font-extrabold text-gray-900 [--press:3px] disabled:cursor-not-allowed disabled:opacity-40 #{'flex-col leading-tight' if packs.key?(amount)}" do %>
+          <%= amount %><% if packs.key?(amount) %><span class="text-[11px] font-semibold text-gray-600"><%= t("supplies.counted_in.a_pack", pack: unit_word(packs[amount])) %></span><% end %>
+        <% end %>
+      <% end %>
+    </div>
+    <%= form_with url: counts, data: { turbo_stream: true }, class: "flex flex-wrap items-center gap-2 text-sm" do %>
+      <%= hidden_field_tag :used_one, 1, id: nil %>
+      <% choice.each do |name, value| %><%= hidden_field_tag name, value, id: nil %><% end %>
+      <label class="flex items-center gap-2">
+        <span class="font-bold"><%= t("supplies.used_more.other") %>:</span>
+        <%= text_field_tag :other, nil, id: nil, inputmode: "numeric", autocomplete: "off", required: true, "aria-label": t("supplies.used_more.other_label", unit:),
+              class: "w-16 rounded-md border border-gray-400 px-2 py-1.5 text-base" %>
+        <span><%= unit %></span>
+      </label>
+      <button type="submit" class="btn-press cursor-pointer rounded-xl bg-blue-200 px-3 py-1.5 text-sm font-bold text-gray-900"><%= t("supplies.used_more.save") %></button>
+    <% end %>
+  </div>
+</details>

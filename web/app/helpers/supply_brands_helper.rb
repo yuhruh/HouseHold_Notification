@@ -117,8 +117,14 @@ module SupplyBrandsHelper
   def supply_no_purchase_line(supply, link:)
     text = t("supplies.brands.no_purchase")
     return text unless link
-    safe_join([ text, link_to(t("supplies.brands.add_details"), new_household_supply_stock_details_path(Current.household, supply), data: modal_link_data,
-                              class: "font-bold text-blue-700 underline") ], " · ")
+    safe_join([ text, supply_add_details_link(supply) ], " · ")
+  end
+
+  # "Add details ›": the purchase the stock with none logged came from. On its own under a batch's
+  # line when that line is a button (supplies/brand_use), since a link can't sit inside it
+  def supply_add_details_link(supply)
+    link_to(t("supplies.brands.add_details"), new_household_supply_stock_details_path(Current.household, supply), data: modal_link_data,
+            class: "font-bold text-blue-700 underline")
   end
 
   # Under it: "Bought Sep 03 · Costco · NT$189/bottle" (store and price with `full`)

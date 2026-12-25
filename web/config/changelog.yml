@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.81.0"
+  date: 2026-12-25
+  en:
+    - "Supplies: on an item's page with several brands, tap a brand to say how much of it you used. “How many did you use?” opens right under that brand (1 · 2 · 3 · a pack · Other), and the ✓ line with Undo shows under it. The −1 buttons and the Used button at the top of that page are gone, since the brand list does the same. The Supplies list's Used button is unchanged."
+  zh-TW:
+    - "日用品：有好幾個品牌的品項頁，點一下品牌就能記下用了多少。「用掉了幾個？」會在那個品牌下方打開（1 · 2 · 3 · 一包 · 其他），記好後 ✓ 和復原也顯示在它下面。那一頁的 −1 按鈕和上方的「用掉」按鈕拿掉了，因為品牌清單就能做到。日用品清單上的「用掉」按鈕不變。"
 - version: "1.80.3"
   date: 2026-12-25
   en:

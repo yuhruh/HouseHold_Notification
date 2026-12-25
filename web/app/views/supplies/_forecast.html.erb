@@ -1,9 +1,11 @@
 <%# The Forecast card: what's left now and the bar's Total over its right end, how fast it goes, when it
     runs out and when the alert comes, with −1 / Restock at its top right and "Inventory: __ left".
-    With several brands in stock: "In stock by brand" (each brand's share and its own −1, the one to use
-    first on top) and Inventory is one closed line that opens to a number per brand. A brand restocked
-    before it ran out lists its batches under it (expiry date, bought, how many, a −1 each); with one
-    brand, "In stock by expiry date" lists them instead. Stock counted before any purchase was logged
+    With several brands in stock: "In stock by brand" (each brand's share, the one to use first on top)
+    and Inventory is one closed line that opens to a number per brand. A brand restocked before it ran
+    out lists its batches under it (expiry date, bought, how many); with one brand, "In stock by expiry
+    date" lists them instead. Each brand's line (or each batch's) is a button: "How many did you use?"
+    opens under it (supplies/brand_use), and the ✓ line with Undo shows under it after (`line` with
+    `at`); the top's Used button is gone while the list shows. Stock counted before any purchase was logged
     is a batch too, "No purchase logged", with "Add details" for the purchase it came from.
     Replaced in place after a count %>
 <% status = forecast.status %>
@@ -11,13 +13,22 @@
 <% writer = policy(supply).update? && supply.archived_at.nil? %>
 <%# Counted in pieces, bought in boxes of one size: boxes and the open one (Supplies::OpenBox) %>
 <% box = Supplies::OpenBox.for(supply, forecast) %>
+<%# After a pick from a brand's line: its ✓ line shows under that line, not under the buttons, while the
+    line is still listed (the last of a brand used leaves one brand: no list, so it's under the buttons) %>
+<% line = local_assigns[:line] %>
+<% listed = if brands.several_batches? then brands.batches.map { "batch:#{it.id}" }
+            elsif brands.several? then brands.list.flat_map { |brand| brand.several_batches? ? brand.batches.map { "batch:#{it.id}" } : [ "product:#{brand.key}" ] }
+            else []
+            end %>
+<% row_line = line if writer && line&.dig(:at) && listed.include?(line[:at]) %>
+<% line_at = ->(at) { render("supplies/used_line", supply:, line: row_line) if row_line && row_line[:at] == at } %>
 <section id="<%= dom_id(supply, :forecast) %>" class="card-raised space-y-3 rounded-2xl p-4 <%= supply_tone(status, :card) %>" aria-labelledby="<%= dom_id(supply, :forecast_title) %>">
   <div class="relative flex flex-wrap items-start justify-between gap-3">
     <div class="flex items-center gap-2">
       <h2 id="<%= dom_id(supply, :forecast_title) %>" class="text-lg font-bold"><%= t("supplies.show.forecast") %></h2>
       <%= supply_badge(status) %>
     </div>
-    <%= render "supplies/actions", supply:, forecast:, menu: :page, menu_state: local_assigns[:menu_state], line: local_assigns[:line] %>
+    <%= render "supplies/actions", supply:, forecast:, menu: :page, menu_state: local_assigns[:menu_state], line: (line unless row_line) %>
   </div>
   <% if box %>
     <%= render "supplies/open_box_count", supply:, forecast:, box: %>
@@ -36,66 +47,88 @@
     <% if forecast.buy_by && !forecast.out? %>
       <li><%= t("supplies.show.alert_on", date: l([ forecast.buy_by, forecast.today ].max, format: :short)) %></li>
     <% end %>
-    <li class="text-gray-600"><%= forecast.samples.any? ? t("supplies.show.based_on", count: forecast.samples.size) : t("supplies.show.learning_hint", button: supply_used_one(supply)) %></li>
+    <li class="text-gray-600"><%= forecast.samples.any? ? t("supplies.show.based_on", count: forecast.samples.size) : (brands.several? || brands.several_batches? ? t("supplies.show.learning_hint_brands") : t("supplies.show.learning_hint", button: supply_used_one(supply))) %></li>
   </ul>
   <% if writer && supply.asks_for_pieces? %>
     <%= render "supplies/pieces_ask", supply:, forecast: %>
   <% end %>
   <% if brands.several_batches? %>
-    <%# One brand bought again before it ran out: each batch by its expiry date, with its own −1 %>
+    <%# One brand bought again before it ran out: each batch by its expiry date, each a button %>
     <div class="rounded-xl border border-gray-300 bg-white/60 px-3 pt-2.5 pb-1">
       <h3 class="text-sm font-extrabold"><%= t("supplies.brands.by_expiry_title") %></h3>
       <ul class="divide-y divide-gray-200">
         <% brands.batches.each do |batch| %>
-          <li class="flex items-center justify-between gap-3 py-2">
-            <span class="min-w-0">
-              <%= supply_batch_title(batch) %>
-              <span class="block text-xs text-gray-600"><%= batch.purchase ? supply_batch_source(batch) : supply_no_purchase_line(supply, link: writer) %></span>
+          <% row = capture do %>
+            <span class="flex items-center justify-between gap-3">
+              <span class="min-w-0">
+                <%= supply_batch_title(batch) %>
+                <span class="block text-xs text-gray-600"><%= batch.purchase ? supply_batch_source(batch) : supply_no_purchase_line(supply, link: false) %></span>
+              </span>
+              <span class="shrink-0 font-extrabold"><%= supply_count(supply, batch.left) %></span>
             </span>
-            <span class="flex shrink-0 items-center gap-3 pb-1">
-              <span class="font-extrabold"><%= supply_count(supply, batch.left) %></span>
-              <% if writer %><%= render "supplies/batch_used_one", supply:, batch: %><% end %>
-            </span>
+          <% end %>
+          <li class="py-1.5">
+            <% if writer %>
+              <%= render layout: "supplies/brand_use", locals: { supply:, forecast:, choice: { batch: batch.id }, left: batch.left, who: supply_expiry(batch.expires_on),
+                    label: t("supplies.brands.used_one_batch_label", batch: supply_expiry(batch.expires_on)) } do %><%= row %><% end %>
+              <% unless batch.purchase %><p class="text-xs"><%= supply_add_details_link(supply) %></p><% end %>
+              <%= line_at.("batch:#{batch.id}") %>
+            <% else %>
+              <%= row %>
+            <% end %>
           </li>
         <% end %>
       </ul>
+      <% if writer %><p class="pb-1.5 text-xs text-gray-600"><%= t("supplies.brands.tap_hint") %></p><% end %>
     </div>
   <% elsif brands.several? %>
-    <%# What is left of each brand, with its own −1; the item's count above is their total. A brand with
-        several batches has the −1 on each batch instead %>
+    <%# What is left of each brand; the item's count above is their total. Each brand's line is a button
+        (supplies/brand_use); a brand with several batches has one on each batch instead %>
     <div class="rounded-xl border border-gray-300 bg-white/60 px-3 pt-2.5 pb-1">
       <h3 class="text-sm font-extrabold"><%= t("supplies.brands.title") %></h3>
       <ul class="divide-y divide-gray-200">
         <% brands.list.each do |brand| %>
-          <li class="py-2">
-            <div class="flex items-center justify-between gap-3">
+          <% row = capture do %>
+            <span class="flex items-center justify-between gap-3">
               <span class="min-w-0">
                 <%= supply_brand_title(brand, supply) %>
                 <span class="block text-xs text-gray-600"><%= supply_brand_source(brand, price: true, dates: !brand.several_batches?) %></span>
               </span>
-              <span class="flex shrink-0 items-center gap-3 pb-1">
-                <% if brand.left.positive? %>
-                  <span class="text-right"><span class="font-extrabold"><%= supply_brand_count(supply, brand) %></span>
-                    <% if (inside = supply_brand_inside(supply, brand)) %><span class="block text-xs text-gray-600"><%= inside %></span><% end %></span>
-                <% else %>
-                  <span class="text-sm font-semibold text-gray-600"><%= t("supplies.brands.probably_used") %></span>
-                <% end %>
-                <% if writer && !brand.several_batches? %>
-                  <%= button_to "−1", household_supply_counts_path(Current.household, supply), params: { used_one: 1, product: brand.key },
-                        form: { data: { turbo_stream: true } }, "aria-label": t("supplies.brands.used_one_label", product: supply_brand_name(brand, supply)),
-                        class: "btn-press min-w-12 cursor-pointer rounded-xl bg-white px-3 py-1.5 text-sm font-bold text-gray-900" %>
-                <% end %>
-              </span>
-            </div>
+              <% if brand.left.positive? %>
+                <span class="shrink-0 text-right"><span class="font-extrabold"><%= supply_brand_count(supply, brand) %></span>
+                  <% if (inside = supply_brand_inside(supply, brand)) %><span class="block text-xs text-gray-600"><%= inside %></span><% end %></span>
+              <% else %>
+                <span class="shrink-0 text-sm font-semibold text-gray-600"><%= t("supplies.brands.probably_used") %></span>
+              <% end %>
+            </span>
+          <% end %>
+          <li class="py-1.5">
+            <% if writer && !brand.several_batches? %>
+              <%= render layout: "supplies/brand_use", locals: { supply:, forecast:, choice: { product: brand.key }, left: brand.left, who: supply_brand_name(brand, supply),
+                    label: t("supplies.brands.used_one_label", product: supply_brand_name(brand, supply)) } do %><%= row %><% end %>
+              <%= line_at.("product:#{brand.key}") %>
+            <% else %>
+              <%= row %>
+            <% end %>
             <% if brand.several_batches? %>
-              <ul class="mt-1.5 space-y-1 border-l-2 border-gray-200 pl-2.5 text-xs text-gray-700">
+              <ul class="mt-1.5 space-y-0.5 border-l-2 border-gray-200 pl-2.5 text-xs text-gray-700">
                 <% brand.batches.each do |batch| %>
-                  <li class="flex items-center justify-between gap-2">
-                    <span class="min-w-0"><span class="<%= batch.first ? 'font-bold text-gray-900' : '' %>"><%= supply_expiry(batch.expires_on) %></span> · <%= batch.purchase ? supply_batch_source(batch, full: false) : supply_no_purchase_line(supply, link: writer) %></span>
-                    <span class="flex shrink-0 items-center gap-2.5 pb-0.5">
-                      <span class="text-sm font-extrabold text-gray-900"><%= number_with_delimiter(batch.left) %></span>
-                      <% if writer %><%= render "supplies/batch_used_one", supply:, batch:, small: true %><% end %>
+                  <% batch_row = capture do %>
+                    <span class="flex items-center justify-between gap-2">
+                      <span class="min-w-0"><span class="<%= batch.first ? 'font-bold text-gray-900' : '' %>"><%= supply_expiry(batch.expires_on) %></span> · <%= batch.purchase ? supply_batch_source(batch, full: false) : supply_no_purchase_line(supply, link: false) %></span>
+                      <span class="shrink-0 text-sm font-extrabold text-gray-900"><%= number_with_delimiter(batch.left) %></span>
                     </span>
+                  <% end %>
+                  <li>
+                    <% if writer %>
+                      <% who = "#{supply_brand_name(brand, supply)} · #{supply_expiry(batch.expires_on)}" %>
+                      <%= render layout: "supplies/brand_use", locals: { supply:, forecast:, choice: { batch: batch.id }, left: batch.left, who:, small: true,
+                            label: t("supplies.brands.used_one_batch_label", batch: who) } do %><%= batch_row %><% end %>
+                      <% unless batch.purchase %><p><%= supply_add_details_link(supply) %></p><% end %>
+                      <%= line_at.("batch:#{batch.id}") %>
+                    <% else %>
+                      <%= batch_row %>
+                    <% end %>
                   </li>
                 <% end %>
               </ul>
@@ -103,6 +136,7 @@
           </li>
         <% end %>
       </ul>
+      <% if writer %><p class="pb-1.5 text-xs text-gray-600"><%= t("supplies.brands.tap_hint") %></p><% end %>
     </div>
   <% end %>
   <% if writer && brands.several? %>

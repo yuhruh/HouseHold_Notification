@@ -6,8 +6,10 @@
 <%# After Used and the Undo on its line: the ✓ line under the item's buttons (supplies/used_line) says it,
     in place of the toast at the bottom. A pick in that menu (and the Undo beside it) has no toast either:
     the line it took from turns green, and the ✓ line shows when the menu closes (used-picks) %>
-<% line = if @toast == :used_one && !@menu then { text: toast_text, count: @count }
-          elsif @toast == :undone && params[:line].present? then { text: toast_text }
+<%# `at`: picked from a brand's (or batch's) line on the item page: the ✓ line shows under it (supplies/forecast) %>
+<% at = if @batch then "batch:#{@batch.id}" elsif @brand then "product:#{@brand.key}" elsif @toast == :undone then params[:at].presence end %>
+<% line = if @toast == :used_one && !@menu then { text: toast_text, count: @count, at: }.compact
+          elsif @toast == :undone && params[:line].present? then { text: toast_text, at: }.compact
           end %>
 <%= turbo_stream.replace dom_id(@supply, :row) do %><%= render "supplies/row", supply: @supply, forecast: @forecast, menu_state: state.("row"), line: %><% end %>
 <%= turbo_stream.replace dom_id(@supply, :card) do %><%= render "supplies/card", supply: @supply, forecast: @forecast, menu_state: state.("card"), line: %><% end %>

@@ -11,7 +11,8 @@
     button per brand that still has some, the one to use first on top (with an expiry date its line
     drops the store, to stay short), and a brand in several batches gets one per batch, by expiry date.
     A 1 · 2 · 3 · Other row on top of it (supplies/used_amount_row) makes each −1 a −2 or −3. `menu` places those menus: under the card or row on a phone
-    (:card, :row), under the Forecast card's heading row on the item page (:page). The menu scrolls into
+    (:card, :row). On the item page (:page) there is no such button: the Forecast card's brand lines ask instead
+    (supplies/brand_use). The menu scrolls into
     view when it opens (dropdown#reveal); its wrapper's bottom padding is room to clear the bottom bar.
     On a phone both buttons are 44px tall on a card (:card) and 38px with 13px text in an All row (:row), as tall as Details beside them.
     From 1024px an All row's Used is 10.5rem wide (as wide as "Used 1 capsule ▾"), with a ▾ or without, so
@@ -62,7 +63,10 @@
   <% one_box = Supplies::CountBy.new(supply).one_box if !open_box && supply.in_packs? && !(brands.several? || batched) && policy(supply).update? %>
   <div class="contents" data-controller="used-ask used-picks">
   <div data-used-ask-target="buttons" class="flex shrink-0 items-center gap-2" title="<%= t("supplies.actions.used_up_hint") if used_up %>">
-    <% if (brands.several? || batched) && !used_up %>
+    <% if (brands.several? || batched) && !used_up && menu == :page %>
+      <%# The item page lists each brand (or batch) under it, and each line asks how many
+          (supplies/brand_use), so there's no Used button here: one way to say it per screen %>
+    <% elsif (brands.several? || batched) && !used_up %>
       <details class="group <%= wide %>" data-controller="dropdown" data-action="toggle->dropdown#reveal toggle->used-picks#closed" data-dropdown-fit-value="<%= menu == :row %>" <%= "open data-kept" if state %>>
         <summary data-tip="used_one" aria-label="<%= t("supplies.actions.used_one_label", button: supply_used_one(supply, box: false), item: supply.name) %>" <%= tag.attributes(title: (supply_used_one(supply, box: false) if fit)) %> class="<%= minus %> <%= fit %> block list-none text-center group-open:bg-gray-200 [&::-webkit-details-marker]:hidden">
           <%= supply_used_one(supply, box: false) %>

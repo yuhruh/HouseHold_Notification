@@ -40,8 +40,8 @@ class SupplyPackNamesTest < ActionDispatch::IntegrationTest
     get household_supply_path(@home, @ciao)
     assert_match "約 17 包 + 1 盒", response.body
     assert_select "li span.text-right", text: /40 個\s*（1 盒）/
-    assert_select "[data-used-amount-target=chip][data-amount='40']", /40\s*一盒/
-    assert_select "[data-used-amount-target=chip][data-amount='4']", /4\s*一包/
+    assert_select "[data-brand-use-panel] form:has(input[name=amount][value='40']) button", /40\s*一盒/
+    assert_select "[data-brand-use-panel] form:has(input[name=amount][value='4']) button", /4\s*一包/
   end
 
   test "Restock asks in what the product comes in, and counted in pieces needs a size" do

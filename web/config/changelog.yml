@@ -3,6 +3,14 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.83.0"
+  date: 2026-12-25
+  en:
+    - "Taps answer at once: ✓ Save turns into “Saving…” until it's saved (and can't count twice), other buttons stay pressed in while they send, and the thin bar at the top shows sooner when a page is loading."
+    - "Opening the app after an update no longer reloads the page first (a 2-3 second wait that also lost your tap). The new version comes in on the next page you open, or while you're away from the app."
+  zh-TW:
+    - "點了馬上有反應：「✓ 記下」會變成「儲存中…」直到存好（也不會重複記兩次），其他按鈕送出時會保持按下的樣子，換頁時上方的細條也更早出現。"
+    - "更新後打開 App 不會再先重新載入整頁（之前會等 2-3 秒，剛點的也會不見）。新版本會在你打開下一頁時，或離開 App 時再載入。"
 - version: "1.82.0"
   date: 2026-12-25
   en:

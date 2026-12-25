@@ -396,6 +396,8 @@ zh-TW:
       short: "用掉 %{amount}？"
       after_html: "%{was} → 剩 %{now}"
       save: "✓ 記下"
+      saving: "儲存中…"
+      failed: "沒存到 · 再試一次"
       question: "%{item} 用掉 %{amount}？"
       "yes": "確定，記下"
       cancel: "取消"

@@ -399,6 +399,8 @@ en:
       short: "Used %{amount}?"
       after_html: "%{was} → %{now} left"
       save: "✓ Save"
+      saving: "Saving…"
+      failed: "Couldn't save · Try again"
       question: "Used %{amount} of %{item}?"
       "yes": "Yes, save"
       cancel: "Cancel"

@@ -49,6 +49,9 @@
   &:hover { transform: translate(-1px, -1px); box-shadow: calc(var(--press) + 1px) calc(var(--press) + 1px) 0 var(--press-line); }
   &:active, &[aria-current="true"], &[aria-current="page"] { transform: translate(var(--press), var(--press)); box-shadow: 0 0 0 var(--press-line); }
   &:disabled, &[aria-disabled="true"] { transform: none; box-shadow: 2px 2px 0 var(--press-line); }
+  /* Sending (Turbo marks the form aria-busy and turns its button off; used-ask marks ✓ Save): stays
+     pressed in and dimmed until the answer, so a tap shows at once even when the answer takes a while */
+  form[aria-busy="true"] &, &[aria-busy="true"] { transform: translate(var(--press), var(--press)); box-shadow: 0 0 0 var(--press-line); opacity: .7; cursor: progress; }
   &:focus-visible { outline: 2px solid var(--color-blue-600); outline-offset: 3px; }
   @media (prefers-reduced-motion: reduce) { transition: none; }
 }
@@ -177,3 +180,8 @@
 [data-used-flash] [data-used-was] { display: inline; }
 [data-used-flash] span[data-used-was].inline-block { display: inline-block; }
 [data-used-flash] [data-used-now] { color: var(--color-emerald-800); }
+
+/* ✓ Save while saving (used-ask): a small turning ring before "Saving…" */
+.used-ask-spinner { display: inline-block; width: .8em; height: .8em; margin-right: .35em; vertical-align: -.1em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 9999px; animation: used-ask-spin .7s linear infinite; }
+@keyframes used-ask-spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .used-ask-spinner { animation-duration: 2s; } }

@@ -1,9 +1,12 @@
 import { Controller } from "@hotwired/stimulus"
 
 // Keeps an open app on the latest version (About This App). On load, when the app comes back to the
-// screen and every 30 minutes it asks /version for the server's build; when that differs from the
-// build this page was rendered with, it refreshes the service worker and reloads. If a form on the
-// page has been changed, it asks first instead of reloading. After an update it shows a card with
+// screen and every 30 minutes it asks /version for the server's build. When that differs from the
+// build this page was rendered with, it never reloads in your face (that was a 2-3 s wait, and the
+// tap you'd just made was lost, right as the app opened): the next page you go to loads in full,
+// with the new version, instead of through Turbo; or, if you leave the app first, the page reloads
+// while you're away (unless a form on it has been changed). Settings → Check for updates still
+// reloads at once, or asks first if a form has been changed. After an update it shows a card with
 // what's new since the version this device last saw, and marks About This App New (menu row, a dot
 // on your photo, the versions on the page) until you open it. Turbo also reloads on navigation,
 // because the app-build meta tag is tracked.
@@ -49,14 +52,32 @@ export default class extends Controller {
 
   connect() {
     this.showWhatsNew()
-    this.onVisible = () => { if (document.visibilityState === "visible") this.check() }
+    this.onVisible = () => {
+      if (document.visibilityState === "visible") this.check()
+      else if (this.waiting && !this.leaving && !this.editing()) window.location.reload()
+    }
+    // Going to another page also makes this one "hidden": that's not leaving the app, and a reload then
+    // would cancel the page you tapped
+    this.onLeave = () => { this.leaving = true }
+    // A newer build is waiting: the page you go to next loads in full (the tap itself loads it, no
+    // second fetch) instead of through Turbo
+    this.onVisit = (event) => {
+      if (!this.waiting) return
+      event.preventDefault()
+      this.leaving = true
+      window.location.assign(event.detail.url)
+    }
     document.addEventListener("visibilitychange", this.onVisible)
+    document.addEventListener("turbo:before-visit", this.onVisit)
+    window.addEventListener("beforeunload", this.onLeave)
     this.timer = setInterval(() => this.check(), CHECK_EVERY)
     this.check()
   }
 
   disconnect() {
     document.removeEventListener("visibilitychange", this.onVisible)
+    document.removeEventListener("turbo:before-visit", this.onVisit)
+    window.removeEventListener("beforeunload", this.onLeave)
     clearInterval(this.timer)
   }
 
@@ -84,6 +105,12 @@ export default class extends Controller {
     }
     if (data.build === this.buildValue) return false
 
+    if (!force) {
+      // Not now: on the next page you go to, or while you're away (onVisit, onVisible)
+      navigator.serviceWorker?.getRegistration().then((registration) => registration?.update()).catch(() => {})
+      this.waiting = data
+      return true
+    }
     try { await (await navigator.serviceWorker?.getRegistration())?.update() } catch (_) {}
     if (this.editing()) {
       this.pending = data

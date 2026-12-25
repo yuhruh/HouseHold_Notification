@@ -61,7 +61,7 @@
   <% box = open_box&.takes_box? || false %>
   <%# Counted in boxes of one size: the ⌄ menu offers to count what's inside too (Supplies::CountBy#one_box) %>
   <% one_box = Supplies::CountBy.new(supply).one_box if !open_box && supply.in_packs? && !(brands.several? || batched) && policy(supply).update? %>
-  <div class="contents" data-controller="used-ask used-picks">
+  <div class="contents" data-controller="used-ask used-picks" data-used-ask-saving-value="<%= t("supplies.used_ask.saving") %>" data-used-ask-failed-value="<%= t("supplies.used_ask.failed") %>">
   <div data-used-ask-target="buttons" class="flex shrink-0 items-center gap-2" title="<%= t("supplies.actions.used_up_hint") if used_up %>">
     <% if (brands.several? || batched) && !used_up && menu == :page %>
       <%# The item page lists each brand (or batch) under it, and each line asks how many

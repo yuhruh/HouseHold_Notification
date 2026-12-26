@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.88.1"
+  date: 2026-12-26
+  en:
+    - "My Account and Ledger Settings: pointing at a section now shows a soft cream (and a small shadow on the tiles). In dark mode it's a lighter shade of the page with the words in soft gold, and the group headings no longer flash near-white."
+  zh-TW:
+    - "我的帳號和帳本設定：滑鼠移到某一項時，會顯示柔和的米黃色（方塊另有一點陰影）。深色模式下則是比頁面稍亮的底色、文字變成柔和的金色，群組標題也不會再閃成接近白色。"
 - version: "1.88.0"
   date: 2026-12-26
   en:

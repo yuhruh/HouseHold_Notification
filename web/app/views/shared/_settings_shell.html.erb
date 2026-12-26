@@ -28,7 +28,7 @@
           <h2 class="px-1 pt-2 text-xs font-bold tracking-wide text-gray-600 uppercase"><%= label %></h2>
           <ul class="grid grid-cols-2 gap-3 lg:grid-cols-3">
             <% items.each do |item, icon, name, path, summary| %>
-              <li><%= link_to path, class: "flex h-full min-h-16 items-center gap-3 rounded-xl border-2 border-(--card-line) bg-white px-3 py-2.5 hover:bg-gray-50", data: { testid: "settings-tile", item: } do %>
+              <li><%= link_to path, class: "flex h-full min-h-16 items-center gap-3 rounded-xl border-2 border-(--card-line) bg-white px-3 py-2.5 #{SettingsGroupsHelper::SETTINGS_HOVER} hover:shadow-[3px_3px_0_var(--card-line)]", data: { testid: "settings-tile", item: } do %>
                 <%= image_tag "icons/#{icon}", alt: "", class: "h-8 w-8 shrink-0 object-contain" %>
                 <span class="min-w-0 flex-1"><span class="block font-semibold"><%= name %></span>
                   <% if (text = summary&.call).present? %><span class="block truncate text-sm text-gray-600"><%= text %></span><% end %></span>
@@ -70,7 +70,7 @@
   <% else %>
     <div class="md:flex md:items-start md:gap-8">
       <nav aria-label="<%= label %>" class="hidden w-56 shrink-0 flex-col gap-0.5 py-4 md:flex">
-        <%= link_to t("settings_shell.all"), overview_path, class: "#{row} font-semibold text-blue-700 hover:bg-gray-50", data: { testid: "settings-all" } %>
+        <%= link_to t("settings_shell.all"), overview_path, class: "#{row} font-semibold text-blue-700 #{SettingsGroupsHelper::SETTINGS_HOVER}", data: { testid: "settings-all" } %>
         <% groups.each do |key, group_label, items| %>
           <% open = !Current.user.settings_folded?(key) || items.any? { |k, *| k == current } %>
           <%= settings_group_heading(key, group_label, items.size, open, "menu") %>
@@ -78,14 +78,14 @@
             <% items.each do |item, icon, name, path| %>
               <% here = item == current %>
               <%= link_to nav_label(icon, name), path, "aria-current": (here ? "page" : nil),
-                    class: "#{row} #{here ? 'bg-blue-100 font-bold text-blue-900' : 'hover:bg-gray-50'}" %>
+                    class: "#{row} #{here ? 'bg-blue-100 font-bold text-blue-900' : SettingsGroupsHelper::SETTINGS_HOVER}" %>
             <% end %>
           </div>
         <% end %>
         <% if danger %>
           <hr class="mx-3 my-2 border-gray-300">
           <%= link_to nav_label(danger[1], danger[2]), danger[3], "aria-current": (current == danger[0] ? "page" : nil),
-                class: "#{row} #{current == danger[0] ? 'bg-blue-100 font-bold text-blue-900' : 'text-red-700 hover:bg-gray-50'}" %>
+                class: "#{row} #{current == danger[0] ? 'bg-blue-100 font-bold text-blue-900' : 'text-red-700 hover:bg-red-50'}" %>
         <% end %>
       </nav>
       <div class="min-w-0 flex-1">

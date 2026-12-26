@@ -110,4 +110,16 @@ class SettingsGroupsTest < ActionDispatch::IntegrationTest
     assert_select "div.container.max-md\\:hidden a", text: "‹ Back to Dashboard"
     assert_select "p.md\\:hidden a[href=?]", household_settings_path(@home)
   end
+
+  test "hover: soft amber in light mode, page tint with gold words in dark; never the near-white dark heading" do
+    sign_in_en users(:alex)
+    hover = SettingsGroupsHelper::SETTINGS_HOVER
+    get general_household_settings_path(@home)
+    assert_select "#{menu} a[href=?][class~='hover:bg-amber-50'][class~='dark:hover:bg-mauve-200'][class~='dark:hover:text-amber-700']", household_members_path(@home)
+    assert_select "#settings-group-bills-menu[class~='dark:hover:text-amber-700']"
+    assert_select "[class~='dark:hover:bg-gray-800']", 0, "gray-800 turns near-white in dark mode"
+    get household_settings_path(@home)
+    assert_select "[data-testid=settings-tile][data-item=members][class~='hover:shadow-[3px_3px_0_var(--card-line)]']"
+    assert_equal 3, hover.split.size
+  end
 end

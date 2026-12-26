@@ -181,7 +181,8 @@ module Supplies
     def latest?(count) = events.last.is_a?(SupplyCount) && events.last.id == count.id
 
     # Every product this item was bought as: the names a brand-by-brand count may use
-    def keys = @supply.purchases.reject(&:new_record?).map { self.class.key(it.product_name) }.uniq
+    # Bought first, first (the purchases come from the database in no set order)
+    def keys = @supply.purchases.reject(&:new_record?).sort_by { [ it.purchased_on, it.id ] }.map { self.class.key(it.product_name) }.uniq
 
     private
 

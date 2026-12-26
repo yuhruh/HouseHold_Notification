@@ -1,0 +1,12 @@
+<ul class="divide-y rounded-lg border">
+  <% Current.user.memberships.includes(:household).each do |m| %>
+    <li class="flex items-center justify-between gap-2 px-4 py-2">
+      <%= link_to m.household.name, household_path(m.household), class: "underline" %>
+      <span class="flex items-center gap-3 text-sm"><%= t("roles.#{m.role}") %>
+        <% unless m.owner? %><%= button_to t("accounts.show.leave"), leave_household_memberships_path(m.household), class: "text-red-700 underline", form: { data: { turbo_confirm: t("accounts.show.leave_confirm", household: m.household.name) } } %><% end %>
+      </span>
+    </li>
+  <% end %>
+</ul>
+<%= link_to t("accounts.show.new_household"), onboarding_path, class: "inline-block text-sm text-blue-700 underline" %>
+

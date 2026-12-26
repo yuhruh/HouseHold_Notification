@@ -35,7 +35,7 @@ class PushSubscriptionsController < ApplicationController
   def destroy
     Current.user.push_subscriptions.find(params[:id]).destroy!
     respond_to do |format|
-      format.html { redirect_to account_path(anchor: "devices"), notice: t(".removed") }
+      format.html { redirect_to account_section_path(:devices), notice: t(".removed") }
       format.json { head :no_content }
     end
   end

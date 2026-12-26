@@ -266,7 +266,7 @@ class SupplyCategoriesTest < ActionDispatch::IntegrationTest
     assert_equal "brown", face.reload.color
     patch supply_palette_path, params: { palette: "neon" }
     assert_equal "clear", users(:alex).reload.supply_palette
-    get account_path
+    get account_section_path(:theme)
     assert_select "#supply_palette button[aria-pressed=true]", text: /明亮色/
 
     # someone else's palette is their own, viewers too

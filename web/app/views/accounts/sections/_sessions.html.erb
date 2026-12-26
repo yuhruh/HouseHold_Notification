@@ -1,0 +1,10 @@
+<% active_sessions = Current.user.sessions.active.order(last_seen_at: :desc).to_a %>
+<ul class="divide-y rounded-lg border text-sm">
+  <% active_sessions.each do |s| %>
+    <li class="px-4 py-2"><%= s.user_agent.to_s.truncate(70) %>
+      <span class="block text-gray-500"><%= t("accounts.show.last_seen", time: l(s.last_seen_at, format: :short)) %><%= " · #{t('accounts.show.this_device')}" if s == Current.session %></span></li>
+  <% end %>
+</ul>
+<%= demo_lock do %>
+  <%= button_to t("accounts.show.sign_out_others"), account_sessions_path, method: :delete, class: "btn-press rounded-xl bg-white text-gray-900 cursor-pointer px-3.5 py-2 font-medium" %>
+<% end %>

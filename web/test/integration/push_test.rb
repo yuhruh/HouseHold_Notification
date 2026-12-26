@@ -168,7 +168,7 @@ class PushTest < ActionDispatch::IntegrationTest
     assert_response :created
     assert_nil @alex.reload.push_refused_at, "once a browser is saved, the line goes back to the usual"
 
-    get account_path
+    get account_section_path(:notifications)
     assert_select "[data-push-refused-hint][hidden]", "不是你的設定問題，已回報。修好之前，請先用電子郵件收提醒。"
     assert_match "推播服務沒被接受", css_select("[data-controller=push]").first["data-push-labels-value"]
   ensure
@@ -217,7 +217,7 @@ class PushTest < ActionDispatch::IntegrationTest
   test "devices are listed in My account and can be removed" do
     sign_in_as @alex
     sub = @alex.push_subscriptions.create!(endpoint: "https://fcm.googleapis.com/fcm/send/1", p256dh: "a", auth: "b", device_label: "Mac · Chrome")
-    get account_path
+    get account_section_path(:devices)
     assert_select "#devices li", /Mac · Chrome/
     delete push_subscription_path(sub)
     assert_empty @alex.push_subscriptions.reload

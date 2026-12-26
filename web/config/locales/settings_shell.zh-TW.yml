@@ -1,0 +1,60 @@
+zh-TW:
+  settings_shell:
+    all: "‹ 所有設定"
+  household_settings:
+    summary:
+      members:
+        one: "1 人"
+        other: "%{count} 人"
+      recurring:
+        zero: "還沒有"
+        one: "1 筆帳單"
+        other: "%{count} 筆帳單"
+      autopay:
+        zero: "都沒有自動扣款"
+        one: "1 種自動扣款"
+        other: "%{count} 種自動扣款"
+      categories:
+        one: "1 個類別"
+        other: "%{count} 個類別"
+      linked: "已連結"
+      linked_bill: "已連結 · 最近帳單 %{date}"
+      not_linked: "未連結"
+      backup_last: "%{time}前備份"
+      backup_connected: "已連結，還沒備份"
+      backup_off: "未設定"
+      activity_last: "%{time}前有變更"
+      danger: "刪除這個帳本"
+      hero: "%{currency} · %{days}提醒 · %{role}"
+      hero_days:
+        zero: "到期當天"
+        one: "提前 1 天"
+        other: "提前 %{count} 天"
+  accounts:
+    show:
+      sections_label: "我的帳號的各個部分"
+    groups:
+      you: "個人"
+      security: "登入與安全"
+      alerts: "帳本與通知"
+    summary:
+      profile: "%{name} · %{language} · %{time} 提醒"
+      no_name: "還沒有名字"
+      theme: "%{theme} · %{palette}配色"
+      password_set: "已設定"
+      password_none: "未設定 · 你用 Google 登入"
+      method_google: "Google"
+      method_password: "密碼"
+      sessions:
+        one: "1 台裝置"
+        other: "%{count} 台裝置"
+      ledgers: "%{names}"
+      notifications: "每天 %{time}"
+      devices:
+        zero: "還沒有"
+        one: "1 台裝置"
+        other: "%{count} 台裝置"
+      danger: "刪除我的帳號"
+      hero_ledgers:
+        one: "1 個帳本"
+        other: "%{count} 個帳本"

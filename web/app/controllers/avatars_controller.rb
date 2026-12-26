@@ -22,17 +22,17 @@ class AvatarsController < ApplicationController
 
     clean = Photos::Sanitizer.call(file.tempfile.path, avatar: true)
     Current.user.avatar.attach(io: File.open(clean.path), filename: "avatar.jpg", content_type: "image/jpeg")
-    redirect_to account_path, notice: t(".saved")
+    redirect_to account_section_path(:profile), notice: t(".saved")
   rescue Photos::Upload::Error, ActionController::ParameterMissing => e
-    redirect_to account_path, alert: e.message
+    redirect_to account_section_path(:profile), alert: e.message
   rescue Photos::Sanitizer::Invalid
-    redirect_to account_path, alert: t("photos.errors.unreadable", name: file.original_filename)
+    redirect_to account_section_path(:profile), alert: t("photos.errors.unreadable", name: file.original_filename)
   ensure
     clean&.close!
   end
 
   def destroy
     Current.user.avatar.purge_later
-    redirect_to account_path, notice: t(".removed")
+    redirect_to account_section_path(:profile), notice: t(".removed")
   end
 end

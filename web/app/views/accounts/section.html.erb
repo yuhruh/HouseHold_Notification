@@ -1,0 +1,11 @@
+<%# One section of My Account on its own page (accounts/sections/_<section>), with the menu (accounts/_layout) %>
+<% item = account_settings_groups(Current.user).flat_map(&:third).find { |key, *| key.to_s == @section } %>
+<% content_for :title, item[2] %>
+<% content_for :settings_section do %>
+<div class="w-full mx-auto max-w-2xl space-y-6 py-4" id="<%= @section %>">
+  <%= render "shared/flash" %>
+  <%= page_title(item[1], item[2]) %>
+  <%= render "accounts/sections/#{@section}" %>
+</div>
+<% end %>
+<%= render "accounts/layout", current: item[0] %>

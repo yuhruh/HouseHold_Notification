@@ -62,7 +62,7 @@ class AppUpdateEverywhereTest < ActionDispatch::SystemTestCase
 
   test "pressed elsewhere but you're typing: nothing is lost, Update Now waits for you" do
     sign_in
-    visit household_settings_path(households(:home))
+    visit general_household_settings_path(households(:home))
     field = find("input[type=text]:not([data-app-update-ignore] *)", match: :first)
     field.set("#{field.value} draft")
     older_build!

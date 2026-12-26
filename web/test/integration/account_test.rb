@@ -5,7 +5,7 @@ class AccountTest < ActionDispatch::IntegrationTest
 
   test "profile, locale and time zone update" do
     patch account_path, params: { user: { display_name: "Alex H", locale: "en", time_zone: "Europe/London", reminder_hour: 9 } }
-    assert_redirected_to account_path
+    assert_redirected_to account_section_path(:profile)
     user = users(:alex).reload
     assert_equal [ "Alex H", "en", "Europe/London", 9 ], [ user.display_name, user.locale, user.time_zone, user.reminder_hour ]
   end
@@ -18,7 +18,7 @@ class AccountTest < ActionDispatch::IntegrationTest
   end
 
   test "time zone is read-only until the pencil, then a dropdown grouped by region" do
-    get account_path
+    get account_section_path(:profile)
     assert_select "[data-edit-toggle-target=view] input[readonly][value='Asia/Taipei']"
     assert_select "[data-edit-toggle-target=view] button[aria-label=?]", "更改時區"
     assert_select "[data-edit-toggle-target=edit][hidden] select#user_time_zone" do
@@ -58,7 +58,7 @@ class AccountTest < ActionDispatch::IntegrationTest
     assert Session.exists?(other.id)
 
     patch account_password_path, params: { current_password: "password123", password: "newpassword1", password_confirmation: "newpassword1" }
-    assert_redirected_to account_path
+    assert_redirected_to account_section_path(:password)
     assert_not Session.exists?(other.id)
     assert users(:alex).reload.authenticate_password("newpassword1")
   end
@@ -68,7 +68,7 @@ class AccountTest < ActionDispatch::IntegrationTest
     5.times { patch account_password_path, params: { current_password: "wrong", password: "newpassword1", password_confirmation: "newpassword1" } }
 
     patch account_password_path, params: { current_password: "password123", password: "newpassword1", password_confirmation: "newpassword1" }
-    assert_redirected_to account_path
+    assert_redirected_to account_section_path(:password)
     assert_equal I18n.t("auth.rate_limited"), flash[:alert]
     assert Session.exists?(other.id)
     assert users(:alex).reload.authenticate_password("password123")
@@ -82,9 +82,12 @@ class AccountTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "signed-in devices are folded until opened" do
+  test "signed-in devices: the overview says how many, their page lists them" do
     get account_path
-    assert_select "details#sessions:not([open]) summary", /\(1\)/
+    assert_select "[data-testid=settings-tile][data-item=sessions]", /1 台裝置/
+    get account_section_path(:sessions)
+    assert_select "#sessions li", 1
+    assert_select "form[action=?]", account_sessions_path
   end
 
   test "Google can't be disconnected when it's the last sign-in method" do
@@ -102,5 +105,34 @@ class AccountTest < ActionDispatch::IntegrationTest
     reauthenticate!
     delete account_google_identity_path
     assert_nil users(:alex).reload.google_identity
+  end
+
+  test "the overview: you in a card, then a tile per section saying what it holds; each opens its own page with the menu" do
+    users(:alex).update!(locale: "en")
+    get account_path
+    assert_response :success
+    assert_select "[data-testid=settings-hero]", /alex@example.com/
+    assert_equal %w[profile theme email password sign_in sessions ledgers notifications devices danger],
+      css_select("[data-testid=settings-tiles] [data-testid=settings-tile]").map { it["data-item"] }
+    assert_select "[data-testid=settings-tile][data-item=profile]", /reminders \d\d:00/
+    assert_select "[data-testid=settings-tile][data-item=email]", /alex@example.com/
+    assert_select "[data-testid=settings-tile][data-item=danger][href=?]", account_deletion_path
+    assert_select "nav.md\\:hidden [data-testid=settings-row]", 9
+
+    AccountsController::SECTIONS.each do |section|
+      get account_section_path(section)
+      assert_response :success
+      assert_select "nav.md\\:flex a[aria-current=page][href=?]", account_section_path(section)
+      assert_select "nav.md\\:flex a[data-testid=settings-all][href=?]", account_path
+      assert_select "p.md\\:hidden a[href=?]", account_path, text: "‹ My Account"
+    end
+    get "/account/nonsense"
+    assert_response :not_found
+  end
+
+  test "the notifications page's lock-screen switch comes back to it" do
+    patch account_path, params: { section: "notifications", user: { push_show_amounts: "0" } }
+    assert_redirected_to account_section_path(:notifications)
+    assert_not users(:alex).reload.push_show_amounts
   end
 end

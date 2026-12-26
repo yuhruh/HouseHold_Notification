@@ -191,9 +191,9 @@ class RemindersTest < ActionDispatch::IntegrationTest
     assert_equal 1, users(:alex).notifications.unread.count, "opening the inbox no longer marks them read"
 
     patch account_notification_preference_path(@home.id), params: { notification_preference: { email: "0", web_push: "1" } }
-    assert_redirected_to account_path(anchor: "notifications")
+    assert_redirected_to account_section_path(:notifications)
     assert_not NotificationPreference.find_by!(user: users(:alex), household: @home).email
-    get account_path
+    get account_section_path(:notifications)
     assert_response :success
   end
 

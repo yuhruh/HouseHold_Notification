@@ -1,0 +1,60 @@
+en:
+  settings_shell:
+    all: "‹ All settings"
+  household_settings:
+    summary:
+      members:
+        one: "1 person"
+        other: "%{count} people"
+      recurring:
+        zero: "None yet"
+        one: "1 bill"
+        other: "%{count} bills"
+      autopay:
+        zero: "Off for every kind"
+        one: "1 kind pays itself"
+        other: "%{count} kinds pay themselves"
+      categories:
+        one: "1 category"
+        other: "%{count} categories"
+      linked: "Linked"
+      linked_bill: "Linked · last bill %{date}"
+      not_linked: "Not linked"
+      backup_last: "Last backup %{time} ago"
+      backup_connected: "Connected, no backup yet"
+      backup_off: "Not set up"
+      activity_last: "Last change %{time} ago"
+      danger: "Delete this ledger"
+      hero: "%{currency} · reminders %{days} · %{role}"
+      hero_days:
+        zero: "on the due date"
+        one: "1 day before"
+        other: "%{count} days before"
+  accounts:
+    show:
+      sections_label: "My Account sections"
+    groups:
+      you: "You"
+      security: "Sign-in & Security"
+      alerts: "Ledgers & Alerts"
+    summary:
+      profile: "%{name} · %{language} · reminders %{time}"
+      no_name: "No name yet"
+      theme: "%{theme} · %{palette} colours"
+      password_set: "Set"
+      password_none: "Not set · you use Google"
+      method_google: "Google"
+      method_password: "Password"
+      sessions:
+        one: "1 device"
+        other: "%{count} devices"
+      ledgers: "%{names}"
+      notifications: "Daily at %{time}"
+      devices:
+        zero: "None yet"
+        one: "1 device"
+        other: "%{count} devices"
+      danger: "Delete my account"
+      hero_ledgers:
+        one: "1 ledger"
+        other: "%{count} ledgers"

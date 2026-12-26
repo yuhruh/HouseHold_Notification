@@ -58,7 +58,7 @@ class EmailConfirmationsControllerTest < ActionDispatch::IntegrationTest
     post session_path, params: { email_address: "alex@example.com", password: "password123" }
     assert_redirected_to email_confirmation_url(token), "back to the link after signing in"
     follow_redirect!
-    assert_redirected_to account_path
+    assert_redirected_to account_section_path(:email)
     assert_equal "alex.new@example.com", user.reload.email_address
   end
 

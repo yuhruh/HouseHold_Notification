@@ -41,7 +41,7 @@
     <section class="<%= card %>">
       <h2 class="font-semibold"><%= t(".set_up_again") %></h2>
       <% [ [ ".invite", household_members_path(Current.household) ], [ ".recurring", household_recurring_templates_path(Current.household) ],
-           [ ".payment_methods", household_payment_methods_path(Current.household) ], [ ".reminders", account_path ] ].each do |label, path| %>
+           [ ".payment_methods", household_payment_methods_path(Current.household) ], [ ".reminders", account_section_path(:notifications) ] ].each do |label, path| %>
         <%= link_to t(label), path, class: "flex min-h-11 items-center justify-between text-blue-700" %>
       <% end %>
     </section>

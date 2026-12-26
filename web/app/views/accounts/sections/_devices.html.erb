@@ -1,0 +1,16 @@
+<% devices = Current.user.push_subscriptions.includes(:session).order(created_at: :desc) %>
+<% if devices.empty? %>
+  <p class="text-sm text-gray-600"><%= t("accounts.show.no_devices") %></p>
+<% else %>
+  <ul class="divide-y rounded-lg border text-sm">
+    <% devices.each do |device| %>
+      <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
+        <span><%= device.device_label %>
+          <span class="block text-xs text-gray-500"><%= device.last_receipt_at ? t("accounts.show.last_receipt", time: l(device.last_receipt_at, format: :short)) : t("accounts.show.no_receipt_yet") %> ·
+            <%= device.session&.expires_at&.future? ? t("accounts.show.signed_in") : t("accounts.show.signed_out") %></span></span>
+        <%= button_to t("accounts.show.remove_device"), push_subscription_path(device), method: :delete, class: "cursor-pointer text-red-700 underline" %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>
+

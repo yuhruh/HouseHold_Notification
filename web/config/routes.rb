@@ -25,6 +25,8 @@ Rails.application.routes.draw do
     resource :google_identity, only: :destroy
     resource :deletion, only: %i[show create]
   end
+  # Each My Account section on its own page (AccountsController::SECTIONS)
+  get "account/:section" => "accounts#section", as: :account_section, constraints: { section: /profile|theme|email|password|sign_in|sessions|ledgers|notifications|devices/ }
   resource :reauthentication, only: %i[show create] do
     post :code
   end

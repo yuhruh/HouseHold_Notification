@@ -1,0 +1,25 @@
+<%# My Account around each of its pages (shared/_settings_shell, the same pattern as Ledger Settings):
+    without `current` the overview (you in a card, then a tile per section saying what it holds), with it
+    a section (accounts/section). Groups: You, Sign-in & Security, Ledgers & Alerts
+    (SettingsSectionsHelper#account_settings_groups); Danger Zone opens the delete page %>
+<% user = Current.user %>
+<% current = local_assigns[:current] %>
+<% title = hero = nil %>
+<% if current.nil? %>
+  <% title = page_title("account.png", t("accounts.show.title")) %>
+  <% hero = capture do %>
+    <div class="flex items-center gap-4 rounded-2xl border-2 border-(--card-line) bg-white p-4" data-testid="settings-hero">
+      <% if user.avatar.attached? %>
+        <%= image_tag avatar_path_for(user), alt: "", class: "h-14 w-14 shrink-0 rounded-full border object-cover" %>
+      <% else %>
+        <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-amber-200 text-2xl font-extrabold text-gray-900" aria-hidden="true"><%= (user.display_name.presence || user.email_address).first.upcase %></span>
+      <% end %>
+      <div class="min-w-0">
+        <p class="truncate text-lg font-bold"><%= user.display_name.presence || user.email_address %></p>
+        <p class="truncate text-sm text-gray-600"><%= [ user.email_address, (t("accounts.summary.method_google") if user.google_identity), t("accounts.summary.sessions", count: user.sessions.active.count), t("accounts.summary.hero_ledgers", count: user.memberships.count) ].compact.join(" · ") %></p>
+      </div>
+    </div>
+  <% end %>
+<% end %>
+<%= render "shared/settings_shell", label: t("accounts.show.sections_label"), groups: account_settings_groups(user), danger: account_settings_danger,
+      current:, overview_path: account_path, overview_label: t("accounts.show.title"), title:, hero: %>

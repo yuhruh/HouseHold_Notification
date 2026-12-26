@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.88.0"
+  date: 2026-12-26
+  en:
+    - "My Account and Ledger Settings now open the same, simpler way. First you see a card at the top (you, or the ledger) and every section with what it holds, e.g. “Password: Set”, “Water: Not linked”, “Members: 2 people”, so you can tell what's set up without opening anything. Tap one to change it: on a computer the menu stays at the left so you can jump between sections in one click (‹ All settings goes back); on a phone each section opens on its own page. My Account is no longer one long page of forms."
+  zh-TW:
+    - "「我的帳號」和「帳本設定」現在用同一種更簡單的方式打開。最上面是一張卡片（你自己，或這個帳本），下面列出每一項和目前的狀態，例如「密碼：已設定」「水費：未連結」「成員：2 人」，不用點開就知道設定好了沒有。點一項就能修改：電腦上左邊保留選單，一鍵就能切換到別項（「‹ 所有設定」回到總覽）；手機上每一項都在自己的頁面打開。「我的帳號」不再是一長串表單。"
 - version: "1.87.0"
   date: 2026-12-26
   en:

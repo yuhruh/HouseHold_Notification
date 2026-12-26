@@ -4,6 +4,6 @@ class SupplyPalettesController < ApplicationController
   def update
     palette = params[:palette].presence_in(User::SUPPLY_PALETTES)
     Current.user.update!(supply_palette: palette) if palette
-    redirect_back_or_to account_path
+    redirect_back_or_to account_section_path(:theme)
   end
 end

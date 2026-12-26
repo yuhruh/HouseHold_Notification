@@ -1,6 +1,6 @@
 require "test_helper"
 
-# Ledger settings menu on a 1280px screen: clicking a group heading folds it, it's saved on the account,
+# Ledger settings menu (on a section's page) on a 1280px screen: clicking a group heading folds it, it's saved on the account,
 # and the next visit opens with it folded. SETTINGS_SHOTS=dir saves screenshots
 class SettingsGroupsSystemTest < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1280, 1000 ]
@@ -27,7 +27,7 @@ class SettingsGroupsSystemTest < ActionDispatch::SystemTestCase
 
   test "fold Bills, it's saved, and the next visit opens folded" do
     sign_in
-    visit household_settings_path(@home)
+    visit general_household_settings_path(@home)
     assert_link "Auto-pay"
     shot "1_open"
 

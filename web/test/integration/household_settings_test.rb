@@ -9,7 +9,7 @@ class HouseholdSettingsTest < ActionDispatch::IntegrationTest
   test "a new household has lead days 3; the owner sets 5 and it's saved with an audit entry" do
     assert_equal 3, Household.new.reminder_lead_days
     patch household_settings_path(@home), params: { household: { name: "我的家 2", default_currency: "USD", reminder_lead_days: 5 } }
-    assert_redirected_to household_settings_path(@home)
+    assert_redirected_to general_household_settings_path(@home)
     assert_equal [ "我的家 2", "USD", 5 ], @home.reload.values_at(:name, :default_currency, :reminder_lead_days)
     assert SecurityEvent.exists?(kind: "household_updated", household_id: @home.id)
   end

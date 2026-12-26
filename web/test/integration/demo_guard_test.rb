@@ -36,7 +36,7 @@ class DemoGuardTest < ActionDispatch::IntegrationTest
 
   test "the rest of My Account still saves" do
     patch account_path, params: { user: { display_name: @alex.display_name, locale: "en", time_zone: "Asia/Tokyo" } }
-    assert_redirected_to account_path
+    assert_redirected_to account_section_path(:profile)
     assert_equal "Asia/Tokyo", @alex.reload.time_zone
   end
 
@@ -75,11 +75,16 @@ class DemoGuardTest < ActionDispatch::IntegrationTest
   end
 
   test "every page shows the Demo bar, and the locked parts are greyed with a note" do
-    get account_path
+    get account_section_path(:profile)
     assert_select "p", text: /#{I18n.t("demo.bar_title")}/
-    assert_select "fieldset.demo-locked[disabled]", minimum: 5
+    assert_select "fieldset.demo-locked[disabled]", minimum: 2
     assert_select "fieldset.demo-locked[disabled] input[name='user[display_name]']"
+    get account_section_path(:password)
     assert_select "fieldset.demo-locked[disabled] form[action='#{account_password_path}']"
+    %i[email sign_in sessions].each do |section|
+      get account_section_path(section)
+      assert_select "fieldset.demo-locked[disabled]", { minimum: 1 }, section
+    end
     assert_select ".demo-lock-note", text: I18n.t("demo.locked")
 
     get household_members_path(@home)
@@ -90,7 +95,7 @@ class DemoGuardTest < ActionDispatch::IntegrationTest
   end
 
   test "language, time zone and the bills stay usable" do
-    get account_path
+    get account_section_path(:profile)
     assert_select "select[name='user[locale]']:not([disabled])"
     assert_select "fieldset.demo-locked select[name='user[locale]']", count: 0
   end
@@ -105,10 +110,10 @@ class DemoGuardTest < ActionDispatch::IntegrationTest
   test "an account that isn't the demo is unaffected" do
     @alex.update!(demo: false)
     patch account_password_path, params: { current_password: "password123", password: "newpassword1", password_confirmation: "newpassword1" }
-    assert_redirected_to account_path
+    assert_redirected_to account_section_path(:password)
     assert_nil flash[:alert]
 
-    get account_path
+    get account_section_path(:profile)
     assert_select "fieldset.demo-locked", count: 0
     assert_select "p", text: /#{I18n.t("demo.bar_title")}/, count: 0
   end

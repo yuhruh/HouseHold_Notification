@@ -1,0 +1,97 @@
+<%# My Account and Ledger Settings around each of their pages (one pattern for both: "A4 + menu").
+    With no `current` it is the overview: the page's title, a card at the top (`hero`), then one tile per
+    section saying what it holds (a summary Proc, run only here), in groups; on a phone one line per
+    section, the groups folding like the menu. With `current` it is a section: the page goes in
+    content_for :settings_section; from 768px today's menu sits at the left (‹ All settings back to the
+    overview, the page you're on tinted), on a phone only ‹ <overview_label>, as ‹ Back to Dashboard
+    would lead elsewhere. What's folded is kept on the account (User#settings_folded,
+    SettingsGroupsController), so it opens the same way next time on any device; the group holding the
+    page you're on always shows open. Danger zone sits alone below a line.
+    groups: [[key, label, [[item_key, icon, name, path, summary_proc_or_nil], ...]], ...]
+    danger: one item like those, or nil %>
+<% current = local_assigns[:current] %>
+<% danger = local_assigns[:danger] %>
+<% overview = current.nil? %>
+<%# On a section's page, on a phone, only ‹ <overview_label> below, not ‹ Back to Dashboard (layouts/_back_link) %>
+<% content_for :back_class, "max-md:hidden" unless overview %>
+<% row = "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2" %>
+<% chevron = tag.span("›", "aria-hidden": "true", class: "text-gray-500") %>
+<div class="w-full mx-auto max-w-6xl" data-controller="settings-groups" data-settings-groups-url-value="<%= settings_group_path("KEY") %>">
+  <% if overview %>
+    <div class="mx-auto max-w-4xl space-y-4 py-4">
+      <%= render "shared/flash" %>
+      <%= title %>
+      <%= hero %>
+      <%# From 768px: a tile per section, what it holds under its name %>
+      <div class="hidden space-y-2 md:block" data-testid="settings-tiles">
+        <% groups.each do |key, label, items| %>
+          <h2 class="px-1 pt-2 text-xs font-bold tracking-wide text-gray-600 uppercase"><%= label %></h2>
+          <ul class="grid grid-cols-2 gap-3 lg:grid-cols-3">
+            <% items.each do |item, icon, name, path, summary| %>
+              <li><%= link_to path, class: "flex h-full min-h-16 items-center gap-3 rounded-xl border-2 border-(--card-line) bg-white px-3 py-2.5 hover:bg-gray-50", data: { testid: "settings-tile", item: } do %>
+                <%= image_tag "icons/#{icon}", alt: "", class: "h-8 w-8 shrink-0 object-contain" %>
+                <span class="min-w-0 flex-1"><span class="block font-semibold"><%= name %></span>
+                  <% if (text = summary&.call).present? %><span class="block truncate text-sm text-gray-600"><%= text %></span><% end %></span>
+                <%= chevron %>
+              <% end %></li>
+            <% end %>
+          </ul>
+        <% end %>
+        <% if danger %>
+          <%= link_to danger[3], class: "mt-4 flex min-h-12 items-center gap-3 rounded-xl border-2 border-red-200 bg-white px-3 py-2 text-red-700 hover:bg-red-50", data: { testid: "settings-tile", item: danger[0] } do %>
+            <%= image_tag "icons/#{danger[1]}", alt: "", class: "h-6 w-6 shrink-0 object-contain" %><span class="font-semibold"><%= danger[2] %></span>
+            <span class="ml-auto text-sm"><%= danger[4]&.call %></span><%= chevron %>
+          <% end %>
+        <% end %>
+      </div>
+      <%# On a phone: one line per section, name and what it holds %>
+      <nav aria-label="<%= label %>" class="space-y-1 md:hidden">
+        <% groups.each do |key, group_label, items| %>
+          <% open = !Current.user.settings_folded?(key) %>
+          <%= settings_group_heading(key, group_label, items.size, open, "list") %>
+          <ul id="settings-items-<%= key %>-list" data-settings-groups-target="items" data-key="<%= key %>" class="divide-y rounded-xl border-2 border-(--card-line) bg-white <%= 'hidden' unless open %>">
+            <% items.each do |item, icon, name, path, summary| %>
+              <li><%= link_to path, class: "#{row} justify-between", data: { testid: "settings-row", item: } do %>
+                <span class="flex shrink-0 items-center gap-3"><%= nav_label(icon, name) %></span>
+                <span class="flex min-w-0 items-center gap-2"><span class="truncate text-sm text-gray-500"><%= summary&.call %></span><%= chevron %></span>
+              <% end %></li>
+            <% end %>
+          </ul>
+        <% end %>
+        <% if danger %>
+          <ul class="mt-3 rounded-xl border-2 border-(--card-line) bg-white">
+            <li><%= link_to danger[3], class: "#{row} justify-between text-red-700" do %>
+              <span class="flex items-center gap-3"><%= nav_label(danger[1], danger[2]) %></span><%= chevron %>
+            <% end %></li>
+          </ul>
+        <% end %>
+      </nav>
+    </div>
+  <% else %>
+    <div class="md:flex md:items-start md:gap-8">
+      <nav aria-label="<%= label %>" class="hidden w-56 shrink-0 flex-col gap-0.5 py-4 md:flex">
+        <%= link_to t("settings_shell.all"), overview_path, class: "#{row} font-semibold text-blue-700 hover:bg-gray-50", data: { testid: "settings-all" } %>
+        <% groups.each do |key, group_label, items| %>
+          <% open = !Current.user.settings_folded?(key) || items.any? { |k, *| k == current } %>
+          <%= settings_group_heading(key, group_label, items.size, open, "menu") %>
+          <div id="settings-items-<%= key %>-menu" data-settings-groups-target="items" data-key="<%= key %>" class="flex flex-col gap-0.5 pb-1 <%= 'hidden' unless open %>">
+            <% items.each do |item, icon, name, path| %>
+              <% here = item == current %>
+              <%= link_to nav_label(icon, name), path, "aria-current": (here ? "page" : nil),
+                    class: "#{row} #{here ? 'bg-blue-100 font-bold text-blue-900' : 'hover:bg-gray-50'}" %>
+            <% end %>
+          </div>
+        <% end %>
+        <% if danger %>
+          <hr class="mx-3 my-2 border-gray-300">
+          <%= link_to nav_label(danger[1], danger[2]), danger[3], "aria-current": (current == danger[0] ? "page" : nil),
+                class: "#{row} #{current == danger[0] ? 'bg-blue-100 font-bold text-blue-900' : 'text-red-700 hover:bg-gray-50'}" %>
+        <% end %>
+      </nav>
+      <div class="min-w-0 flex-1">
+        <p class="pt-4 md:hidden"><%= link_to "‹ #{overview_label}", overview_path, class: "text-sm text-blue-700" %></p>
+        <%= yield :settings_section %>
+      </div>
+    </div>
+  <% end %>
+</div>

@@ -1,0 +1,29 @@
+<p class="text-sm text-gray-600"><%= t("accounts.show.notifications_hint", hour: format("%02d:00", Current.user.reminder_hour)) %></p>
+<% Current.user.memberships.includes(:household).each do |membership| %>
+  <% pref = NotificationPreference.for(membership) %>
+  <%= form_with model: pref, url: account_notification_preference_path(membership.household_id), method: :patch, class: "flex flex-wrap items-center gap-4 rounded-lg border px-4 py-2 text-sm" do |f| %>
+    <span class="grow font-medium"><%= membership.household.name %>
+      <span class="block text-xs font-normal text-gray-500"><%= t("accounts.show.lead_days", count: membership.household.reminder_lead_days) %></span></span>
+    <label class="flex items-center gap-1"><%= f.check_box :email %> <%= t("accounts.show.channel_email") %></label>
+    <label class="flex items-center gap-1"><%= f.check_box :web_push %> <%= t("accounts.show.channel_push") %></label>
+    <label class="flex items-center gap-1"><%= f.check_box :bill_paid %> <%= t("accounts.show.bill_paid") %></label>
+    <label class="flex items-center gap-1"><%= f.check_box :supply_alert %> <%= t("accounts.show.supply_alert") %></label>
+    <%= f.button type: "submit", name: nil, class: "btn-press inline-flex items-center gap-1.5 rounded-xl bg-white text-gray-900 cursor-pointer px-3 py-1" do %><%= image_tag "icons/save.png", alt: "", class: "h-5 w-5 object-contain" %><span><%= t("accounts.show.save") %></span><% end %>
+  <% end %>
+<% end %>
+<p class="text-xs text-gray-500"><%= t("accounts.show.bill_paid") %>: <%= t("accounts.show.bill_paid_hint") %></p>
+<p class="text-xs text-gray-500"><%= t("accounts.show.supply_alert") %>: <%= t("accounts.show.supply_alert_hint") %></p>
+<div class="space-y-2 rounded-lg border px-4 py-3 text-sm" data-controller="push" data-push-vapid-public-key-value="<%= Vapid.public_key %>"
+     data-push-labels-value="<%= { enabled: t("accounts.show.push_enabled"), disabled: t("accounts.show.push_disabled"), denied: t("accounts.show.push_denied"), unsupported: t("accounts.show.push_unsupported"), failed: t("accounts.show.push_failed"), refused: t("accounts.show.push_refused") }.to_json %>">
+  <p class="font-medium"><%= t("accounts.show.this_browser") %>: <span data-push-target="status">…</span></p>
+  <p hidden data-push-target="refusedHint" data-push-refused-hint class="text-gray-600"><%= t("accounts.show.push_refused_hint") %></p>
+  <button type="button" hidden data-push-target="enable" data-action="push#enable" class="btn-press rounded-xl bg-blue-200 text-gray-900 cursor-pointer px-3 py-1.5 font-medium"><%= t("accounts.show.enable_push") %></button>
+  <button type="button" hidden data-push-target="disable" data-action="push#disable" class="btn-press rounded-xl bg-white text-gray-900 cursor-pointer px-3 py-1.5"><%= t("accounts.show.disable_push") %></button>
+</div>
+<%= form_with model: Current.user, url: account_path, method: :patch, class: "flex items-center gap-3 text-sm" do |f| %>
+  <%= hidden_field_tag :section, "notifications" %>
+  <label class="flex items-center gap-2"><%= f.check_box :push_show_amounts %> <%= t("accounts.show.push_show_amounts") %></label>
+  <%= f.button type: "submit", name: nil, class: "btn-press inline-flex items-center gap-1.5 rounded-xl bg-white text-gray-900 cursor-pointer px-3 py-1" do %><%= image_tag "icons/save.png", alt: "", class: "h-5 w-5 object-contain" %><span><%= t("accounts.show.save") %></span><% end %>
+<% end %>
+<p class="text-xs text-gray-500"><%= t("accounts.show.push_tip") %> <%= link_to t("accounts.show.guide"), guide_path, class: "underline" %></p>
+

@@ -50,7 +50,7 @@ class ContentSecurityPolicyTest < ActionDispatch::IntegrationTest
     assert_select "form[data-controller=auto-submit] select[data-action='auto-submit#submit']", 3
     get household_members_path(households(:home))
     assert_select "form[data-controller=auto-submit] select[name='membership[role]'][data-action='auto-submit#submit']"
-    get account_path
+    get account_section_path(:profile)
     assert_select "form[data-controller=auto-submit][data-auto-submit-busy-value] label span[data-auto-submit-target=label]"
   end
 end

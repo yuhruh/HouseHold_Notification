@@ -101,7 +101,7 @@ class User < ApplicationRecord
   end
 
   # Ledger settings menu groups (household_settings/_layout) a member can fold
-  SETTINGS_GROUPS = %w[ledger bills accounts data].freeze
+  SETTINGS_GROUPS = %w[ledger bills accounts data you security alerts].freeze
 
   def settings_folded?(group) = settings_folded.include?(group)
 

@@ -106,8 +106,11 @@ class GasAccountTest < ActionDispatch::IntegrationTest
       assert_select "nav[aria-label=?] a[aria-current=page]", "帳本設定項目", { text: label }, path
       assert_select "a[href=?]", household_settings_path(@home), /‹ 帳本設定/
     end
-    get household_settings_path(@home)
+    get general_household_settings_path(@home)
     assert_select "nav[aria-label=?] a[aria-current=page]", "帳本設定項目", text: "一般"
+    assert_select "nav[aria-label=?] a[href=?]", "帳本設定項目", household_settings_path(@home), text: "‹ 所有設定"
+    get household_settings_path(@home)
+    assert_select "nav[aria-label=?] a[aria-current=page]", "帳本設定項目", 0, "the overview marks nothing: it has tiles, not the menu"
   end
 
   test "the daily job checks every enabled account and skips paused ones" do

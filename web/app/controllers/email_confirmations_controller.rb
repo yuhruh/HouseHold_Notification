@@ -62,8 +62,8 @@ class EmailConfirmationsController < ApplicationController
         return redirect_to(new_session_path, notice: t("email_confirmations.show.sign_in_first"))
       end
       return redirect_to(root_path, alert: t("email_confirmations.show.other_account")) unless Current.user == @user
-      return redirect_to(account_path, alert: t("email_confirmations.show.taken")) unless @user.confirm_email!
+      return redirect_to(account_section_path(:email), alert: t("email_confirmations.show.taken")) unless @user.confirm_email!
 
-      redirect_to account_path, notice: t("email_confirmations.show.changed", email: @user.email_address)
+      redirect_to account_section_path(:email), notice: t("email_confirmations.show.changed", email: @user.email_address)
     end
 end

@@ -505,6 +505,7 @@ en:
       used_one_batch: "Used %{count} · %{batch} · %{left} left"
       used_one_batch_was: "Used %{count} · %{batch} · %{was} → %{left} left"
       counted: "Count saved · %{left} left"
+      counted_was: "Count saved · %{was} → %{left} left"
       undone: "Undone · %{left} left"
       undo: "Undo"
     fix:

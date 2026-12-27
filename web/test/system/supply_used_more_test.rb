@@ -173,6 +173,21 @@ class SupplyUsedMoreTest < ActionDispatch::SystemTestCase
     assert_equal [ [ Date.new(2031, 10, 21), 7 ] ], soap.reload.brands.batches.map { [ it.expires_on, it.left ] }
   end
 
+  test "item page: Inventory › Update shows a ✓ line under it, green card and 3 → 1, gone by itself" do
+    soda = supply("Sprite 600ml", "bottle", 3)
+    sign_in
+
+    visit household_supply_path(households(:home), soda)
+    fill_in "supply_count_level", with: "1"
+    click_on "Update"
+    section = "section#forecast_supply_#{soda.id}"
+    assert_selector "#{section}[data-used-flash] form + [data-controller=used-line]", text: "Count saved · 3 → 1 bottle left", wait: 5
+    assert_no_selector "[data-controller=supply-toast]"
+    shot "9-count-line"
+    assert_no_selector "#{section} [data-controller=used-line]", wait: 10
+    assert_no_selector "#{section}[data-used-flash]"
+  end
+
   test "several brands: each pick turns its brand green and keeps its −1; Done shows one ✓ line for all, and its Undo takes all back" do
     home = households(:home)
     shampoo = home.supplies.create!(name: "Shampoo", unit: "bottle", level: 0, guess_days_per_unit: 30)

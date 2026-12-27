@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.89.2"
+  date: 2026-12-27
+  en:
+    - "Supplies: after Inventory › Update, the result now shows the way a Used does: the card turns green with 3 → 1 by the count, and a line under Inventory says “Count saved · 3 → 1 bottle left” with Undo. It goes away by itself after a few seconds, and nothing pops up over the page."
+  zh-TW:
+    - "用品：盤點後按「更新」，結果現在和「用掉」一樣顯示：卡片會變綠，數量旁顯示 3 → 1，盤點下方寫著「已更新數量 · 3 → 剩 1 瓶」，並附「復原」。幾秒後會自己消失，也不會再有視窗蓋住頁面。"
 - version: "1.89.1"
   date: 2026-12-27
   en:

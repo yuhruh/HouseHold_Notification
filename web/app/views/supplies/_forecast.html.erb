@@ -16,10 +16,11 @@
 <%# After a pick from a brand's line: its ✓ line shows under that line, not under the buttons, while the
     line is still listed (the last of a brand used leaves one brand: no list, so it's under the buttons) %>
 <% line = local_assigns[:line] %>
+<%# A count's ✓ line shows under the Inventory row it was typed in ("inventory") %>
 <% listed = if brands.several_batches? then brands.batches.map { "batch:#{it.id}" }
             elsif brands.several? then brands.list.flat_map { |brand| brand.several_batches? ? brand.batches.map { "batch:#{it.id}" } : [ "product:#{brand.key}" ] }
             else []
-            end %>
+            end + [ "inventory" ] %>
 <% row_line = line if writer && line&.dig(:at) && listed.include?(line[:at]) %>
 <% line_at = ->(at) { render("supplies/used_line", supply:, line: row_line) if row_line && row_line[:at] == at } %>
 <section id="<%= dom_id(supply, :forecast) %>" <%= supply_used_flash(line) %> class="card-raised space-y-3 rounded-2xl p-4 <%= supply_tone(status, :card) %>" aria-labelledby="<%= dom_id(supply, :forecast_title) %>">
@@ -171,4 +172,5 @@
       <%= form.button t("supplies.show.update_count"), type: "submit", name: nil, class: "btn-press cursor-pointer rounded-xl bg-blue-200 px-3 py-1.5 text-sm font-bold text-gray-900" %>
     <% end %>
   <% end %>
+  <%= line_at.("inventory") %>
 </section>

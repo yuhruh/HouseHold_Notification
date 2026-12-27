@@ -500,6 +500,7 @@ zh-TW:
       used_one_product: "用掉 %{count}（%{product}）· 剩 %{left}"
       used_one_product_was: "用掉 %{count}（%{product}）· %{was} → 剩 %{left}"
       counted: "已更新數量 · 剩 %{left}"
+      counted_was: "已更新數量 · %{was} → 剩 %{left}"
       undone: "已復原 · 剩 %{left}"
       undo: "復原"
     fix:

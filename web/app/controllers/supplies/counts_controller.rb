@@ -21,8 +21,9 @@ class Supplies::CountsController < ApplicationController
     @supply.reload
     @forecast = @supply.forecast
     @toast = params[:used_one].present? ? :used_one : :counted
-    # The count before a Used, for "8 → 7" on its row and ✓ line (supply_used_flash)
-    @was = was if @toast == :used_one && was > @supply.level
+    # The count before it, for "8 → 7" on its row or card and ✓ line (supply_used_flash): a Used, or a
+    # count that changed the number ("3 → 1", or "1 → 5" when more were found)
+    @was = was if @toast == :used_one ? was > @supply.level : was != @supply.level
     keep_menu_open(@split || @count) if params[:used_one].present? && (params.key?(:product) || params.key?(:batch))
     respond_to do |format|
       format.turbo_stream { render :update }
@@ -269,7 +270,7 @@ class Supplies::CountsController < ApplicationController
       elsif @was then t("supplies.toast.used_one_was", was: helpers.number_with_delimiter(@was), left:, count:)
       else t("supplies.toast.used_one", left:, count:)
       end
-    when :counted then t("supplies.toast.counted", left:)
+    when :counted then @was ? t("supplies.toast.counted_was", was: helpers.number_with_delimiter(@was), left:) : t("supplies.toast.counted", left:)
     when :fixed then @fix_text
     else t("supplies.toast.undone", left:)
     end

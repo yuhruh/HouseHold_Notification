@@ -2330,6 +2330,33 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_match "那一個只剩 1 包，請重新選擇。", response.body, "more than it had at the last count is still refused"
   end
 
+  test "Inventory › Update: the ✓ line under the Inventory row says 3 → 1 with Undo, the card turns green, and there is no toast" do
+    supply = create_item(name: "Sprite 600ml", unit: "bottle", level: 3)
+    Supplies::RecordCount.call(supply, 3, user: users(:alex))
+    counts = household_supply_counts_path(@home, supply)
+
+    post counts, params: { supply_count: { level: 1 } }, as: :turbo_stream
+    assert_equal 1, supply.reload.level
+    card = Nokogiri::HTML(Nokogiri::HTML(response.body).at_css("turbo-stream[target=forecast_supply_#{supply.id}] template").inner_html)
+    section = card.at_css("section#forecast_supply_#{supply.id}")
+    assert section.key?("data-used-flash"), "the card turns green"
+    line = card.at_css("form[action='#{counts}'] ~ [data-controller=used-line]")
+    assert line, "under the Inventory row"
+    assert_match "已更新數量 · 3 → 剩 1 瓶", line.text
+    assert line.at_css("form[action='#{household_supply_count_path(@home, supply, supply.counts.order(:id).last)}'] input[name=at][value=inventory]")
+    assert_match "3 →", section.at_css("[data-used-was]").text
+    assert_no_match(/data-controller="supply-toast"/, response.body)
+
+    delete household_supply_count_path(@home, supply, supply.counts.order(:id).last), params: { line: 1, at: "inventory" }, as: :turbo_stream
+    assert_equal 3, supply.reload.level
+    assert_match(/已復原 · 剩 3 瓶/, response.body)
+    assert_no_match(/data-controller="supply-toast"/, response.body)
+
+    post counts, params: { supply_count: { level: 3 } }, as: :turbo_stream
+    assert_match "已更新數量 · 剩 3 瓶", response.body, "the same number: no arrow"
+    assert_no_match(/data-used-flash/, response.body)
+  end
+
   test "item page: on the old batch with 1 left, 2 and 3 stay on with a note on how they split, and a tap takes 1 from each" do
     travel_to ActiveSupport::TimeZone[@home.time_zone].now.noon
     soap = create_item(name: "Dish soap refill", unit: "pack", level: 0, guess_days_per_unit: 30)

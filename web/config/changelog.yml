@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.89.0"
+  date: 2026-12-27
+  en:
+    - "Supplies: in “Which one did you use?”, a batch or brand with fewer left than the amount picked no longer greys out. With 2 picked and 1 left in the old batch, it reads “Used 1 here, Used 1 from Oct 21”, and one tap takes the last one from it and the rest from the next one. Undo takes back both."
+  zh-TW:
+    - "用品：在「用掉哪一個？」裡，剩下的比選的數量少的那一批（或品牌）不再變灰。選了 2、舊的那批只剩 1 時，會寫著「這批用掉 1，10月21日到期那批用掉 1」，點一下就用掉它最後一個，其餘從下一批扣。按「復原」兩個都會還原。"
 - version: "1.88.2"
   date: 2026-12-27
   en:

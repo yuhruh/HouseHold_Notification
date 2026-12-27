@@ -51,6 +51,9 @@
   <% item_name = (tag.p(supply.name, class: "hidden text-xs font-semibold text-gray-700 [overflow-wrap:anywhere] lg:group-data-centered:block") if menu == :row) %>
   <% picked = state ? state[:picked] : [] %>
   <% keep = { from: menu, picked: picked.map(&:id) } %>
+  <%# The newest pick, for the Undo beside it: one count, or every count one tap made when a line with too
+      few took the rest from the next one ("Used 1 here, Used 1 from Oct 21") %>
+  <% newest = state&.dig(:newest) || picked.last(1) %>
   <% unit = unit_word(supply.unit, :other) %>
   <% batched = brands.list.any?(&:several_batches?) %>
   <% asks = !(brands.several? || batched) && !used_up %>
@@ -72,7 +75,7 @@
           <%= supply_used_one(supply, box: false) %>
         </summary>
         <div data-dropdown-target="panel" data-action="click->dropdown#backdrop" class="pointer-events-none absolute z-10 pb-28 <%= place %> <%= centered %>">
-        <div data-controller="used-amount" class="card-raised pointer-events-auto flex flex-col gap-2.5 rounded-2xl bg-white p-3 pr-3.5 pb-4 text-left text-gray-900 <%= dialog_card %>">
+        <div data-controller="used-amount" data-used-amount-join-value="<%= t("supplies.brands.spill_join") %>" class="card-raised pointer-events-auto flex flex-col gap-2.5 rounded-2xl bg-white p-3 pr-3.5 pb-4 text-left text-gray-900 <%= dialog_card %>">
           <%# In an All row on a computer the menu fits the window under the row and scrolls inside
               (dropdown#fit): the question and the 1 · 2 · 3 row stay on top. Nothing is drawn above them,
               so pulling them up over the card's top padding (-mt-3, pt-3) covers nothing; -top-3 pins them at the
@@ -105,19 +108,19 @@
                 <% bought = (t("supplies.brands.bought", date: l(batch.purchase.purchased_on, format: :short)) if batch.purchase) %>
                 <% if brands.several? %>
                   <% who = "#{supply_brand_name(brand, supply)} · #{supply_expiry(batch.expires_on)}" %>
-                  <%= render "supplies/used_one_choice", supply:, keep:, newest: picked.last, picks: supply_picks_of(picked, batch: batch.id), choice: { batch: batch.id }, who:, left: batch.left,
+                  <%= render "supplies/used_one_choice", supply:, keep:, newest:, picks: supply_picks_of(picked, batch: batch.id), choice: { batch: batch.id }, who:, left: batch.left, spill: supply_spill_words(brand, supply, batch:, several: true),
                         label: t("supplies.brands.used_one_batch_label", batch: who),
                         title: tag.span(safe_join([ supply_brand_name(brand, supply), (supply_first_tag(batch.expires_on) if brand.first && batch.first) ].compact, " "), class: "block text-sm font-bold [overflow-wrap:anywhere]"),
                         detail: safe_join([ supply_expiry(batch.expires_on), t("supplies.brands.left", count: batch.left), bought ].compact, " · ") %>
                 <% else %>
-                  <%= render "supplies/used_one_choice", supply:, keep:, newest: picked.last, picks: supply_picks_of(picked, batch: batch.id), choice: { batch: batch.id }, who: supply_expiry(batch.expires_on), left: batch.left,
+                  <%= render "supplies/used_one_choice", supply:, keep:, newest:, picks: supply_picks_of(picked, batch: batch.id), choice: { batch: batch.id }, who: supply_expiry(batch.expires_on), left: batch.left, spill: supply_spill_words(brand, supply, batch:),
                         label: t("supplies.brands.used_one_batch_label", batch: supply_expiry(batch.expires_on)),
                         title: supply_batch_title(batch),
                         detail: safe_join([ t("supplies.brands.left", count: batch.left), bought, batch.purchase&.store.presence ].compact, " · ") %>
                 <% end %>
               <% end %>
             <% else %>
-              <%= render "supplies/used_one_choice", supply:, keep:, newest: picked.last, picks: supply_picks_of(picked, product: brand.key), choice: { product: brand.key }, who: supply_brand_name(brand, supply), left: brand.left,
+              <%= render "supplies/used_one_choice", supply:, keep:, newest:, picks: supply_picks_of(picked, product: brand.key), choice: { product: brand.key }, who: supply_brand_name(brand, supply), left: brand.left, spill: supply_spill_words(brand, supply),
                     label: t("supplies.brands.used_one_label", product: supply_brand_name(brand, supply)),
                     title: supply_brand_title(brand, supply),
                     detail: safe_join([ brand.left.positive? ? t("supplies.brands.left", count: brand.left) : t("supplies.brands.probably_used"), supply_brand_source(brand, store: brand.expires_on.nil?) ].compact, " · ") %>
@@ -126,7 +129,7 @@
           <% supply_picks_finished(picked, brands).each do |picks| %>
             <% name = picks.first.used_product.presence || supply.name %>
             <% expires = picks.first.used_purchase&.expires_on %>
-            <%= render "supplies/used_one_choice", supply:, keep:, newest: picked.last, picks:, finished: true, who: name, label: name,
+            <%= render "supplies/used_one_choice", supply:, keep:, newest:, picks:, finished: true, who: name, label: name,
                   title: tag.span(name, class: "block text-sm font-bold [overflow-wrap:anywhere]"),
                   detail: safe_join([ (supply_expiry(expires) if expires), t("supplies.brands.none_left") ].compact, " · ") %>
           <% end %>

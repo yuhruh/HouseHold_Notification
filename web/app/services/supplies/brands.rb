@@ -110,6 +110,34 @@ module Supplies
     # A batch by its purchase's id (or NO_PURCHASE), while some of it is left
     def find_batch(id) = batches.find { it.id == id.to_s }
 
+    # The lines "Which one did you use?" lists, in its order: each brand, or each batch of a brand
+    # bought again before it ran out
+    def lines = list.flat_map { it.several_batches? ? it.batches : [ it ] }
+
+    # What a Used tap on one of those lines can take: what it had at the last count
+    def known_of(line) = line.is_a?(Batch) ? known_left(line) : line.known
+
+    # Used `amount` on a line that has fewer (`here`, what the menu showed it had): `here` from that line,
+    # the rest from the other lines, top one first, each up to what it had at the last count.
+    # [[line, how many], …], or nil when they don't have enough between them
+    def split(line, here, amount)
+      rest = amount - here
+      parts = [ [ line, here ] ]
+      lines.each do |other|
+        break unless rest.positive?
+        next if line_id(other) == line_id(line)
+        take = [ known_of(other), rest ].min
+        next unless take.positive?
+        parts << [ other, take ]
+        rest -= take
+      end
+      parts unless rest.positive? || here > known_of(line)
+    end
+
+    # A line of that menu, as its form names it (batch or product): Batch#first differs between a brand's
+    # batches and #batches, so lines aren't compared whole
+    def line_id(line) = line.is_a?(Batch) ? [ :batch, line.id ] : [ :product, line.key ]
+
     # How many of one batch the last count had (Batch#left is its share of the number shown now, which
     # takes the estimated usage since then off too): what a Used tap on it can take
     def known_left(batch) = lots.select { lot_id(it) == batch.id }.sum(&:left)

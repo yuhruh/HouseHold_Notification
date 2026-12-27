@@ -2,7 +2,7 @@
     and the toast says what changed, with no Undo: tap the line again to change it back) %>
 <% fixed = @toast == :fixed %>
 <%# @menu: a pick (or its Undo) in "Which one did you use?": that menu (row, card or page) comes back open %>
-<% state = ->(menu) { { picked: @picked } if @menu == menu } %>
+<% state = ->(menu) { { picked: @picked, newest: @newest }.compact if @menu == menu } %>
 <%# After Used and the Undo on its line: the ✓ line under the item's buttons (supplies/used_line) says it,
     in place of the toast at the bottom. A pick in that menu (and the Undo beside it) has no toast either:
     the line it took from turns green, and the ✓ line shows when the menu closes (used-picks) %>

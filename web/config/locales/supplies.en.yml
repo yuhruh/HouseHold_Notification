@@ -361,6 +361,12 @@ en:
       open_label: "Record what you used: %{product}"
       no_expiry: "No expiry date"
       used_one_batch_label: "Used one: %{batch}"
+      spill_here: "Used %{count} here"
+      spill_here_batch: "Used %{count} here"
+      spill_from: "Used %{count} from %{who}"
+      spill_from_expires: "Used %{count} from %{who}"
+      spill_from_bought: "Used %{count} from %{who}"
+      spill_join: ", "
       no_purchase: "No purchase logged"
       add_details: "Add details ›"
     # Plan a purchase (supplies/plans): would they all be used before the date on the pack?

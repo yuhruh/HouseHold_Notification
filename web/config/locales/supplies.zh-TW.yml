@@ -357,6 +357,12 @@ zh-TW:
       open_label: "記下用了多少：%{product}"
       no_expiry: "沒有到期日"
       used_one_batch_label: "用掉一個：%{batch}"
+      spill_here: "這個用掉 %{count}"
+      spill_here_batch: "這批用掉 %{count}"
+      spill_from: "%{who} 用掉 %{count}"
+      spill_from_expires: "%{who}到期那批用掉 %{count}"
+      spill_from_bought: "%{who}買的那批用掉 %{count}"
+      spill_join: "，"
       no_purchase: "沒有購買紀錄"
       add_details: "補上資料 ›"
     # Plan a purchase (supplies/plans): would they all be used before the date on the pack?

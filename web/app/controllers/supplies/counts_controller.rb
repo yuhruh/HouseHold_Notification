@@ -23,7 +23,7 @@ class Supplies::CountsController < ApplicationController
     @toast = params[:used_one].present? ? :used_one : :counted
     # The count before a Used, for "8 → 7" on its row and ✓ line (supply_used_flash)
     @was = was if @toast == :used_one && was > @supply.level
-    keep_menu_open(@count) if params[:used_one].present? && (params.key?(:product) || params.key?(:batch))
+    keep_menu_open(@split || @count) if params[:used_one].present? && (params.key?(:product) || params.key?(:batch))
     respond_to do |format|
       format.turbo_stream { render :update }
       format.html { redirect_to household_supply_path(Current.household, @supply), notice: toast_text, status: :see_other }
@@ -67,6 +67,7 @@ class Supplies::CountsController < ApplicationController
     @supply.reload
     @forecast = @supply.forecast
     @toast = :undone
+    keep_menu_open
     respond_to do |format|
       format.turbo_stream { render :update }
       format.html { redirect_to household_supply_path(Current.household, @supply), notice: toast_text, status: :see_other }
@@ -148,6 +149,7 @@ class Supplies::CountsController < ApplicationController
 
     @brand = @supply.brands.find(params[:product])
     return refused(t("supplies.brands.gone")) unless @brand
+    return used_split(@supply.brands, @brand, amount) if split?(amount)
     return refused(t("supplies.used_more.too_few", left: helpers.supply_count(@supply, @brand.known))) if amount > @brand.known
     Supplies::RecordCount.used_one(@supply, user: Current.user, amount:, product: @brand.key)
   end
@@ -157,9 +159,41 @@ class Supplies::CountsController < ApplicationController
     brands = @supply.brands
     @batch = brands.find_batch(params[:batch])
     return refused(t("supplies.brands.batch_gone")) unless @batch
+    return used_split(brands, @batch, amount) if split?(amount)
     known = brands.known_left(@batch)
     return refused(t("supplies.used_more.too_few", left: helpers.supply_count(@supply, known))) if amount > known
-    Supplies::RecordCount.used_one(@supply, user: Current.user, amount:, product: @batch.product, purchase: @batch.purchase, no_purchase: @batch.purchase.nil?)
+    used_on(@batch, amount)
+  end
+
+  # "Used 1 here, Used 1 from Oct 21": with 2 picked in the 1 · 2 · 3 row, a line that shows fewer
+  # stays on, and its form sends `here`, what it shows (used-amount). That many come from it, the rest
+  # from the other lines (Supplies::Brands#split), one count each, all saved or none. Each is a pick
+  # of the menu (@split), so its lines turn green and one Undo takes them all back
+  def split?(amount)
+    here = whole(params[:here])
+    here.is_a?(Integer) && here.positive? && here < amount
+  end
+
+  def used_split(brands, line, amount)
+    parts = brands.split(line, whole(params[:here]), amount)
+    return refused(t("supplies.used_more.too_few", left: helpers.supply_count(@supply, brands.known_of(line)))) unless parts
+
+    counts = []
+    SupplyCount.transaction do
+      parts.each do |part, how_many|
+        counts << used_on(part, how_many)
+        raise ActiveRecord::Rollback unless counts.last.persisted?
+      end
+    end
+    return counts.last unless counts.all?(&:persisted?)
+    @split = counts
+    counts.last
+  end
+
+  # A Used on one line of the menu: a batch (with its purchase) or a brand
+  def used_on(line, amount)
+    return Supplies::RecordCount.used_one(@supply, user: Current.user, amount:, product: line.key) unless line.is_a?(Supplies::Brands::Batch)
+    Supplies::RecordCount.used_one(@supply, user: Current.user, amount:, product: line.product, purchase: line.purchase, no_purchase: line.purchase.nil?)
   end
 
   # A pick in "Which one did you use?" (or the Undo beside the newest one) sends `from`, the menu it was
@@ -169,7 +203,9 @@ class Supplies::CountsController < ApplicationController
     @menu = params[:from].presence_in(%w[row card page])
     return unless @menu
     @picked = @supply.counts.where(id: Array(params[:picked]).map(&:to_s), used_one: true).order(:id).to_a
-    @picked << count if count
+    @picked.concat(Array(count))
+    # The newest pick, for the Undo beside it: every count a split made (`count` several)
+    @newest = Array(count).presence
   end
 
   # An unsaved count carrying `message`, for respond_invalid
@@ -221,7 +257,7 @@ class Supplies::CountsController < ApplicationController
     left = helpers.supply_left(@supply, @forecast)
     case @toast
     when :used_one
-      count = @count.used_count
+      count = (@split || [ @count ]).sum(&:used_count)
       was = ({ was: helpers.number_with_delimiter(@was) } if @was)
       if @batch then t("supplies.toast.used_one_batch#{'_was' if was}", batch: helpers.supply_expiry(@batch.expires_on), left:, count:, **was.to_h)
       elsif @brand&.named? then t("supplies.toast.used_one_product#{'_was' if was}", product: @brand.name, left:, count:, **was.to_h)

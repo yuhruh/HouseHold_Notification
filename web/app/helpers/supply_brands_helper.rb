@@ -54,6 +54,19 @@ module SupplyBrandsHelper
     was if was > supply.level
   end
 
+  # "Used 1 here, Used 1 from Oct 21" (supplies/used_one_choice): `here` is said on the line tapped,
+  # `from` on each other line the rest comes from, with __N__ for the number. A batch goes by its
+  # expiry date (else the day it was bought), after its brand's name when the menu lists several brands
+  def supply_spill_words(brand, supply, batch: nil, several: false)
+    return { here: t("supplies.brands.spill_here", count: "__N__"), from: t("supplies.brands.spill_from", count: "__N__", who: supply_brand_name(brand, supply)) } unless batch
+
+    date = batch.expires_on || batch.purchase&.purchased_on
+    key = batch.expires_on ? "spill_from_expires" : (date ? "spill_from_bought" : "spill_from")
+    who = date ? l(date, format: :short) : t("supplies.brands.no_purchase")
+    who = "#{supply_brand_name(brand, supply)} #{who}" if several
+    { here: t("supplies.brands.spill_here_batch", count: "__N__"), from: t("supplies.brands.#{key}", count: "__N__", who:) }
+  end
+
   # While that menu is open, the row or card it's on draws "~~5~~ → " too, hidden until its ✓ line shows
   # (used-line sets data-used-flash on the row or card then: green, and the arrow shows)
   def supply_picks_flash(supply, menu_state)

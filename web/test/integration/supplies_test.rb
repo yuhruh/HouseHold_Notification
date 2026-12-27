@@ -2294,6 +2294,71 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_equal [ old.id ], shampoo.brands.batches.map { it.purchase.id }, "both from the new batch"
   end
 
+  test "one brand in two batches: Used 2 on the old batch with 1 left takes it and 1 from the next (here), and one Undo takes both back" do
+    travel_to ActiveSupport::TimeZone[@home.time_zone].now.noon
+    soap = create_item(name: "Dish soap refill", unit: "pack", level: 0, guess_days_per_unit: 30)
+    old = Supplies::LogPurchase.call(soap, { quantity: 1, total_price: 70, purchased_on: @home.today - 60, left_before: 0, product_name: "Dish soap 800g", expires_on: @home.today + 100 }, user: users(:alex))
+    Supplies::LogPurchase.call(soap.reload, { quantity: 8, total_price: 542, purchased_on: @home.today, left_before: 1, product_name: "Dish soap 800g", expires_on: @home.today + 400 }, user: users(:alex))
+    new = soap.reload.purchases.order(:id).last
+    counts = household_supply_counts_path(@home, soap)
+
+    get household_supplies_path(@home, tab: "all")
+    assert_select "details form:first-of-type input[name=batch][value=?]", old.id.to_s
+    assert_select "details form:first-of-type input[name=here]"
+    assert_select "details form:first-of-type button[data-spill-here=?][data-spill-from]", "這批用掉 __N__"
+    assert_select "details form:last-of-type button[data-spill-from*=?]", "到期那批用掉 __N__"
+    assert_select "details [data-controller=used-amount][data-used-amount-join-value=?]", "，"
+
+    assert_difference -> { soap.counts.count }, 2 do
+      post counts, params: { used_one: 1, amount: 2, here: 1, batch: old.id, from: "row" }, as: :turbo_stream
+    end
+    assert_response :success
+    assert_equal 7, soap.reload.level
+    assert_equal [ [ new.id, 7 ] ], soap.brands.batches.map { [ it.purchase.id, it.left ] }, "1 from the old batch, 1 from the new"
+    split = soap.counts.order(:id).last(2)
+    assert_equal [ [ old.id, 1 ], [ new.id, 1 ] ], split.map { [ it.used_purchase_id, it.used_count ] }
+    assert_match(/用掉 2.*9 → 剩 7/, response.body, "one batch left: the menu doesn't come back, and the ✓ line counts both")
+
+    delete undo_picks_household_supply_counts_path(@home, soap), params: { line: 1, ids: split.map(&:id) }, as: :turbo_stream
+    assert_equal 9, soap.reload.level
+    assert_equal [ [ old.id, 1 ], [ new.id, 8 ] ], soap.brands.batches.map { [ it.purchase.id, it.left ] }
+
+    assert_no_difference -> { soap.counts.count } do
+      post counts, params: { used_one: 1, amount: 2, here: 2, batch: old.id }, as: :turbo_stream
+    end
+    assert_match "那一個只剩 1 包，請重新選擇。", response.body, "more than it had at the last count is still refused"
+  end
+
+  test "three lines: a split keeps the menu open, both lines green, and the Undo beside them takes both back" do
+    travel_to ActiveSupport::TimeZone[@home.time_zone].now.noon
+    shampoo = create_item(name: "Shampoo", unit: "bottle", level: 0, guess_days_per_unit: 30)
+    Supplies::LogPurchase.call(shampoo, { quantity: 1, total_price: 189, purchased_on: @home.today - 60, left_before: 0, product_name: "Lux Shampoo 750ml" }, user: users(:alex))
+    Supplies::LogPurchase.call(shampoo.reload, { quantity: 2, total_price: 358, purchased_on: @home.today - 30, left_before: 1, product_name: "Pantene Shampoo 700ml" }, user: users(:alex))
+    Supplies::LogPurchase.call(shampoo.reload, { quantity: 2, total_price: 300, purchased_on: @home.today, left_before: 3, product_name: "Dove Shampoo 680ml" }, user: users(:alex))
+    counts = household_supply_counts_path(@home, shampoo)
+    assert_equal [ "Lux Shampoo 750ml", "Pantene Shampoo 700ml", "Dove Shampoo 680ml" ], shampoo.reload.brands.list.map(&:key)
+
+    get household_supplies_path(@home, tab: "all")
+    assert_select "details form:first-of-type button[data-spill-here=?]", "這個用掉 __N__"
+    assert_select "details form button[data-spill-from=?]", "Pantene Shampoo 700ml 用掉 __N__"
+
+    post counts, params: { used_one: 1, amount: 3, here: 1, product: "Lux Shampoo 750ml", from: "row" }, as: :turbo_stream
+    assert_response :success
+    assert_equal 2, shampoo.reload.level
+    split = shampoo.counts.order(:id).last(2)
+    assert_equal [ [ "Lux Shampoo 750ml", 1 ], [ "Pantene Shampoo 700ml", 2 ] ], split.map { [ it.used_product, it.used_count ] }
+    assert_equal [ "Dove Shampoo 680ml" ], shampoo.brands.list.map(&:key)
+    stream = Nokogiri::HTML(response.body)
+    undo = stream.css("#row_supply_#{shampoo.id} form[action='#{undo_picks_household_supply_counts_path(@home, shampoo)}']")
+    assert_equal 1, undo.size, "one Undo beside the split, taking both"
+    assert_equal split.map { it.id.to_s }.sort, undo.first.css("input[name='ids[]']").map { it["value"] }.sort
+
+    delete undo_picks_household_supply_counts_path(@home, shampoo), params: { ids: split.map(&:id), from: "row" }, as: :turbo_stream
+    assert_response :success
+    assert_equal 5, shampoo.reload.level
+    assert_match "data-kept", response.body, "the menu comes back open"
+  end
+
   test "History: today tap by tap with the time; an earlier day's taps add up to one line that unfolds" do
     zone = ActiveSupport::TimeZone[users(:alex).time_zone || User::DEFAULT_TIME_ZONE]
     travel_to zone.now.change(hour: 15)

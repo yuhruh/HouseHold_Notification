@@ -43,8 +43,10 @@ class BillPdfTest < ActionDispatch::SystemTestCase
     assert_text "This bill says 定期付款 (auto-pay). Record the payment once it's charged."
     take_screenshot
 
+    before = @home.records.count
     click_on "Save", match: :first
-    assert_text "中華電信", wait: 10
+    # "中華電信" is already on the form, so wait for the bill itself to be saved
+    page.document.synchronize(10) { @home.records.count > before or raise Capybara::ExpectationNotMet, "not saved yet" }
     record = @home.records.order(:id).last
     assert_equal [ "1200000000001", 1299, nil ], [ record.bill_number, record.amount_required.to_i, record.paid_on ]
 

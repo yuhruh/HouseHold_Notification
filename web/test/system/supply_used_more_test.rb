@@ -154,6 +154,25 @@ class SupplyUsedMoreTest < ActionDispatch::SystemTestCase
     assert_equal 9, soap.reload.level
   end
 
+  test "item page: the old batch with 1 left keeps 2 and 3, says how they split, and 2 takes 1 from each" do
+    home = households(:home)
+    soap = home.supplies.create!(name: "Dish soap refill", unit: "pack", level: 0, guess_days_per_unit: 30)
+    Supplies::LogPurchase.call(soap, { quantity: 1, total_price: 70, purchased_on: home.today - 60, left_before: 0, product_name: "Dish soap 800g", expires_on: Date.new(2031, 5, 8) }, user: users(:alex))
+    Supplies::LogPurchase.call(soap.reload, { quantity: 8, total_price: 542, purchased_on: home.today, left_before: 1, product_name: "Dish soap 800g", expires_on: Date.new(2031, 10, 21) }, user: users(:alex))
+    sign_in
+
+    visit household_supply_path(home, soap)
+    find("details[data-brand-use] summary", match: :first).click
+    within("details[data-brand-use][open]") do
+      assert_selector "[data-split-note]", text: "2 or 3: Used 1 here, 1 or 2 from Oct 21"
+      assert_selector "button[aria-label='Used 3: Expires May 08, 2031 (Used 1 here, 2 from Oct 21)']:not([disabled])"
+      shot "8-page-split"
+      find("button[aria-label='Used 2: Expires May 08, 2031 (Used 1 here, 1 from Oct 21)']").send_keys(:enter)
+    end
+    assert_selector "[data-controller=used-line]", text: "Used 2 Dish soap 800g · 9 → 7 packs left", wait: 5
+    assert_equal [ [ Date.new(2031, 10, 21), 7 ] ], soap.reload.brands.batches.map { [ it.expires_on, it.left ] }
+  end
+
   test "several brands: each pick turns its brand green and keeps its −1; Done shows one ✓ line for all, and its Undo takes all back" do
     home = households(:home)
     shampoo = home.supplies.create!(name: "Shampoo", unit: "bottle", level: 0, guess_days_per_unit: 30)

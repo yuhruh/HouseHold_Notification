@@ -1117,7 +1117,8 @@ class SuppliesTest < ActionDispatch::IntegrationTest
         assert_select "p", /用掉了幾瓶？/
         assert_select "p", /Pantene 700ml · 剩 1/
         assert_select "form input[name=amount][value='1']", 1
-        assert_select "form:has(input[name=amount][value='2']) button[disabled]", 1, "only 1 left: 2 is off"
+        assert_select "form:has(input[name=amount][value='2']) button:not([disabled])", 1, "only 1 left: 2 takes the other one from Lux"
+        assert_select "[data-split-note]", "2 或 3：這個用掉 1，Lux Shampoo 750ml 用掉 1 或 2"
         assert_select "form input[name=other]", 1
       end
       assert_select "p", "點一下品牌，記下用了多少。"
@@ -2327,6 +2328,40 @@ class SuppliesTest < ActionDispatch::IntegrationTest
       post counts, params: { used_one: 1, amount: 2, here: 2, batch: old.id }, as: :turbo_stream
     end
     assert_match "那一個只剩 1 包，請重新選擇。", response.body, "more than it had at the last count is still refused"
+  end
+
+  test "item page: on the old batch with 1 left, 2 and 3 stay on with a note on how they split, and a tap takes 1 from each" do
+    travel_to ActiveSupport::TimeZone[@home.time_zone].now.noon
+    soap = create_item(name: "Dish soap refill", unit: "pack", level: 0, guess_days_per_unit: 30)
+    old = Supplies::LogPurchase.call(soap, { quantity: 1, total_price: 70, purchased_on: @home.today - 60, left_before: 0, product_name: "Dish soap 800g", expires_on: Date.new(2031, 5, 8) }, user: users(:alex))
+    Supplies::LogPurchase.call(soap.reload, { quantity: 8, total_price: 542, purchased_on: @home.today, left_before: 1, product_name: "Dish soap 800g", expires_on: Date.new(2031, 10, 21) }, user: users(:alex))
+    new = soap.reload.purchases.order(:id).last
+    counts = household_supply_counts_path(@home, soap)
+
+    get household_supply_path(@home, soap)
+    old_panel = "li:first-child > details[data-brand-use]"
+    assert_select "#{old_panel} [data-split-note]", "2 或 3：這批用掉 1，10月21日到期那批用掉 1 或 2"
+    assert_select "#{old_panel} form:has(input[name=amount][value='2']) input[name=here][value='1']"
+    assert_select "#{old_panel} form:has(input[name=amount][value='3']) button:not([disabled])[aria-label=?]", "2031年05月08日 到期 用掉 3（這批用掉 1，10月21日到期那批用掉 2）"
+    assert_select "#{old_panel} form:has(input[name=amount][value='1']) input[name=here]", 0
+    assert_select "#{old_panel} form:has(input[name=other]) input[name=here][value='1']", 1, "Other splits the same way"
+    assert_select "li:last-child > details[data-brand-use] [data-split-note]", 0, "the new batch has enough"
+
+    I18n.with_locale(:en) do
+      words = ApplicationController.helpers
+      Current.household = @home
+      forecast = soap.forecast
+      line = soap.brands(forecast).batches.first
+      splits = words.supply_use_splits(soap, forecast, line, 1, [ 1, 2, 3, 6 ])
+      assert_equal [ 2, 3, 6 ], splits.keys
+      assert_equal "2, 3 or 6: Used 1 here, the rest from Oct 21", words.supply_split_note(soap, forecast, line, 1, splits, packs: { 6 => "box" })
+      assert_equal "2 or 3: Used 1 here, 1 or 2 from Oct 21", words.supply_split_note(soap, forecast, line, 1, splits.slice(2, 3), packs: {})
+      assert_nil words.supply_split_note(soap, forecast, line, 1, {}, packs: {})
+    end
+
+    post counts, params: { used_one: 1, amount: 2, here: 1, batch: old.id }, as: :turbo_stream
+    assert_equal [ [ new.id, 7 ] ], soap.reload.brands.batches.map { [ it.purchase.id, it.left ] }
+    assert_match(/用掉 2（Dish soap 800g）· 9 → 剩 7/, response.body, "said as the product, not the batch tapped")
   end
 
   test "three lines: a split keeps the menu open, both lines green, and the Undo beside them takes both back" do

@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.89.1"
+  date: 2026-12-27
+  en:
+    - "Supplies: the same split now works on the item's own page. Open a batch with 1 left and 2 and 3 are no longer greyed out: a blue note under them says “2 or 3: Used 1 here, 1 or 2 from Oct 21”, and a tap takes the last one from it and the rest from the next batch. Other works the same way."
+  zh-TW:
+    - "用品：物品頁面現在也能這樣分開扣。打開只剩 1 的那一批，2 和 3 不再變灰：下方的藍色提示寫著「2 或 3：這批用掉 1，10月21日到期那批用掉 1 或 2」，點一下就用掉它最後一個，其餘從下一批扣。「其他」也一樣。"
 - version: "1.89.0"
   date: 2026-12-27
   en:

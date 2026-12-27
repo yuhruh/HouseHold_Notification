@@ -58,13 +58,65 @@ module SupplyBrandsHelper
   # `from` on each other line the rest comes from, with __N__ for the number. A batch goes by its
   # expiry date (else the day it was bought), after its brand's name when the menu lists several brands
   def supply_spill_words(brand, supply, batch: nil, several: false)
-    return { here: t("supplies.brands.spill_here", count: "__N__"), from: t("supplies.brands.spill_from", count: "__N__", who: supply_brand_name(brand, supply)) } unless batch
+    # `note_from` and `note_rest`: the item page's note says it without "Used" again (supply_split_note)
+    unless batch
+      who = supply_brand_name(brand, supply)
+      return { here: t("supplies.brands.spill_here", count: "__N__"), from: t("supplies.brands.spill_from", count: "__N__", who:),
+               note_from: t("supplies.brands.spill_note_from", count: "__N__", who:), note_rest: t("supplies.brands.spill_note_rest", who:) }
+    end
 
     date = batch.expires_on || batch.purchase&.purchased_on
-    key = batch.expires_on ? "spill_from_expires" : (date ? "spill_from_bought" : "spill_from")
+    kind = batch.expires_on ? "_expires" : (date ? "_bought" : "")
     who = date ? l(date, format: :short) : t("supplies.brands.no_purchase")
     who = "#{supply_brand_name(brand, supply)} #{who}" if several
-    { here: t("supplies.brands.spill_here_batch", count: "__N__"), from: t("supplies.brands.#{key}", count: "__N__", who:) }
+    { here: t("supplies.brands.spill_here_batch", count: "__N__"), from: t("supplies.brands.spill_from#{kind}", count: "__N__", who:),
+      note_from: t("supplies.brands.spill_note_from#{kind}", count: "__N__", who:), note_rest: t("supplies.brands.spill_note_rest#{kind}", who:) }
+  end
+
+  # The same words for any line of Supplies::Brands#lines (a batch is said with its brand when there are several)
+  def supply_line_spill_words(brands, line, supply)
+    return supply_spill_words(line, supply) unless line.is_a?(Supplies::Brands::Batch)
+    supply_spill_words(brands.list.find { it.key == line.product }, supply, batch: line, several: brands.several?)
+  end
+
+  # The item page's "How many did you use?" for one line (supplies/brand_use): each number over what the
+  # line shows (`left`) that the other lines can cover, as its Supplies::Brands#split parts
+  def supply_use_splits(supply, forecast, line, left, amounts)
+    return {} unless line && left.positive?
+    brands = supply_brands(supply, forecast)
+    amounts.select { it > left }.to_h { [ it, brands.split(line, left, it) ] }.compact
+  end
+
+  # The blue note under those buttons: "2 or 3: Used 1 here, 1 or 2 from Oct 21". With a pack-size
+  # button (`packs`) the numbers would get long, so "the rest from Oct 21"; when the rest would come from
+  # more than one line, "the rest from the others"
+  def supply_split_note(supply, forecast, line, left, splits, packs:)
+    return if splits.blank?
+    here, rest = supply_split_words(supply, forecast, line, left, splits, packs:)
+    t("supplies.brands.split_note", numbers: splits.keys.map(&:to_s).to_sentence(**supply_split_either), here:, rest:)
+  end
+
+  # One of those buttons, for screen readers: "Used 2: Expires May 08, 2031 (Used 1 here, 1 from Oct 21)"
+  def supply_split_label(supply, forecast, line, left, amount, parts, who)
+    here, rest = supply_split_words(supply, forecast, line, left, { amount => parts }, packs: {})
+    t("supplies.brands.split_label", count: amount, product: who, here:, rest:)
+  end
+
+  def supply_split_either
+    { words_connector: t("supplies.brands.spill_list"), two_words_connector: t("supplies.brands.spill_or"), last_word_connector: t("supplies.brands.spill_or") }
+  end
+
+  def supply_split_words(supply, forecast, line, left, splits, packs:)
+    brands = supply_brands(supply, forecast)
+    words = ->(each) { supply_line_spill_words(brands, each, supply) }
+    others = splits.values.flat_map { |parts| parts.drop(1).map(&:first) }.uniq { brands.line_id(it) }
+    rest = if others.one? && packs.empty?
+      counts = splits.values.map { |parts| parts.drop(1).sum(&:last) }.uniq
+      words.(others.first)[:note_from].sub("__N__", counts.map(&:to_s).to_sentence(**supply_split_either))
+    elsif others.one? then words.(others.first)[:note_rest]
+    else t("supplies.brands.spill_note_rest_others")
+    end
+    [ words.(line)[:here].sub("__N__", left.to_s), rest ]
   end
 
   # While that menu is open, the row or card it's on draws "~~5~~ → " too, hidden until its ✓ line shows

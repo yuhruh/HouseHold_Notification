@@ -69,7 +69,7 @@
           <% end %>
           <li class="py-1.5">
             <% if writer %>
-              <%= render layout: "supplies/brand_use", locals: { supply:, forecast:, choice: { batch: batch.id }, left: batch.left, who: supply_expiry(batch.expires_on),
+              <%= render layout: "supplies/brand_use", locals: { supply:, forecast:, choice: { batch: batch.id }, left: batch.left, who: supply_expiry(batch.expires_on), line: batch,
                     label: t("supplies.brands.used_one_batch_label", batch: supply_expiry(batch.expires_on)) } do %><%= row %><% end %>
               <% unless batch.purchase %><p class="text-xs"><%= supply_add_details_link(supply) %></p><% end %>
               <%= line_at.("batch:#{batch.id}") %>
@@ -104,7 +104,7 @@
           <% end %>
           <li class="py-1.5">
             <% if writer && !brand.several_batches? %>
-              <%= render layout: "supplies/brand_use", locals: { supply:, forecast:, choice: { product: brand.key }, left: brand.left, who: supply_brand_name(brand, supply),
+              <%= render layout: "supplies/brand_use", locals: { supply:, forecast:, choice: { product: brand.key }, left: brand.left, who: supply_brand_name(brand, supply), line: brand,
                     label: t("supplies.brands.used_one_label", product: supply_brand_name(brand, supply)) } do %><%= row %><% end %>
               <%= line_at.("product:#{brand.key}") %>
             <% else %>
@@ -122,7 +122,7 @@
                   <li>
                     <% if writer %>
                       <% who = "#{supply_brand_name(brand, supply)} · #{supply_expiry(batch.expires_on)}" %>
-                      <%= render layout: "supplies/brand_use", locals: { supply:, forecast:, choice: { batch: batch.id }, left: batch.left, who:, small: true,
+                      <%= render layout: "supplies/brand_use", locals: { supply:, forecast:, choice: { batch: batch.id }, left: batch.left, who:, small: true, line: batch,
                             label: t("supplies.brands.used_one_batch_label", batch: who) } do %><%= batch_row %><% end %>
                       <% unless batch.purchase %><p><%= supply_add_details_link(supply) %></p><% end %>
                       <%= line_at.("batch:#{batch.id}") %>

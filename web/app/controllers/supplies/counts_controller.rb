@@ -259,7 +259,11 @@ class Supplies::CountsController < ApplicationController
     when :used_one
       count = (@split || [ @count ]).sum(&:used_count)
       was = ({ was: helpers.number_with_delimiter(@was) } if @was)
-      if @batch then t("supplies.toast.used_one_batch#{'_was' if was}", batch: helpers.supply_expiry(@batch.expires_on), left:, count:, **was.to_h)
+      # A split took from two lines: said as a plain Used of the product, not of the line tapped
+      product = (@batch&.product || @brand&.key).presence if @split
+      if product then t("supplies.toast.used_one_product#{'_was' if was}", product:, left:, count:, **was.to_h)
+      elsif @split then t("supplies.toast.used_one#{'_was' if was}", left:, count:, **was.to_h)
+      elsif @batch then t("supplies.toast.used_one_batch#{'_was' if was}", batch: helpers.supply_expiry(@batch.expires_on), left:, count:, **was.to_h)
       elsif @brand&.named? then t("supplies.toast.used_one_product#{'_was' if was}", product: @brand.name, left:, count:, **was.to_h)
       elsif (box = Supplies::OpenBox.for(@supply, @forecast)) then box_used_text(box, count)
       elsif @was then t("supplies.toast.used_one_was", was: helpers.number_with_delimiter(@was), left:, count:)

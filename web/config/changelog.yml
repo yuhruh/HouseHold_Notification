@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.88.2"
+  date: 2026-12-27
+  en:
+    - "Supplies: picking a brand in “Which one did you use?” now shows the change the same way a plain Used does. When the menu closes, the row turns green with 5 → 3 by the count, and the line reads e.g. “Used 2 Lux · 5 → 3 packs left” (or “Used 3 of 2 kinds · 5 → 2 packs left” for picks of two brands)."
+  zh-TW:
+    - "用品：在「用掉哪一個？」選了品牌後，現在也和一般的「用掉」一樣顯示變化。選單關上時，那一列會變綠，數量旁顯示 5 → 3，下方寫著例如「用掉 2（Lux）· 5 → 剩 3 包」（選了兩種品牌時則是「用掉 2 種共 3 包 · 5 → 剩 2 包」）。"
 - version: "1.88.1"
   date: 2026-12-26
   en:

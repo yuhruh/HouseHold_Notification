@@ -222,8 +222,9 @@ class Supplies::CountsController < ApplicationController
     case @toast
     when :used_one
       count = @count.used_count
-      if @batch then t("supplies.toast.used_one_batch", batch: helpers.supply_expiry(@batch.expires_on), left:, count:)
-      elsif @brand&.named? then t("supplies.toast.used_one_product", product: @brand.name, left:, count:)
+      was = ({ was: helpers.number_with_delimiter(@was) } if @was)
+      if @batch then t("supplies.toast.used_one_batch#{'_was' if was}", batch: helpers.supply_expiry(@batch.expires_on), left:, count:, **was.to_h)
+      elsif @brand&.named? then t("supplies.toast.used_one_product#{'_was' if was}", product: @brand.name, left:, count:, **was.to_h)
       elsif (box = Supplies::OpenBox.for(@supply, @forecast)) then box_used_text(box, count)
       elsif @was then t("supplies.toast.used_one_was", was: helpers.number_with_delimiter(@was), left:, count:)
       else t("supplies.toast.used_one", left:, count:)

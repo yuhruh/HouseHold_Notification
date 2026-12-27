@@ -97,7 +97,7 @@
           </div>
           <% if picked.any? %>
             <%# The ✓ line for all of it, shown under the buttons once the menu closes (used-picks) %>
-            <template data-used-picks-target="line"><%= render "supplies/used_line", supply:, line: { text: supply_picks_line(supply, picked, forecast), picks: picked.map(&:id) } %></template>
+            <template data-used-picks-target="line"><%= render "supplies/used_line", supply:, line: { text: supply_picks_line(supply, picked, forecast), picks: picked.map(&:id), was: supply_picks_was(supply, picked) }.compact %></template>
           <% end %>
           <% brands.list.each do |brand| %>
             <% if brand.several_batches? %>
@@ -245,7 +245,7 @@
     <%= render "supplies/used_line", supply:, line: local_assigns[:line] %>
   <% elsif picked.any? && !((brands.several? || batched) && !used_up) %>
     <%# A pick left one brand (or none): the menu doesn't come back, so its ✓ line shows at once %>
-    <%= render "supplies/used_line", supply:, line: { text: supply_picks_line(supply, picked, forecast), picks: picked.map(&:id) } %>
+    <%= render "supplies/used_line", supply:, line: { text: supply_picks_line(supply, picked, forecast), picks: picked.map(&:id), was: supply_picks_was(supply, picked) }.compact %>
   <% end %>
   <div data-used-picks-target="slot" class="contents"></div>
   </div>

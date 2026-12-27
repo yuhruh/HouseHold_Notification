@@ -114,7 +114,8 @@ class SupplyUsedMoreTest < ActionDispatch::SystemTestCase
       find("button[aria-label='Used 2: Lux Shampoo 750ml']:not([disabled])").send_keys(:enter)
     end
     # Lux is used up and Pantene is the only brand left: no menu to come back to, so the ✓ line shows at once
-    assert_selector "#row_supply_#{shampoo.id} [data-controller=used-line]", text: "Used 2 Lux Shampoo 750ml · 1 bottle left", wait: 5
+    assert_selector "#row_supply_#{shampoo.id} [data-controller=used-line]", text: "Used 2 Lux Shampoo 750ml · 3 → 1 bottle left", wait: 5
+    assert_selector "li#row_supply_#{shampoo.id}[data-used-flash] span[data-used-was]", text: "3 →", visible: true
     assert_no_selector "#row_supply_#{shampoo.id} details[open]"
     assert_no_selector "[data-controller=supply-toast]"
     assert_equal [ [ "Pantene 700ml", 1 ] ], shampoo.reload.brands.list.map { [ it.name, it.known ] }
@@ -155,11 +156,14 @@ class SupplyUsedMoreTest < ActionDispatch::SystemTestCase
       shot "8-two-picks"
     end
     assert_no_selector "[data-controller=supply-toast]"
+    assert_no_selector "li#{row}[data-used-flash]" # not green while the menu is open
+    assert_no_selector "#{row} span[data-used-was]", visible: true
     find("#{row} button[data-action='dropdown#hide']", text: "Done").click
 
     assert_no_selector "#{row} details[open]"
+    assert_selector "li#{row}[data-used-flash] span[data-used-was]", text: "6 →", visible: true
     within(row) do
-      assert_selector "[data-controller=used-line]", text: "Used 4 bottles of 2 kinds · 2 bottles left"
+      assert_selector "[data-controller=used-line]", text: "Used 4 bottles of 2 kinds · 6 → 2 bottles left"
       shot "9-line-for-all"
       click_on "Undo"
       assert_selector "[data-controller=used-line]", text: "Undone · 6 bottles left", wait: 5
@@ -171,6 +175,6 @@ class SupplyUsedMoreTest < ActionDispatch::SystemTestCase
     within("#{row} details[open]") { find("button[aria-label='Used one Lux']").click }
     within("#{row} details[open]") { assert_selector "div.bg-emerald-50", text: "✓ Used 1 just now", wait: 5 }
     find("h1").click
-    assert_selector "#{row} [data-controller=used-line]", text: "Used 1 Lux · 5 bottles left"
+    assert_selector "#{row} [data-controller=used-line]", text: "Used 1 Lux · 6 → 5 bottles left"
   end
 end

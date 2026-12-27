@@ -30,16 +30,35 @@ module SupplyBrandsHelper
     (picked - shown).group_by { [ it.used_product.to_s, it.used_purchase_id ] }.values
   end
 
-  # The ✓ line once that menu closes: "Used 2 Pantene · 3 bottles left" for one brand (batches of it
-  # count as one), "Used 3 packs of 2 kinds · 14 packs left" for several
+  # The ✓ line once that menu closes: "Used 2 Pantene · 5 → 3 bottles left" for one brand (batches of
+  # it count as one), "Used 3 packs of 2 kinds · 5 → 2 packs left" for several: one total, as a plain
+  # Used says it
   def supply_picks_line(supply, picked, forecast)
     left = supply_left(supply, forecast)
     count = picked.sum(&:used_count)
+    was = supply_picks_was(supply, picked)
+    with = was ? { was: number_with_delimiter(was) } : {}
     products = picked.map { it.used_product.to_s }.uniq
-    return t("supplies.used_picks.many", count: supply_count(supply, count), kinds: products.size, left:) if products.size > 1
+    return t("supplies.used_picks.#{was ? 'many_was' : 'many'}", count: supply_count(supply, count), kinds: products.size, left:, **with) if products.size > 1
 
     product = products.first.presence
-    product ? t("supplies.toast.used_one_product", count:, product:, left:) : t("supplies.toast.used_one", count:, left:)
+    key = product ? "used_one_product" : "used_one"
+    t("supplies.toast.#{key}#{'_was' if was}", count:, product:, left:, **with)
+  end
+
+  # The item's count before the picks in one "Which one did you use?" menu: what's left now plus what they
+  # used (5 = 3 + 2). A count saved on another device meanwhile isn't in it, as for their Undo (undo_picks)
+  def supply_picks_was(supply, picked)
+    return if picked.blank?
+    was = supply.level + picked.sum(&:used_count)
+    was if was > supply.level
+  end
+
+  # While that menu is open, the row or card it's on draws "~~5~~ → " too, hidden until its ✓ line shows
+  # (used-line sets data-used-flash on the row or card then: green, and the arrow shows)
+  def supply_picks_flash(supply, menu_state)
+    was = supply_picks_was(supply, menu_state[:picked]) if menu_state
+    { was: } if was
   end
 
   # What is left of each brand of an item (Supplies::Brands), worked out once per item on a page

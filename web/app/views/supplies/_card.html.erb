@@ -19,7 +19,7 @@
   <div class="space-y-0.5">
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0 space-y-0.5">
-        <p class="font-bold <%= supply_tone(status, :ink) %>"><%= headline %><%= supply_was_chip(local_assigns[:line], forecast.on_hand_rounded) %></p>
+        <p class="font-bold <%= supply_tone(status, :ink) %>"><%= headline %><%= supply_was_chip(local_assigns[:line] || supply_picks_flash(supply, local_assigns[:menu_state]), forecast.on_hand_rounded) %></p>
         <p><%= link_to supply.name, household_supply_path(Current.household, supply), class: "text-lg font-bold hover:underline lg:text-base" %>
           <%= supply_category_pill(supply.category) %>
           <span class="text-sm text-gray-600"><%= supply_parts(details, wrap: [ t("supplies.index.no_purchase") ]) %></span></p>

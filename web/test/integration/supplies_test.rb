@@ -941,7 +941,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     # the bottle goes from the brand picked, and from the item's one count
     post counts, params: { used_one: 1, product: "Lux Shampoo 750ml" }, as: :turbo_stream
     assert_response :success
-    assert_match "用掉 1（Lux Shampoo 750ml）· 剩 2 瓶", response.body
+    assert_match "用掉 1（Lux Shampoo 750ml）· 3 → 剩 2 瓶", response.body
     assert_equal 2, shampoo.reload.level
     assert_equal "Lux Shampoo 750ml", shampoo.counts.order(:id).last.used_product
     assert_equal [ [ "Pantene 700ml", 1 ], [ "Lux Shampoo 750ml", 1 ] ], shampoo.brands.list.map { [ it.name, it.known ] }
@@ -1043,7 +1043,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
 
     counts = household_supply_counts_path(@home, shampoo)
     post counts, params: { used_one: 1, batch: new.id }, as: :turbo_stream
-    assert_match "用掉 1 · #{date.(new_date)} 到期 · 剩 2 瓶", response.body
+    assert_match "用掉 1 · #{date.(new_date)} 到期 · 3 → 剩 2 瓶", response.body
     assert_equal [ [ old, 1 ], [ new, 1 ] ], shampoo.reload.brands.batches.map { [ it.purchase, it.left ] }
     assert_equal new, shampoo.counts.order(:id).last.used_purchase
 
@@ -1191,7 +1191,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     end
 
     post household_supply_counts_path(@home, drink), params: { used_one: 1, batch: newer.id }, as: :turbo_stream
-    assert_match(/用掉 1 · .*到期 · 剩 27/, response.body)
+    assert_match(/用掉 1 · .*到期 · 28 → 剩 27/, response.body)
     assert_equal [ [ older.id, 4 ], [ newer.id, 23 ] ], drink.reload.brands.batches.map { [ it.purchase.id, it.left ] }
   end
 
@@ -2089,7 +2089,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     end
 
     post household_supply_counts_path(@home, shampoo), params: { used_one: 1, batch: "none" }, as: :turbo_stream
-    assert_match "用掉 1 · 沒有到期日 · 剩 4 瓶", response.body
+    assert_match "用掉 1 · 沒有到期日 · 5 → 剩 4 瓶", response.body
     assert_equal [ 2, 2 ], shampoo.reload.brands.batches.map(&:left)
 
     # No old prices from before then: the details to type, the price optional
@@ -2258,7 +2258,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
 
     post counts, params: { used_one: 1, amount: 2, product: "Lux Shampoo 750ml" }, as: :turbo_stream
     assert_response :success
-    assert_match "用掉 2（Lux Shampoo 750ml）· 剩 1 瓶", response.body
+    assert_match "用掉 2（Lux Shampoo 750ml）· 3 → 剩 1 瓶", response.body
     assert_equal [ [ "Pantene 700ml", 1 ] ], shampoo.reload.brands.list.map { [ it.name, it.known ] }, "both from Lux, none from Pantene"
     delete household_supply_count_path(@home, shampoo, shampoo.counts.order(:id).last), as: :turbo_stream
 
@@ -2326,6 +2326,31 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "several brands: Used 2 of one brand says 5 → 3 like a plain Used, its row green with ~~5~~ → once the menu closes" do
+    travel_to ActiveSupport::TimeZone[@home.time_zone].now.noon
+    shampoo = two_brands
+    Supplies::LogPurchase.call(shampoo, { quantity: 2, total_price: 300, store: "Costco", purchased_on: @home.today, left_before: 3, product_name: "Dove" }, user: users(:alex))
+    assert_equal 5, shampoo.reload.level
+    counts = household_supply_counts_path(@home, shampoo)
+    row = "turbo-stream[target=row_supply_#{shampoo.id}]"
+
+    post counts, params: { used_one: 1, amount: 2, product: "Lux Shampoo 750ml", from: "row", picked: [] }, as: :turbo_stream
+    lux = shampoo.counts.order(:id).last
+    assert_equal 3, shampoo.reload.level
+    assert_select "#{row} li[data-used-flash]", 0, "not green while the menu is open"
+    assert_select "#{row} span[data-used-was]", { text: /5\s*→/, count: 1 }, "~~5~~ → is there, hidden until the ✓ line shows"
+    assert_select "#{row} template[data-used-picks-target=line] [data-used-line-flash-value=true]", text: /用掉 2（Lux Shampoo 750ml）· 5 → 剩 3 瓶/
+
+    # one total for picks of two kinds: what's left now plus what they used
+    post counts, params: { used_one: 1, amount: 1, product: "Dove", from: "row", picked: [ lux.id ] }, as: :turbo_stream
+    assert_select "#{row} span[data-used-was]", text: /5\s*→/, count: 1
+    assert_select "#{row} template[data-used-picks-target=line]", text: /用掉 2 種共 3 瓶 · 5 → 剩 2 瓶/
+
+    # the card's menu: the chip by its headline
+    post counts, params: { used_one: 1, amount: 1, product: "Pantene 700ml", from: "card", picked: [] }, as: :turbo_stream
+    assert_select "turbo-stream[target=card_supply_#{shampoo.id}] span[data-used-was]", text: /2\s*→\s*1/
+  end
+
   test "several brands: after a pick the menu it came from stays open, the brand picked green with Undo and its −1, and no toast" do
     travel_to ActiveSupport::TimeZone[@home.time_zone].now.noon
     shampoo = two_brands
@@ -2352,7 +2377,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
       assert_select "form:has(button[data-used-amount-target=choice]) input[name=from][value=row]", 3
       assert_select "form:has(button[data-used-amount-target=choice]) input[name='picked[]'][value='#{lux.id}']", 3, "the next pick carries this one"
     end
-    assert_match "用掉 1（Lux Shampoo 750ml）· 剩", response.body, "the ✓ line waiting for the menu to close"
+    assert_match(/用掉 1（Lux Shampoo 750ml）· \d+ → 剩/, response.body, "the ✓ line waiting for the menu to close")
     assert_no_match "supply-toast", response.body, "no toast at the bottom"
 
     post counts, params: { used_one: 1, amount: 1, product: "Dove", from: "row", picked: [ lux.id ] }, as: :turbo_stream
@@ -2364,7 +2389,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
       assert_select "form[action$=undo_picks]", 1, "and the ✓ line's, for when the menu closes"
       assert_select "form[action=?]", household_supply_count_path(@home, shampoo, dove)
     end
-    assert_match "用掉 2 種共 2 瓶 · 剩", response.body
+    assert_match(/用掉 2 種共 2 瓶 · \d+ → 剩/, response.body)
     assert_match %r{data-used-picks-target="line"}, response.body
 
     delete household_supply_count_path(@home, shampoo, dove), params: { from: "row", picked: [ lux.id ] }, as: :turbo_stream

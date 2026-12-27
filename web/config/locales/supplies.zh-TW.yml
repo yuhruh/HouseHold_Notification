@@ -457,6 +457,7 @@ zh-TW:
     # The ✓ line when "Which one did you use?" closes after picks of several brands (supplies_picks_line)
     used_picks:
       many: "用掉 %{kinds} 種共 %{count} · 剩 %{left}"
+      many_was: "用掉 %{kinds} 種共 %{count} · %{was} → 剩 %{left}"
     used_more:
       open: "%{item} 用掉不只 1 個"
       question: "用掉了幾%{unit}？"
@@ -478,7 +479,9 @@ zh-TW:
       used_one: "用掉 %{count} · 剩 %{left}"
       used_one_was: "用掉 %{count} · %{was} → 剩 %{left}"
       used_one_batch: "用掉 %{count} · %{batch} · 剩 %{left}"
+      used_one_batch_was: "用掉 %{count} · %{batch} · %{was} → 剩 %{left}"
       used_one_product: "用掉 %{count}（%{product}）· 剩 %{left}"
+      used_one_product_was: "用掉 %{count}（%{product}）· %{was} → 剩 %{left}"
       counted: "已更新數量 · 剩 %{left}"
       undone: "已復原 · 剩 %{left}"
       undo: "復原"

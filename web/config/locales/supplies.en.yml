@@ -462,6 +462,7 @@ en:
     # The ✓ line when "Which one did you use?" closes after picks of several brands (supplies_picks_line)
     used_picks:
       many: "Used %{count} of %{kinds} kinds · %{left} left"
+      many_was: "Used %{count} of %{kinds} kinds · %{was} → %{left} left"
     used_more:
       open: "Used more than 1: %{item}"
       question: "How many %{unit} did you use?"
@@ -483,7 +484,9 @@ en:
       used_one: "Used %{count} · %{left} left"
       used_one_was: "Used %{count} · %{was} → %{left} left"
       used_one_product: "Used %{count} %{product} · %{left} left"
+      used_one_product_was: "Used %{count} %{product} · %{was} → %{left} left"
       used_one_batch: "Used %{count} · %{batch} · %{left} left"
+      used_one_batch_was: "Used %{count} · %{batch} · %{was} → %{left} left"
       counted: "Count saved · %{left} left"
       undone: "Undone · %{left} left"
       undo: "Undo"

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -1182,6 +1182,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_090000) do
     t.datetime "box_opened_at"
     t.datetime "box_later_at"
     t.datetime "box_reminded_at"
+    t.datetime "kept_at"
     t.index ["created_by_id"], name: "index_supplies_on_created_by_id"
     t.index ["household_id"], name: "index_supplies_on_household_id"
     t.index ["supply_category_id"], name: "index_supplies_on_supply_category_id"

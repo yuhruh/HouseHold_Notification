@@ -50,6 +50,16 @@
     <% end %>
     <li class="text-gray-600"><%= forecast.samples.any? ? t("supplies.show.based_on", count: forecast.samples.size) : (brands.several? || brands.several_batches? ? t("supplies.show.learning_hint_brands") : t("supplies.show.learning_hint", button: supply_used_one(supply))) %></li>
   </ul>
+  <%# Out: the moment to ask whether it's still wanted. Archive takes you to Supplies, where a ✓ line has Undo %>
+  <% if writer && forecast.out? %>
+    <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-300 bg-white/70 py-1.5 pr-1.5 pl-3 text-sm">
+      <span class="font-semibold"><%= t("supplies.show.not_buying") %></span>
+      <%= button_to archive_household_supply_path(Current.household, supply), form: { data: { turbo_frame: "_top" } },
+            class: "btn-press press-sm inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-white px-3 text-sm font-bold text-gray-900" do %>
+        <%= image_tag "icons/archive.png", alt: "", class: "h-5 w-5 object-contain" %><span><%= t("supplies.show.archive") %></span>
+      <% end %>
+    </div>
+  <% end %>
   <% if writer && supply.asks_for_pieces? %>
     <%= render "supplies/pieces_ask", supply:, forecast: %>
   <% end %>

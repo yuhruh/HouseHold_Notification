@@ -62,6 +62,8 @@ class Vehicles::CpcOpenDataTest < ActiveSupport::TestCase
   end
 
   test "no price for the day: 中油 is asked right then, at most once every 10 minutes; an old day isn't asked" do
+    # The day after the fixture's Dec 19, so that day is still recent enough to ask about
+    travel_to Time.zone.local(2026, 12, 20, 12)
     calls = 0
     answer = ->(url) { calls += 1; url == Vehicles::CpcOpenData::PRICES_URL ? @prices : nil }
     with_memory_cache do

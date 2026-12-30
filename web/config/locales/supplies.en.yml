@@ -614,6 +614,8 @@ en:
         other: "%{count} archived items"
       back_to_list: "Back to Supplies"
     show:
+      not_buying: "Not buying this again?"
+      archive: "Archive"
       subtitle: "%{unit} · %{kind}"
       archived: "Archived"
       forecast: "Stock Forecast"
@@ -744,8 +746,29 @@ en:
       create:
         combined: "%{item} is now a brand of %{target}."
         sizes_needed: "Type how many are in each, 2 or more, to count in pieces."
+    tidy:
+      title:
+        one: "1 item has been out a while"
+        other: "%{count} items have been out a while"
+      review: "Review"
+      close: "Close"
+      heading: "Archive any you won't buy again"
+      hint: "History and Ledger entries are kept. Untick the ones you'll buy again: they stay, and aren't asked about until they run out again."
+      out_since: "Out since %{date}"
+      picked: "%{count} picked"
+      archive: "Archive %{count}"
+      keep_all: "Keep all %{count}"
+      archived_one: "Archived %{item}"
+      archived: "Archived %{count} items"
+      kept:
+        one: "Kept 1 on the list"
+        other: "Kept %{count} on the list"
+      kept_hint: "History and Ledger entries are kept."
+    tidies:
+      destroy:
+        restored: "%{count} items are back on the list."
+        undone: "Undone."
     archive:
-      archived: "Archived %{item}. Its history and Ledger entries are kept."
       restored: "%{item} is back on the list."
     form:
       new_category: "＋ New category…"

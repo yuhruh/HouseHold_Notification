@@ -1,0 +1,38 @@
+<%# Over Supplies' tabs: items out 3 weeks or more (Supplies::TidiesController.listed), oldest first. The card opens
+    to a list, every one ticked: untick the ones you'll buy again, then "Archive 3" archives the rest together;
+    the unticked ones stay and aren't listed again until they run out again. Nothing ticked: "Keep all 4".
+    tidy-pick keeps the count and the button's words in step with the ticks %>
+<% count = list.size %>
+<details class="card-raised group rounded-2xl bg-amber-50 dark:bg-amber-50/70" data-controller="tidy-pick"
+         data-tidy-pick-picked-value="<%= t("supplies.tidy.picked", count: "%{count}") %>"
+         data-tidy-pick-archive-value="<%= t("supplies.tidy.archive", count: "%{count}") %>"
+         data-tidy-pick-keep-value="<%= t("supplies.tidy.keep_all", count:) %>">
+  <summary class="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-2.5 [&::-webkit-details-marker]:hidden">
+    <span class="font-bold text-amber-950"><%= t("supplies.tidy.title", count:) %></span>
+    <span class="btn-press press-sm inline-flex min-h-9 items-center rounded-xl bg-white px-3 text-sm font-bold text-gray-900"><span class="group-open:hidden"><%= t("supplies.tidy.review") %> ›</span><span class="hidden group-open:inline"><%= t("supplies.tidy.close") %></span></span>
+  </summary>
+  <%= form_with url: tidy_household_supplies_path(Current.household), method: :post, data: { turbo_frame: "_top" }, class: "space-y-2 border-t border-amber-200 px-4 pt-3 pb-4" do %>
+    <p class="text-sm font-bold"><%= t("supplies.tidy.heading") %></p>
+    <p class="text-xs text-gray-700"><%= t("supplies.tidy.hint") %></p>
+    <ul class="space-y-1.5">
+      <% list.each do |supply, since| %>
+        <li>
+          <%= hidden_field_tag "shown[]", supply.id, id: nil %>
+          <label class="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-gray-300 bg-white px-3 py-2">
+            <%= check_box_tag "ids[]", supply.id, true, id: dom_id(supply, :tidy), data: { action: "tidy-pick#count", tidy_pick_target: "box" }, class: "h-5 w-5 shrink-0 accent-gray-900" %>
+            <span class="min-w-0">
+              <span class="block font-semibold [overflow-wrap:anywhere]"><%= supply.name %></span>
+              <span class="block text-xs text-gray-600"><%= t("supplies.tidy.out_since", date: l(since, format: :short)) %></span>
+            </span>
+          </label>
+        </li>
+      <% end %>
+    </ul>
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+      <span class="text-sm font-semibold" data-tidy-pick-target="picked"><%= t("supplies.tidy.picked", count:) %></span>
+      <button type="submit" data-tidy-pick-target="button" class="btn-press inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-sm font-bold text-gray-900">
+        <%= image_tag "icons/archive.png", alt: "", class: "h-5 w-5 object-contain" %><span data-tidy-pick-target="label"><%= t("supplies.tidy.archive", count:) %></span>
+      </button>
+    </div>
+  <% end %>
+</details>

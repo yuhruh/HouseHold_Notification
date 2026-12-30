@@ -609,6 +609,8 @@ zh-TW:
         other: "%{count} 項已封存"
       back_to_list: "回到日用品"
     show:
+      not_buying: "不會再買了嗎？"
+      archive: "封存"
       subtitle: "%{unit} · %{kind}"
       archived: "已封存"
       forecast: "庫存預測"
@@ -739,8 +741,29 @@ zh-TW:
       create:
         combined: "「%{item}」現在是「%{target}」的一個品牌。"
         sizes_needed: "請填每個裝幾個（2 以上），才能以個數計算。"
+    tidy:
+      title:
+        one: "1 個項目已經用完一陣子了"
+        other: "%{count} 個項目已經用完一陣子了"
+      review: "查看"
+      close: "收起"
+      heading: "不會再買的就封存"
+      hint: "記錄和帳本項目都會保留。會再買的請取消勾選：它們會留在清單上，再次用完前不會再問。"
+      out_since: "%{date} 起用完"
+      picked: "已選 %{count} 個"
+      archive: "封存 %{count} 個"
+      keep_all: "全部留下（%{count} 個）"
+      archived_one: "已封存 %{item}"
+      archived: "已封存 %{count} 個項目"
+      kept:
+        one: "留下 1 個"
+        other: "留下 %{count} 個"
+      kept_hint: "記錄和帳本項目都會保留。"
+    tidies:
+      destroy:
+        restored: "%{count} 個項目已放回清單。"
+        undone: "已復原。"
     archive:
-      archived: "已封存 %{item}。記錄和帳本項目都會保留。"
       restored: "%{item} 已放回清單。"
     form:
       new_category: "＋ 新增類別…"

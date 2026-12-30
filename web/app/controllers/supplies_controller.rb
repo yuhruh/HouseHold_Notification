@@ -36,6 +36,8 @@ class SuppliesController < ApplicationController
     @archived_count = Current.household.supplies.where.not(archived_at: nil).count
     @items = all.select { |supply, forecast| shown?(supply, forecast) }.sort_by { |supply, forecast| urgency(supply, forecast) }
     to_buy_and_favorites(all)
+    @tidy = params[:archived].blank? && policy(Supply).archive? ? Supplies::TidiesController.listed(all, @today) : []
+    @archived_line = archived_line
   end
 
   def show
@@ -142,7 +144,13 @@ class SuppliesController < ApplicationController
   def archive
     authorize @supply
     @supply.update!(archived_at: @supply.archived_at ? nil : Time.current)
-    redirect_to household_supplies_path(Current.household), notice: t(@supply.archived_at ? ".archived" : ".restored", item: @supply.name)
+    # Archived: the list's ✓ line says so, with Undo (supplies/tidies#destroy)
+    if @supply.archived_at
+      flash[:archived] = { "ids" => [ @supply.id ], "kept" => [] }
+      redirect_to household_supplies_path(Current.household)
+    else
+      redirect_to household_supplies_path(Current.household), notice: t(".restored", item: @supply.name)
+    end
   end
 
   # Delete removes the item for good, with its history, old prices, barcodes and stars. Expenses it
@@ -292,6 +300,18 @@ class SuppliesController < ApplicationController
     @favorites = @by ? starred.select { @supply_starrers.starred_by?(it.first, @by.user) } : starred
     @star_counts = @supply_starrers.people.index_with { |person| starred.count { @supply_starrers.starred_by?(it.first, person.user) } }
     @counts = { to_buy: @to_buy.values.sum(&:size), favorites: starred.size, all: all.size }
+  end
+
+  # After archiving (one item, or the "out a while" card): what was archived and kept, for the ✓ line
+  def archived_line
+    done = flash[:archived]
+    return unless done.is_a?(Hash) && policy(Supply).archive?
+    ids, kept = Array(done["ids"]), Array(done["kept"])
+    archived = Current.household.supplies.where(id: ids).where.not(archived_at: nil).order(:name).to_a
+    return if archived.empty? && kept.empty?
+    text = [ (archived.one? ? t("supplies.tidy.archived_one", item: archived.first.name) : t("supplies.tidy.archived", count: archived.size) if archived.any?),
+             (t("supplies.tidy.kept", count: kept.size) if kept.any?) ].compact.join(" · ")
+    { text:, hint: (t("supplies.tidy.kept_hint") if archived.any?), ids: archived.map(&:id), kept: }
   end
 
   # Expiring, an estimated monthly spend (usage × the last price per unit) and the count

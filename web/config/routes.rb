@@ -149,6 +149,9 @@ Rails.application.routes.draw do
         get :exchange_rate, to: "supplies/exchange_rates#show"
         post :receipt, to: "supplies/receipts#new", as: :receipt_review
         post "receipt/save", to: "supplies/receipts#create", as: :receipt
+        # Supplies › All's "out a while" card: archive the ticked ones; Undo
+        post :tidy, to: "supplies/tidies#create"
+        delete :tidy, to: "supplies/tidies#destroy"
       end
       post :archive, on: :member
       resource :favorite, only: %i[create destroy], controller: "supplies/favorites"

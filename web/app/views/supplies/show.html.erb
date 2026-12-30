@@ -41,5 +41,15 @@
 
   <%= render "supplies/history", supply: @supply, history: @history, open: params[:history] == "open" %>
   <%= render "supplies/price_history", supply: @supply, price_history: @price_history %>
+  <%# At the end of the page, out of the way: Archive (or, archived, Put back), as in Edit item %>
+  <% if edit %>
+    <div class="border-t border-gray-300 pt-4">
+      <%= button_to archive_household_supply_path(Current.household, @supply), form: { data: { turbo_frame: "_top", turbo_confirm: (@supply.archived_at ? nil : t("supplies.form.archive_confirm")) } },
+            class: "btn-press inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-sm font-medium text-gray-900" do %>
+        <%= image_tag "icons/archive.png", alt: "", class: "h-5 w-5 object-contain" %><span><%= @supply.archived_at ? t("supplies.form.restore") : t("supplies.form.archive") %></span>
+      <% end %>
+      <% unless @supply.archived_at %><p class="mt-1 text-xs text-gray-600"><%= t("supplies.form.archive_hint") %></p><% end %>
+    </div>
+  <% end %>
   <div id="supply_toast"></div>
 </div>

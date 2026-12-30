@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.90.0"
+  date: 2026-12-30
+  en:
+    - "Supplies: archive without opening Edit item. When an item is out, its Stock Forecast asks “Not buying this again?” with an Archive button, and Archive item is also at the end of the item's page. At the top of Supplies, a card lists the items that have been out 3 weeks or more: untick the ones you'll buy again and archive the rest in one tap. The ones you untick stay and aren't asked about until they run out again. After archiving, a line says what was done, with Undo."
+  zh-TW:
+    - "用品：不用打開「編輯項目」也能封存。項目用完時，庫存預測會問「不會再買了嗎？」並附「封存」按鈕，項目頁面最下方也有「封存此項目」。在「用品」頁面上方，會有一張卡片列出已經用完 3 週以上的項目：把會再買的取消勾選，其餘一次封存。取消勾選的會留在清單上，再次用完前不會再問。封存後會有一行說明做了什麼，並附「復原」。"
 - version: "1.89.2"
   date: 2026-12-27
   en:

@@ -1,0 +1,8 @@
+<%# After archiving one item (its page) or several (supplies/tidy): a ✓ line over the list saying what was
+    archived and kept, with Undo (supplies/tidies#destroy), which puts them all back %>
+<div id="archived_line" role="status" class="flex flex-wrap items-center gap-2 rounded-xl border-[1.5px] border-emerald-300 bg-emerald-50 py-1.5 pr-1.5 pl-3 text-sm text-emerald-900">
+  <svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>
+  <span class="min-h-8 min-w-0 flex-1 content-center [overflow-wrap:anywhere]"><b><%= line[:text] %></b><% if line[:hint] %> <span class="text-emerald-800"><%= line[:hint] %></span><% end %></span>
+  <%= button_to t("supplies.toast.undo"), tidy_household_supplies_path(Current.household), method: :delete, params: { ids: line[:ids], kept: line[:kept] }, form: { data: { turbo_frame: "_top" } },
+        class: "btn-press cursor-pointer rounded-lg bg-white px-2.5 py-1 text-sm font-bold text-gray-900 [--press:2px]" %>
+</div>

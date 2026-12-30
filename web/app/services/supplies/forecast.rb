@@ -91,6 +91,15 @@ module Supplies
 
     def out? = run_out_on ? run_out_on <= today : (supply.level.zero? && supply.purchases.any?)
 
+    # The day it ran out, when it is out: the last count less the usage since, at today's rate (a count
+    # of 0: the day of that count). Never after today
+    def out_since
+      return nil unless out?
+      from = supply.level_at || supply.updated_at
+      date = enough_data? ? (from + (supply.level / rate).days).to_date : from.to_date
+      [ date, today ].min
+    end
+
     def at_alert_level? = supply.alert_when_left.positive? && on_hand_rounded <= supply.alert_when_left
 
     # Time to buy: on or past the buy-by date, or down to the "alert me when only N left" count

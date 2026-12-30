@@ -151,6 +151,96 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", household_supplies_path(@home, archived: 1)
   end
 
+  # Ran out `days` days ago: 4 left at 1 every 3 days, counted 12 days before that
+  def out_item(name, days)
+    create_item(name:, level_at: (days + 12).days.ago)
+  end
+
+  test "out: the item page asks Not buying this again?, and Archive brings a ✓ line with Undo" do
+    supply = out_item("Lemon tea", 2)
+    stocked = create_item(name: "Soap")
+    get household_supply_path(@home, stocked)
+    assert_select "section#forecast_supply_#{stocked.id}", text: /不會再買了嗎/, count: 0
+    # Archive is at the end of the page too, as in Edit item
+    assert_select "div.border-t form[action=?] button", archive_household_supply_path(@home, stocked), text: /封存此項目/
+
+    get household_supply_path(@home, supply)
+    assert_select "section#forecast_supply_#{supply.id} div", text: /不會再買了嗎？/ do
+      assert_select "form[action=?] button", archive_household_supply_path(@home, supply), text: "封存"
+    end
+    post archive_household_supply_path(@home, supply)
+    assert_redirected_to household_supplies_path(@home)
+    follow_redirect!
+    assert_select "#archived_line", text: /已封存 Lemon tea.*記錄和帳本項目都會保留/m do
+      assert_select "form[action=?] input[name='ids[]'][value=?]", tidy_household_supplies_path(@home), supply.id.to_s
+    end
+
+    delete tidy_household_supplies_path(@home), params: { ids: [ supply.id ] }
+    assert_nil supply.reload.archived_at
+    follow_redirect!
+    assert_select "#notice", "Lemon tea 已放回清單。"
+    assert_select "#archived_line", 0
+  end
+
+  test "items out 3 weeks or more: a card on All archives the ticked ones and keeps the rest" do
+    oat = out_item("Oat milk", 40)
+    coke = out_item("Coke Zero", 25)
+    recent = out_item("Lemon tea", 5)
+    create_item(name: "Soap")
+    assert_equal (Date.current - 40), oat.forecast.out_since
+
+    get household_supplies_path(@home, tab: "all")
+    assert_select "details[data-controller=tidy-pick]" do
+      assert_select "summary", text: /2 個項目已經用完一陣子了/
+      # The longest out first, every one ticked
+      assert_select "label", 2
+      assert_select "label:first-of-type", text: /Oat milk/
+      assert_select "input[type=checkbox][name='ids[]'][checked]", 2
+      assert_select "label", text: /Lemon tea/, count: 0
+      assert_select "button", text: "封存 2 個"
+    end
+    # Over the tabs, so To Buy has it too; not while a filter or search narrows the list
+    get household_supplies_path(@home, tab: "to_buy")
+    assert_select "details[data-controller=tidy-pick] label", 2
+    get household_supplies_path(@home, tab: "all", q: "milk")
+    assert_select "details[data-controller=tidy-pick]", 0
+
+    # Coke unticked: kept, and not listed again until it runs out again
+    post tidy_household_supplies_path(@home), params: { ids: [ oat.id ], shown: [ oat.id, coke.id ] }
+    assert oat.reload.archived_at
+    assert_nil coke.reload.archived_at
+    assert coke.kept_at
+    follow_redirect!
+    assert_select "#archived_line", text: /已封存 Oat milk · 留下 1 個/
+    assert_select "details[data-controller=tidy-pick]", 0
+
+    # Undo: Oat milk back, Coke listed again
+    delete tidy_household_supplies_path(@home), params: { ids: [ oat.id ], kept: [ coke.id ] }
+    assert_nil oat.reload.archived_at
+    assert_nil coke.reload.kept_at
+    get household_supplies_path(@home, tab: "all")
+    assert_select "details[data-controller=tidy-pick] label", 2
+
+    # Kept before it last ran out: listed again
+    coke.update!(kept_at: 60.days.ago)
+    recent.update!(level_at: 100.days.ago)
+    post tidy_household_supplies_path(@home), params: { ids: [ oat.id, coke.id, recent.id ], shown: [ oat.id, coke.id, recent.id ] }
+    follow_redirect!
+    assert_select "#archived_line", text: /已封存 3 個項目/
+    assert_select "a[href=?]", household_supplies_path(@home, archived: 1), text: /3 項已封存/
+  end
+
+  test "the out-a-while card: nothing ticked keeps them all; another household's items are left alone" do
+    oat = out_item("Oat milk", 40)
+    other = households(:parents).supplies.create!(name: "Rice", kind: "food", unit: "bag", level: 0)
+    post tidy_household_supplies_path(@home), params: { shown: [ oat.id, other.id ], ids: [ other.id ] }
+    assert_nil oat.reload.archived_at
+    assert oat.kept_at
+    assert_equal [ nil, nil ], other.reload.values_at(:archived_at, :kept_at)
+    follow_redirect!
+    assert_select "#archived_line", text: /留下 1 個/
+  end
+
   test "the stock bar's Total: with the unit on the item page, the number alone in the lists" do
     item = create_item(name: "Coffee", unit: "bottle", level: 9, guess_days_per_unit: 100)
     item.purchases.create!(household: @home, purchased_on: 10.days.ago.to_date, quantity: 24, total_price: 458, left_before: 1)

@@ -10,6 +10,8 @@
       <%= page_title("ledger.png", t(".title")) %>
     </div>
     <%= render "shared/flash" %>
+    <%# The last item just archived: its ✓ line, with Undo %>
+    <% if @archived_line %><div class="mx-auto max-w-md"><%= render "supplies/archived_line", line: @archived_line %></div><% end %>
     <div class="card-raised mx-auto max-w-md space-y-4 rounded-2xl bg-white p-6 text-center">
       <p class="text-lg font-bold"><%= t(".empty_title") %></p>
       <p class="text-gray-700"><%= t(".empty_body") %></p>
@@ -19,6 +21,10 @@
     </div>
   <% else %>
     <%= render "shared/flash" %>
+    <%# Over the tabs, with the saved messages (on All the table's headings are pinned right above its rows):
+        after Archive, what was done, with Undo; then the items out 3 weeks or more, to archive together %>
+    <% if @archived_line %><%= render "supplies/archived_line", line: @archived_line %><% end %>
+    <% if @tidy.any? && !@narrowed %><%= render "supplies/tidy", list: @tidy %><% end %>
     <%# The title, tabs and intro stay pinned under the header while the items scroll under them, as on Bills.
         On All, as on Bills › All, a computer also pins the filters and the table's column headings (the
         top of the table card, so the rows scroll under it) and a phone scrolls the whole page %>

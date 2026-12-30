@@ -14,6 +14,7 @@ class Supplies::PurchasesController < ApplicationController
     today = Current.household.today
     supplies = Current.household.supplies.active.includes(:purchases, :counts).order(:name).map { [ it, it.forecast(today:) ] }
     @buy_soon, @others = supplies.partition { it.last.needs_buying? }
+    @archived = Current.household.supplies.where.not(archived_at: nil).order(:name).to_a
   end
 
   def new

@@ -227,7 +227,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     post tidy_household_supplies_path(@home), params: { ids: [ oat.id, coke.id, recent.id ], shown: [ oat.id, coke.id, recent.id ] }
     follow_redirect!
     assert_select "#archived_line", text: /已封存 3 個項目/
-    assert_select "a[href=?]", household_supplies_path(@home, archived: 1), text: /3 項已封存/
+    assert_select "a[href=?]", household_supplies_path(@home, archived: 1), text: /已封存（3）/
   end
 
   test "the out-a-while card: nothing ticked keeps them all; another household's items are left alone" do
@@ -239,6 +239,83 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_equal [ nil, nil ], other.reload.values_at(:archived_at, :kept_at)
     follow_redirect!
     assert_select "#archived_line", text: /留下 1 個/
+  end
+
+  test "archived: All links to them under the tabs, and Put back on a row brings it back with a ✓ line and Undo" do
+    tea = create_item(name: "Lemon tea 300ml", archived_at: 2.days.ago)
+    create_item(name: "Soap")
+    get household_supplies_path(@home, tab: "all")
+    assert_select "[data-pinned] p a[href=?]", household_supplies_path(@home, archived: 1), text: "已封存（1） ›"
+    get household_supplies_path(@home, tab: "to_buy")
+    assert_select "[data-pinned] a[href=?]", household_supplies_path(@home, archived: 1), 0
+
+    # The archived list and the item's page: Put back where Used and Restock would be
+    get household_supplies_path(@home, archived: 1)
+    assert_select "li#row_supply_#{tea.id} form[action=?] button[aria-label=?]", household_supply_put_back_path(@home, tea), "放回 Lemon tea 300ml"
+    get household_supply_path(@home, tea)
+    assert_select "section#forecast_supply_#{tea.id} form[action=?]", household_supply_put_back_path(@home, tea)
+
+    post household_supply_put_back_path(@home, tea)
+    assert_redirected_to household_supply_path(@home, tea)
+    assert_nil tea.reload.archived_at
+    follow_redirect!
+    assert_select "#put_back_line", text: /Lemon tea 300ml 已放回清單。.*記錄、價格和條碼都保留著/m do
+      assert_select "form[action=?] button", archive_household_supply_path(@home, tea), text: "復原"
+    end
+    # Undo archives it again; Put back on the list (its page, Edit item) brings the same line
+    post archive_household_supply_path(@home, tea)
+    assert tea.reload.archived_at
+    post archive_household_supply_path(@home, tea)
+    assert_redirected_to household_supply_path(@home, tea)
+    follow_redirect!
+    assert_select "#put_back_line"
+  end
+
+  test "a search on All lists the archived items it matches after the list's, with Put back" do
+    lux = create_item(name: "Lux Shampoo 750ml", archived_at: 1.day.ago)
+    create_item(name: "Pantene 700ml")
+    get household_supplies_path(@home, tab: "all", q: "lux")
+    assert_select "li", text: "清單上沒有符合「lux」的項目。"
+    assert_select "li#archived_match_supply_#{lux.id}", text: /Lux Shampoo 750ml.*已封存/m do
+      assert_select "form[action=?]", household_supply_put_back_path(@home, lux)
+    end
+    get household_supplies_path(@home, tab: "all", q: "shampoo")
+    assert_select "li[id^=row_supply_]", 0
+    get household_supplies_path(@home, tab: "all", q: "pantene")
+    assert_select "li[id^=row_supply_]", 1
+    assert_select "li[id^=archived_match_]", 0
+    assert_select "li", text: /清單上沒有符合/, count: 0
+  end
+
+  test "Restock's picker has the archived items folded at the end; picking one puts it back and opens its Restock form" do
+    lux = create_item(name: "Lux Shampoo 750ml", archived_at: 1.day.ago, kept_at: 1.day.ago)
+    create_item(name: "Pantene 700ml")
+    get restock_household_supplies_path(@home, barcode: "4710000000031")
+    assert_select "details[data-supply-pick-target~=fold] summary", text: /已封存（1）/
+    assert_select "details form[action=?]", household_supply_put_back_path(@home, lux) do
+      assert_select "input[name=restock][value='1']"
+      assert_select "input[name=barcode][value='4710000000031']"
+      assert_select "button", text: /Lux Shampoo 750ml.*會放回清單/m
+    end
+
+    post household_supply_put_back_path(@home, lux), params: { restock: 1, barcode: "4710000000031" }
+    assert_redirected_to new_household_supply_purchase_path(@home, lux, back: 1, barcode: "4710000000031")
+    assert_equal [ nil, nil ], lux.reload.values_at(:archived_at, :kept_at)
+    follow_redirect!
+    assert_select "#put_back_note", text: /Lux Shampoo 750ml 已放回清單。/
+  end
+
+  test "scanning an archived item's barcode asks: Put back and restock, or Add as a new item" do
+    lux = create_item(name: "Lux Shampoo 750ml", unit: "bottle", archived_at: Time.zone.local(2026, 12, 30, 12))
+    lux.barcodes.create!(household: @home, code: "4710000000031", product_name: "Lux Shampoo 750ml")
+    get scan_barcode_household_supplies_path(@home, code: "4710000000031")
+    assert_response :success
+    assert_select "h1", "Lux Shampoo 750ml 已封存"
+    assert_select "form[action=?]", household_supply_put_back_path(@home, lux) do
+      assert_select "input[name=barcode][value='4710000000031']"
+      assert_select "button", "放回並補貨"
+    end
+    assert_select "a[href^=?]", new_household_supply_path(@home), text: "新增為新項目"
   end
 
   test "the stock bar's Total: with the unit on the item page, the number alone in the lists" do
@@ -1364,7 +1441,8 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     duplicate = create_item(name: "Lux Shampoo 750ml", unit: "bottle", archived_at: Time.current)
     duplicate.barcodes.create!(household: @home, code: "4710000000031")
     get scan_barcode_household_supplies_path(@home, code: "4710000000031")
-    follow_redirect!
+    assert_select "h1", "Lux Shampoo 750ml 已封存"
+    get css_select("a").find { it.text == "新增為新項目" }["href"]
     assert_select "a", text: /這是我已有的項目/
     post household_supply_purchases_path(@home, shampoo), params: { barcode: "4710000000031",
       supply_purchase: { product_name: "Lux Shampoo 750ml", quantity: 1, total_price: 199, purchased_on: @home.today, left_before: 4 } }
@@ -1375,6 +1453,21 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     other.barcodes.create!(household: @home, code: "4710000000048")
     post household_supply_purchases_path(@home, shampoo), params: { barcode: "4710000000048", supply_purchase: { quantity: 1, total_price: 100, purchased_on: @home.today, left_before: 5 } }
     assert_equal other, @home.supply_barcodes.find_by!(code: "4710000000048").supply
+  end
+
+  test "a Taiwan e-invoice line that matches an archived item: chosen under Archived, and Save puts it back" do
+    milk = create_item(name: "鮮奶", archived_at: Time.zone.local(2026, 12, 20, 12))
+    head = "AB12345679" "1151115" "1234" "0000010E" "0000011B" "00000000" "12345678" + ("x" * 24)
+    left = "#{head}:**********:1:1:1:鮮奶:2:47"
+
+    post receipt_review_household_supplies_path(@home), params: { source: "qr", left:, right: "" }
+    assert_select "select[name='invoices[0][lines][0][choice]'] optgroup[label=?] option[selected][value=?]", "已封存（會放回清單）", milk.id.to_s
+    assert_select "span", text: "已封存"
+    assert_select "p", text: /符合 鮮奶（12月20日 封存）：儲存後會放回清單/
+
+    post receipt_household_supplies_path(@home), params: { source: "qr", left:, invoices: { "0" => { store: "全聯", lines: { "0" => { choice: milk.id, quantity: 2, units_per_line: 1 } } } } }
+    assert_nil milk.reload.archived_at
+    assert_equal 4 + 2, milk.level
   end
 
   test "a Taiwan e-invoice: review, save once with one Ledger expense, remembered next time, refused twice" do

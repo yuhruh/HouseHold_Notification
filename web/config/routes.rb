@@ -154,6 +154,7 @@ Rails.application.routes.draw do
         delete :tidy, to: "supplies/tidies#destroy"
       end
       post :archive, on: :member
+      resource :put_back, only: :create, controller: "supplies/put_backs"
       resource :favorite, only: %i[create destroy], controller: "supplies/favorites"
       resources :purchases, only: %i[new create], controller: "supplies/purchases"
       resources :counts, only: %i[create edit update destroy], controller: "supplies/counts" do

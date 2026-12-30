@@ -72,7 +72,7 @@ class Supplies::ImportReceiptTest < ActiveSupport::TestCase
     assert_equal coffee, Supplies::ImportReceipt.rows(@home, receipt("Coffee")).sole.supply
   end
 
-  test "an old price's and a barcode's product names are brands too; an archived item's are not" do
+  test "an old price's and a barcode's product names are brands too; an archived item's match only when nothing on the list does" do
     shampoo = item("Shampoo")
     shampoo.prices.create!(household: @home, product_name: "Promise Volume Shampoo", total_price: 199, quantity: 1, purchased_on: @home.today)
     shampoo.barcodes.create!(household: @home, code: "4710000000017", product_name: "PDRN Care Shampoo")
@@ -80,8 +80,20 @@ class Supplies::ImportReceiptTest < ActiveSupport::TestCase
     buy(old, product: "Dove Beauty Bar")
     old.update!(archived_at: Time.current)
 
-    assert_equal [ [ "Shampoo", :brand, "Promise Volume Shampoo" ], [ "Shampoo", :brand, "PDRN Care Shampoo" ], [ nil, nil, nil ] ],
+    assert_equal [ [ "Shampoo", :brand, "Promise Volume Shampoo" ], [ "Shampoo", :brand, "PDRN Care Shampoo" ], [ "Old soap", :archived, "Dove Beauty Bar" ] ],
                  rows(receipt("Promise Volume Shampoo 500ml", "PDRN Care Shampoo", "Dove Beauty Bar"))
+  end
+
+  test "an archived item: its own name or a line remembered for it matches it as :archived, and saving puts it back" do
+    tea = item("Lemon tea 300ml")
+    buy(tea)
+    @home.receipt_item_matches.create!(seller_tax_id: "11111111", receipt_text: "LT 300", supply: tea, units_per_line: 1)
+    tea.update!(archived_at: Time.current, kept_at: Time.current)
+    assert_equal [ [ "Lemon tea 300ml", :archived, "Lemon tea 300ml" ], [ "Lemon tea 300ml", :archived, nil ] ], rows(receipt("Lemon tea 300ml", "LT 300"))
+
+    Supplies::ImportReceipt.call(@home, receipt("Lemon tea 300ml"), lines: { "0" => { choice: tea.id.to_s } }, store: "PX Mart", user: @alex)
+    assert_equal [ nil, nil ], tea.reload.values_at(:archived_at, :kept_at)
+    assert_equal 2, tea.purchases.count
   end
 
   test "a brand bought before in packs gets the size it came in then" do

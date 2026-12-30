@@ -26,6 +26,27 @@
         </ul>
       </section>
     <% end %>
+    <%# Archived ones last, folded: picking one puts it back (supplies/put_backs) and opens its Restock form.
+        A search opens the fold, so a match inside shows %>
+    <% if @archived.any? %>
+      <details data-supply-pick-target="group fold" class="group/fold">
+        <summary class="mb-2 flex min-h-9 cursor-pointer list-none items-center gap-1.5 text-sm font-bold text-gray-700 [&::-webkit-details-marker]:hidden">
+          <svg aria-hidden="true" class="h-4 w-4 -rotate-90 transition-transform group-open/fold:rotate-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+          <%= t("supplies.purchases.pick.archived", count: @archived.size) %>
+        </summary>
+        <ul class="space-y-2">
+          <% @archived.each do |supply| %>
+            <li data-supply-pick-target="item" data-name="<%= supply.name.downcase %>">
+              <%= button_to household_supply_put_back_path(Current.household, supply), params: { restock: 1, **scan }, form: { data: { turbo_frame: "_top" } },
+                    class: "flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-xl border-2 border-dashed border-gray-400 bg-white px-3 py-2 text-left hover:bg-gray-50" do %>
+                <span class="min-w-0"><span class="block font-semibold"><%= supply.name %></span><span class="text-xs text-gray-600"><%= t("supplies.put_back.archived_on", date: l(supply.archived_at.to_date, format: :short)) %> · <%= t("supplies.purchases.pick.puts_back") %></span></span>
+                <span aria-hidden="true">›</span>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      </details>
+    <% end %>
     <p class="text-sm"><%= link_to t("supplies.purchases.pick.not_listed"), new_household_supply_path(Current.household, log_purchase: 1, name: @product_name, not_found: (1 if @barcode && @product_name.nil?), **scan), data: { turbo_frame: "_top" }, class: "font-semibold text-blue-700 hover:underline" %></p>
   </div>
 <% end %>

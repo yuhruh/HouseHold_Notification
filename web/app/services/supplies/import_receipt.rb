@@ -31,20 +31,28 @@ module Supplies
 
     # What each line probably is: remembered from an earlier receipt from this store, else a fee
     # (skipped), else a name that matches one of the household's supplies or one of their brands, else
-    # nothing chosen yet
+    # one of its archived items (:archived: chosen, and saving puts it back), else nothing chosen yet.
+    # A line remembered for an item that is archived now is :archived too
     def self.rows(household, receipt)
       supplies = household.supplies.active.to_a
+      archived = household.supplies.where.not(archived_at: nil).to_a
+      all = supplies + archived
       brands = brand_names(household, supplies)
+      archived_brands = nil
       matches = household.receipt_item_matches.where(seller_tax_id: receipt.seller_tax_id.to_s, receipt_text: receipt.items.map(&:text)).index_by(&:receipt_text)
       receipt.items.each_with_index.map do |item, index|
         if (match = matches[item.text])
-          supply = supplies.find { it.id == match.supply_id }
-          Row.new(index:, item:, supply:, choice: supply ? supply.id.to_s : "skip", tag: supply ? :remembered : :skipped, units_per_line: match.units_per_line)
+          supply = all.find { it.id == match.supply_id }
+          tag = if supply.nil? then :skipped elsif supply.archived_at then :archived else :remembered end
+          Row.new(index:, item:, supply:, choice: supply ? supply.id.to_s : "skip", tag:, units_per_line: match.units_per_line)
         elsif item.text.match?(FEE)
           Row.new(index:, item:, supply: nil, choice: "skip", tag: :fee, units_per_line: 1)
         elsif (guessed = guess(supplies, brands, item.text))
           supply, matched, tag = guessed
           Row.new(index:, item:, supply:, choice: supply.id.to_s, tag:, units_per_line: 1, matched:)
+        elsif archived.any? && (guessed = guess(archived, archived_brands ||= brand_names(household, archived), item.text))
+          supply, matched, _ = guessed
+          Row.new(index:, item:, supply:, choice: supply.id.to_s, tag: :archived, units_per_line: 1, matched:)
         else
           Row.new(index:, item:, supply: nil, choice: "", tag: nil, units_per_line: 1)
         end
@@ -158,6 +166,7 @@ module Supplies
       match.update!(supply:, units_per_line: units)
       return unless supply
 
+      supply.update!(archived_at: nil, kept_at: nil) if supply.archived_at # an archived item bought again: back on the list
       total = item.amount
       total = total.round if Household::WHOLE_CURRENCIES.include?(@household.default_currency)
       quantity = line["quantity"].to_s.match?(/\A\d+\z/) && line["quantity"].to_i.positive? ? line["quantity"].to_i : [ item.quantity.round, 1 ].max

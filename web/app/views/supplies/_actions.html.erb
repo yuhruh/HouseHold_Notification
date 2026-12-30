@@ -252,4 +252,7 @@
   <% end %>
   <div data-used-picks-target="slot" class="contents"></div>
   </div>
+<% elsif policy(supply).update? && supply.archived_at %>
+  <%# Archived: Put back, where Used and Restock would be %>
+  <%= render "supplies/put_back_button", supply: %>
 <% end %>

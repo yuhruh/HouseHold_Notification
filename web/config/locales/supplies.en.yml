@@ -560,6 +560,10 @@ en:
       runs_out: "runs out ~%{date}"
       moves_on: "Moves to To Buy on %{date}"
     index:
+      archived_link:
+        one: "Archived (1)"
+        other: "Archived (%{count})"
+      none_on_list: "No items on the list match “%{query}”."
       title: "Supplies"
       intro:
         to_buy: "What to buy now. Open an item's Details to see its forecast and where it's cheapest."
@@ -746,6 +750,13 @@ en:
       create:
         combined: "%{item} is now a brand of %{target}."
         sizes_needed: "Type how many are in each, 2 or more, to count in pieces."
+    put_back:
+      done: "%{item} is back on the list."
+      kept: "Its history, prices and barcodes are kept."
+      button: "Put back"
+      label: "Put back %{item}"
+      archived_on: "Archived %{date}"
+      last_bought: "last bought %{date}"
     tidy:
       title:
         one: "1 item has been out a while"
@@ -845,6 +856,8 @@ en:
         other: "%{count} purchases"
     purchases:
       pick:
+        archived: "Archived (%{count})"
+        puts_back: "puts it back"
         title: "What did you buy?"
         search: "Search"
         buy_soon: "Buy soon"
@@ -977,6 +990,12 @@ en:
       destroy:
         deleted: "Deleted the old price."
     scans:
+      archived:
+        title: "%{item} is archived"
+        hint: "Put it back to restock it with its history and prices."
+        put_back: "Put back and restock"
+        new_item: "Add as a new item"
+        scan_again: "Scan another barcode"
       show:
         title: "Scan product barcode"
         receipt_title: "Receipt / invoice"
@@ -1054,13 +1073,16 @@ en:
         col_subtotal: "Subtotal"
         col_add_to: "Add to"
         tags:
+          archived: "Archived"
           remembered: "Remembered"
           suggested: "Suggested"
           skipped: "Skipped"
           fee: "Fee · skipped"
           not_found: "Not found"
           brand: "Known brand"
+        archived_group: "Archived (puts it back)"
         why:
+          archived: "Matches %{item}, archived %{date}: saving puts it back on the list"
           remembered: "%{store}'s same line went to %{item} last time"
           suggested: "The item name \"%{item}\" is in the line"
           brand: "A brand of %{item}: bought before as \"%{brand}\""

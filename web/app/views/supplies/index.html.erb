@@ -32,7 +32,9 @@
     <div class="<%= pinned %>" data-pinned>
       <%= render "supplies/switch", current: @tab, counts: @counts %>
       <% whose = @tab == "favorites" && @supply_starrers.several? %>
-      <p class="text-sm text-gray-700"><%= t(whose ? ".intro.favorites_whose" : ".intro.#{@tab}") %></p>
+      <%# On All, the archived items are a link at the end of the intro line (the archived list has its way back at the end) %>
+      <p class="text-sm text-gray-700"><%= t(whose ? ".intro.favorites_whose" : ".intro.#{@tab}") %><% if @tab == "all" && params[:archived].blank? && @archived_count.positive? %>
+        <%= link_to "#{t(".archived_link", count: @archived_count)} ›", household_supplies_path(Current.household, archived: 1), class: "ml-1 inline-flex min-h-9 items-center font-bold whitespace-nowrap text-blue-700 hover:underline" %><% end %></p>
       <% if whose && @counts[:favorites].positive? %>
         <%# Whose stars: everyone's, or one person's. Each person's chip has their colour, so the row is also the key %>
         <nav aria-label="<%= t(".starred_by") %>" class="flex flex-wrap items-center gap-2">
@@ -109,7 +111,7 @@
             <% end %>
           </div>
         </div>
-        <% if @items.any? %>
+        <% if @items.any? || @archived_matches.any? %>
           <%# From 1024 to 1279px there's no Last bought column: it's a line under the status (supplies/row) %>
           <div aria-hidden="true" class="hidden grid-cols-[minmax(0,2.2fr)_minmax(0,1.1fr)_minmax(0,2fr)_24rem] xl:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1.8fr)_minmax(0,1.6fr)_24rem] gap-4 rounded-t-2xl border-x-2 border-t-2 border-b-2 border-(--card-line) bg-gray-50 px-4 py-2 text-xs font-bold text-gray-700 shadow-[4px_0_0_var(--card-line)] lg:grid">
             <span><%= t(".col_item") %></span><span><%= t(".col_left") %></span><span><span class="xl:hidden"><%= t(".col_status_last") %></span><span class="max-xl:hidden"><%= t(".col_status") %></span></span><span class="max-xl:hidden"><%= t(".col_last") %></span><span></span>
@@ -159,15 +161,20 @@
       <% end %>
 
     <% else %>
-      <% if @items.empty? %>
+      <% if @items.empty? && @archived_matches.empty? %>
         <p class="rounded-2xl border-2 border-dashed border-gray-300 p-6 text-center text-gray-600"><%= t(".none_match") %></p>
       <% else %>
-        <%# Not clipped: a row's "Which one did you use?" menu hangs below it; the last row rounds its own corners %>
+        <%# Not clipped: a row's "Which one did you use?" menu hangs below it; the last row rounds its own corners.
+            A search also lists the archived items it matches, after the list's, each with Put back %>
         <div class="lg:card-raised lg:rounded-b-2xl lg:border-t-0! lg:bg-white">
           <ul class="space-y-2.5 lg:space-y-0">
             <% @items.each do |supply, forecast| %>
               <%= render "supplies/row", supply:, forecast: %>
             <% end %>
+            <% if @items.empty? %>
+              <li class="text-sm text-gray-700 lg:border-b lg:border-gray-200 lg:px-4 lg:py-3"><%= t(".none_on_list", query: @query) %></li>
+            <% end %>
+            <% @archived_matches.each do |supply| %><%= render "supplies/archived_match", supply: %><% end %>
           </ul>
         </div>
       <% end %>
@@ -176,7 +183,7 @@
   <p class="text-center text-sm">
     <% if params[:archived].present? %>
       <%= link_to t(".back_to_list"), household_supplies_path(Current.household, tab: "all"), class: "text-blue-700 hover:underline" %>
-    <% elsif @archived_count.positive? && (@tab == "all" || @summary[:total].zero?) %>
+    <% elsif @archived_count.positive? && @summary[:total].zero? %>
       <%= link_to t(".archived", count: @archived_count), household_supplies_path(Current.household, archived: 1), class: "text-blue-700 hover:underline" %>
     <% end %>
   </p>

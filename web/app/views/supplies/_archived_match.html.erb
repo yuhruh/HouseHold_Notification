@@ -1,0 +1,14 @@
+<%# A search on Supplies › All that matches an archived item: it's listed after the items on the list, a white
+    card on a phone and a row of the table from 1024px, with when it was archived and Put back %>
+<% last = supply.latest_purchase %>
+<li id="<%= dom_id(supply, :archived_match) %>" class="rounded-2xl border-2 border-dashed border-gray-400 bg-white px-3 py-2.5 max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:justify-between max-lg:gap-2 lg:grid lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1.1fr)_minmax(0,2fr)_24rem] xl:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1.8fr)_minmax(0,1.6fr)_24rem] lg:items-center lg:gap-4 lg:rounded-none lg:border-0 lg:border-b lg:px-4 lg:py-3 lg:last:rounded-b-[0.875rem]">
+  <div class="min-w-0">
+    <%= link_to supply.name, household_supply_path(Current.household, supply), class: "font-bold hover:underline" %>
+    <span class="ml-1 rounded-full border-[1.5px] border-gray-400 px-2 text-xs font-bold text-gray-700"><%= t("supplies.show.archived") %></span>
+    <p class="text-xs text-gray-600 lg:hidden"><%= t("supplies.put_back.archived_on", date: l(supply.archived_at.to_date, format: :short)) %><% if last %> · <%= t("supplies.put_back.last_bought", date: l(last.purchased_on, format: :short)) %><% end %></p>
+  </div>
+  <span class="hidden text-gray-500 lg:block" aria-hidden="true">—</span>
+  <span class="hidden text-sm text-gray-700 lg:block"><%= t("supplies.put_back.archived_on", date: l(supply.archived_at.to_date, format: :short)) %></span>
+  <span class="hidden text-sm text-gray-700 xl:block"><%= l(last.purchased_on, format: :short) if last %></span>
+  <div class="flex justify-end"><%= render "supplies/put_back_button", supply: %></div>
+</li>

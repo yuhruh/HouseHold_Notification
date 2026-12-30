@@ -17,9 +17,11 @@
 <% undecided = local_assigns[:undecided] || Set.new %>
 <% first_undecided = undecided.min_by { |key, index| [ key.to_i, index ] } %>
 <% tags = { remembered: "bg-green-100 text-green-800", suggested: "bg-blue-100 text-blue-800", skipped: "bg-gray-100 text-gray-700",
-            fee: "bg-gray-100 text-gray-700", not_found: "bg-amber-100 text-amber-900", brand: "bg-green-100 text-green-800" } %>
+            fee: "bg-gray-100 text-gray-700", not_found: "bg-amber-100 text-amber-900", brand: "bg-green-100 text-green-800", archived: "bg-amber-100 text-amber-900" } %>
 <%# Add to: the household's supplies under their category (the same ones as the item form), empty ones left out %>
 <% groups = supplies.group_by(&:category).sort_by { |category, _| [ category.position, category.id ] }.map { |category, list| [ category.name, list.map { [ it.name, it.id.to_s ] } ] } %>
+<%# Archived items a line matched: offered under their own heading; picking one puts it back on Save %>
+<% archived_options = entry.rows.filter_map { it.supply if it.tag == :archived }.uniq.map { [ it.name, it.id.to_s ] } %>
 <% cols = "lg:grid lg:grid-cols-[2rem_minmax(0,2.2fr)_5rem_6rem_6rem_minmax(0,2.4fr)] lg:items-start lg:gap-3" %>
 <% adding_count = entry.rows.count { @batch.ticked?(entry, it) } %>
 <section id="invoice_<%= entry.key %>" class="group card-raised overflow-hidden rounded-2xl bg-white has-[.receipt-exclude:checked]:opacity-60" aria-labelledby="invoice_<%= entry.key %>_title">
@@ -66,6 +68,7 @@
                when :remembered then t(".why.remembered", store: entry.store.presence || t(".this_store"), item: row.supply.name)
                when :suggested then t(".why.suggested", item: row.matched)
                when :brand then t(".why.brand", item: row.supply.name, brand: row.matched)
+               when :archived then t(".why.archived", item: row.supply.name, date: l(row.supply.archived_at.to_date, format: :short))
                when nil then t(".why.not_found") if row.choice.blank?
                end %>
       <% add = @batch.ticked?(entry, row) %>
@@ -94,6 +97,7 @@
           <div class="flex flex-wrap items-center gap-2">
             <label class="sr-only" for="<%= id %>_choice"><%= t(".is") %></label>
             <%= select_tag "#{name}[choice]", safe_join([ options_for_select([ [ t(".choose"), "" ] ], choice), grouped_options_for_select(groups, choice),
+                                                          (content_tag(:optgroup, options_for_select(archived_options, choice), label: t(".archived_group")) if archived_options.any?),
                                                           content_tag(:optgroup, options_for_select([ [ t(".add_new"), "new" ] ], choice), label: "—") ]),
                   id: "#{id}_choice", autofocus: first_undecided == [ entry.key, row.index ] && !unnamed,
                   "aria-invalid": (true if missing && !unnamed), "aria-describedby": ("#{id}_missing" if missing && !unnamed),

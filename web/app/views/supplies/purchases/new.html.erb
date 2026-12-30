@@ -36,6 +36,10 @@
     <% if @purchase.errors.any? %>
       <ul class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"><% @purchase.errors.full_messages.each do |m| %><li><%= m %></li><% end %></ul>
     <% end %>
+    <%# Just put back from the archive (supplies/put_backs): it came back with all it had %>
+    <% if params[:back] == "1" %>
+      <p id="put_back_note" class="rounded-lg border-[1.5px] border-emerald-300 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-900"><%= t("supplies.put_back.done", item: @supply.name) %> <span class="font-normal"><%= t("supplies.put_back.kept") %></span></p>
+    <% end %>
     <%# A scan fills the product in and, for a barcode no item has yet, saving remembers the barcode for this item %>
     <% if @barcode %><%= hidden_field_tag :barcode, @barcode, id: nil %><% end %>
     <% if packed %><%= hidden_field_tag :in_packs, 1, id: nil %><% end %>

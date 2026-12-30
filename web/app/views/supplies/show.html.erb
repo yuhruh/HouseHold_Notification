@@ -31,6 +31,7 @@
     </div>
   </div>
   <%= render "shared/flash" %>
+  <% if flash[:put_back] == @supply.id && @supply.archived_at.nil? && edit %><%= render "supplies/put_back_line", supply: @supply %><% end %>
   <%= render "supplies/forecast", supply: @supply, forecast: @forecast %>
   <%# Plan a purchase: a row that opens the card in its place (supplies/plans) %>
   <% if policy(@supply).update? && @supply.archived_at.nil? %>

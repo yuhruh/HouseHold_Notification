@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.91.0"
+  date: 2026-12-31
+  en:
+    - "Supplies: an archived item is easy to bring back when you buy it again. “Archived (3) ›” is now on the line under the tabs on All. Scanning an archived item's barcode asks “Put back and restock” or “Add as a new item”, so it no longer makes a second item. Restock's “What did you buy?” lists archived items folded at the end, a search on All shows them after the list's, and an invoice line that matches one picks it and puts it back on Save. Put back keeps its history, prices, barcodes and usage, and its page says so, with Undo."
+  zh-TW:
+    - "用品：封存的項目再買時，很容易就能放回來。「全部」分頁下方那行現在有「已封存（3）›」。掃描已封存項目的條碼時，會問「放回並補貨」或「新增為新項目」，不會再多出一個重複的項目。補貨的「買了什麼？」最下方收合列出已封存的項目；在「全部」搜尋時，也會在清單後面列出符合的已封存項目；發票上符合已封存項目的那一行會自動選它，儲存後放回清單。放回後記錄、價格、條碼和用量都保留，項目頁會說明，並附「復原」。"
 - version: "1.90.0"
   date: 2026-12-30
   en:

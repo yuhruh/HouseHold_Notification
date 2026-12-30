@@ -38,6 +38,7 @@ class SuppliesController < ApplicationController
     to_buy_and_favorites(all)
     @tidy = params[:archived].blank? && policy(Supply).archive? ? Supplies::TidiesController.listed(all, @today) : []
     @archived_line = archived_line
+    @archived_matches = archived_matches
   end
 
   def show
@@ -149,7 +150,8 @@ class SuppliesController < ApplicationController
       flash[:archived] = { "ids" => [ @supply.id ], "kept" => [] }
       redirect_to household_supplies_path(Current.household)
     else
-      redirect_to household_supplies_path(Current.household), notice: t(".restored", item: @supply.name)
+      flash[:put_back] = @supply.id
+      redirect_to household_supply_path(Current.household, @supply)
     end
   end
 
@@ -275,6 +277,13 @@ class SuppliesController < ApplicationController
     return false if @chosen.any? && @chosen.exclude?(supply.category)
     return false if @query.present? && searched(supply).none? { it.to_s.downcase.include?(@query.downcase) }
     true
+  end
+
+  # A search on All: the archived items it matches too, listed after the list's with Put back
+  def archived_matches
+    return [] if @query.blank? || params[:archived].present?
+    Current.household.supplies.where.not(archived_at: nil).includes(:purchases, :barcodes).order(:name)
+           .select { |supply| searched(supply).any? { it.to_s.downcase.include?(@query.downcase) } }
   end
 
   # What the search looks in: the item's name, its stores, and the products (brands) it was bought as

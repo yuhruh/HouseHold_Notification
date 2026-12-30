@@ -1,7 +1,8 @@
 require "test_helper"
 
 # Archive without opening Edit item: an item that's out asks "Not buying this again?" on its page, and
-# Supplies › All's "out a while" card archives several at once (tidy-pick keeps its count and button in step)
+# Supplies' "out a while" card archives several at once (tidy-pick keeps its count and button in step).
+# Getting one back: Restock's picker has the archived ones folded at the end, and a search opens the fold
 class SupplyTidyTest < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 390, 844 ]
 
@@ -69,5 +70,23 @@ class SupplyTidyTest < ActionDispatch::SystemTestCase
     within("#forecast_supply_#{tea.id}") { click_on "Archive" }
     assert_selector "#archived_line", text: "Archived Lemon tea 300ml"
     assert tea.reload.archived_at
+  end
+
+  test "phone: Restock's search finds an archived item in the fold; picking it puts it back and opens Restock" do
+    home = households(:home)
+    lux = home.supplies.create!(name: "Lux Shampoo 750ml", unit: "bottle", level: 0, level_at: 1.month.ago, archived_at: 1.day.ago)
+    home.supplies.create!(name: "Pantene 700ml", unit: "bottle", level: 3, level_at: Time.current)
+    sign_in
+
+    visit restock_household_supplies_path(home)
+    assert_selector "details:not([open]) summary", text: "Archived (1)"
+    find("input[type=search]").fill_in(with: "lux")
+    assert_selector "details[open] button", text: "Lux Shampoo 750ml"
+    assert_no_selector "li", text: "Pantene 700ml"
+    shot "5-pick"
+    find("details button", text: "Lux Shampoo 750ml").click
+    assert_selector "#put_back_note", text: "Lux Shampoo 750ml is back on the list."
+    shot "6-restock"
+    assert_nil lux.reload.archived_at
   end
 end

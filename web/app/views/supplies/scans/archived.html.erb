@@ -1,0 +1,17 @@
+<%# A scanned barcode that belongs to an archived item: put it back and restock it (supplies/put_backs, with
+    all it had: history, prices, usage), or add a new item after all (another product with this barcode) %>
+<% last = @archived.latest_purchase %>
+<% title = t(".title", item: @archived.name) %>
+<% content_for :title, title %>
+<div class="mx-auto w-full max-w-md space-y-5 py-4">
+  <section class="card-raised space-y-3 rounded-2xl bg-white p-4" aria-labelledby="archived_title">
+    <h1 id="archived_title" class="text-lg font-bold [overflow-wrap:anywhere]"><%= title %></h1>
+    <p class="text-sm text-gray-700"><%= safe_join([ t("supplies.put_back.archived_on", date: l(@archived.archived_at.to_date, format: :short)), (t("supplies.put_back.last_bought", date: l(last.purchased_on, format: :short)) if last) ].compact, " · ") %>. <%= t(".hint") %></p>
+    <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+      <%= button_to household_supply_put_back_path(Current.household, @archived), params: { restock: 1, barcode: @code, product_name: @product_name }.compact, form: { class: "sm:contents" },
+            class: "btn-press inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-green-100 px-4 font-bold text-gray-900 sm:w-auto" do %><%= t(".put_back") %><% end %>
+      <%= link_to t(".new_item"), @new_item, class: "btn-press inline-flex min-h-11 items-center justify-center rounded-xl bg-white px-4 font-bold text-gray-900" %>
+    </div>
+  </section>
+  <p class="text-center text-sm"><%= link_to t(".scan_again"), scan_household_supplies_path(Current.household), class: "text-blue-700 hover:underline" %></p>
+</div>

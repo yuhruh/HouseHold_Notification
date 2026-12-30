@@ -1,0 +1,6 @@
+<%# An archived item's Put back (supplies/put_backs): on its row in the archived list or a search, and on its page %>
+<%= button_to household_supply_put_back_path(Current.household, supply), form: { data: { turbo_frame: "_top" }, class: local_assigns[:form_class] },
+      "aria-label": t("supplies.put_back.label", item: supply.name),
+      class: "btn-press press-sm inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl bg-white px-3 text-sm font-bold whitespace-nowrap text-gray-900 lg:min-h-9" do %>
+  <%= image_tag "icons/archive.png", alt: "", class: "h-5 w-5 object-contain" %><span><%= t("supplies.put_back.button") %></span>
+<% end %>

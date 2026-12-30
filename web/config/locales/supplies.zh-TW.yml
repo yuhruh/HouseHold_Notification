@@ -555,6 +555,10 @@ zh-TW:
       runs_out: "約 %{date} 用完"
       moves_on: "%{date} 移到「該補貨」"
     index:
+      archived_link:
+        one: "已封存（1）"
+        other: "已封存（%{count}）"
+      none_on_list: "清單上沒有符合「%{query}」的項目。"
       title: "日用品"
       intro:
         to_buy: "現在該補貨的東西。打開「詳情」可以看預測和哪裡最便宜。"
@@ -741,6 +745,13 @@ zh-TW:
       create:
         combined: "「%{item}」現在是「%{target}」的一個品牌。"
         sizes_needed: "請填每個裝幾個（2 以上），才能以個數計算。"
+    put_back:
+      done: "%{item} 已放回清單。"
+      kept: "記錄、價格和條碼都保留著。"
+      button: "放回"
+      label: "放回 %{item}"
+      archived_on: "%{date} 封存"
+      last_bought: "上次購買 %{date}"
     tidy:
       title:
         one: "1 個項目已經用完一陣子了"
@@ -840,6 +851,8 @@ zh-TW:
         other: "%{count} 筆購買"
     purchases:
       pick:
+        archived: "已封存（%{count}）"
+        puts_back: "會放回清單"
         title: "買了什麼？"
         search: "搜尋"
         buy_soon: "準備補貨"
@@ -972,6 +985,12 @@ zh-TW:
       destroy:
         deleted: "已刪除這筆舊價格。"
     scans:
+      archived:
+        title: "%{item} 已封存"
+        hint: "放回清單就能補貨，記錄和價格都在。"
+        put_back: "放回並補貨"
+        new_item: "新增為新項目"
+        scan_again: "掃描其他條碼"
       show:
         title: "掃描商品條碼"
         receipt_title: "發票／電子發票"
@@ -1049,13 +1068,16 @@ zh-TW:
         col_subtotal: "小計"
         col_add_to: "加到"
         tags:
+          archived: "已封存"
           remembered: "已記住"
           suggested: "建議"
           skipped: "略過"
           fee: "運費等 · 略過"
           not_found: "找不到"
           brand: "已知品牌"
+        archived_group: "已封存（會放回清單）"
         why:
+          archived: "符合 %{item}（%{date} 封存）：儲存後會放回清單"
           remembered: "%{store}上次同一行是%{item}"
           suggested: "這一行有品項名稱「%{item}」"
           brand: "%{item}的品牌：以前買過「%{brand}」"

@@ -59,12 +59,14 @@ class SupplyNewStockTest < ActionDispatch::SystemTestCase
     assert_no_selector "[data-expiry-calc-box] input:disabled, [data-expiry-calc-box] select:disabled", visible: true
     assert_equal made[:id], evaluate_script("document.activeElement.id")
     # Real keys, in whichever order this Chrome shows the parts (it follows the computer's region:
-    # yyyy/mm/dd here and in the recording, mm/dd/yyyy in en-US). A wrong order is emptied and retried
+    # yyyy/mm/dd here and in the recording, mm/dd/yyyy in en-US). A wrong order is emptied, blurred and retried
     parts = { "y" => "2025", "m" => "01", "d" => "13" }
+    left = -(made.rect.width / 2) + 8 # a click at the left edge lands on the first part
     %w[ymd mdy dmy].each do |order|
+      made.click(x: left, y: 0)
       made.send_keys(*order.chars.map { parts.fetch(it) })
       break if made.value == "2025-01-13"
-      execute_script("arguments[0].value = ''; arguments[0].focus()", made)
+      execute_script("arguments[0].value = ''; arguments[0].blur()", made)
     end
     assert_equal "2025-01-13", made.value
     box.find("input[type=number]").send_keys("3")

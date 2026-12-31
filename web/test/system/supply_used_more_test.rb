@@ -1,7 +1,8 @@
 require "test_helper"
 
 # "Used 1 roll" asks first; "Used 1 roll ▾": the ▾ opens "How many rolls did you use?" (2, 3, 4, 6 and Other,
-# any number, pick; Save records it), and with several brands "Which one did you use?" gets 1 · 2 · 3 · Other on top (used-amount)
+# any number, pick; Save records it), and with several brands "Which one did you use?": a line picked, how
+# many typed or with − and +, one Save (used-pick)
 class SupplyUsedMoreTest < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 390, 844 ]
 
@@ -90,44 +91,55 @@ class SupplyUsedMoreTest < ActionDispatch::SystemTestCase
     assert_equal 2, paper.reload.level
   end
 
-  test "several brands: pick how many, then the brand; one with too few left takes the rest from the next" do
+  test "several brands: the first line is picked; typing more than it has splits, too many is refused, and Save closes the menu" do
     home = households(:home)
     shampoo = home.supplies.create!(name: "Shampoo", unit: "bottle", level: 0, guess_days_per_unit: 30)
     Supplies::LogPurchase.call(shampoo, { quantity: 1, total_price: 145, purchased_on: home.today - 30, left_before: 0, product_name: "Pantene 700ml" }, user: users(:alex))
     Supplies::LogPurchase.call(shampoo.reload, { quantity: 2, total_price: 398, purchased_on: home.today, left_before: 1, product_name: "Lux Shampoo 750ml" }, user: users(:alex))
+    row = "#row_supply_#{shampoo.id}"
     sign_in
 
     visit household_supplies_path(home, tab: "all")
-    find("#row_supply_#{shampoo.id} summary", text: "Used 1 bottle").click
-    within("#row_supply_#{shampoo.id} details[open]") do
-      assert_selector "button[aria-pressed=true]", text: "1"
-      click_on "2"
-      # Pantene has 1: it stays on, saying where the other one comes from
-      assert_selector "button[aria-label='Pantene 700ml: Used 1 here, Used 1 from Lux Shampoo 750ml']:not([disabled]) [data-spill]", text: "Used 1 here, Used 1 from Lux Shampoo 750ml"
-      assert_selector "[data-used-amount-target=mark]", exact_text: "−1", count: 1
-      assert_selector "[data-used-amount-target=mark]", exact_text: "−2", count: 1
-      click_on "3"
-      assert_selector "button[aria-label='Pantene 700ml: Used 1 here, Used 2 from Lux Shampoo 750ml']"
-      assert_selector "button[aria-label='Lux Shampoo 750ml: Used 2 here, Used 1 from Pantene 700ml']"
-      click_on "2"
+    # ✕ closes it, saving nothing
+    find("#{row} summary", text: "Used 1 bottle").click
+    within("#{row} details[open]") { find("button[aria-label=Cancel]").click }
+    assert_no_selector "#{row} details[open]"
+
+    find("#{row} summary", text: "Used 1 bottle").click
+    within("#{row} details[open]") do
+      assert_selector "input[name=line][value='product:Pantene 700ml']:checked", visible: :all
+      assert_equal "1", find("input[name=amount]").value
+      assert_selector "button[type=submit]", text: "Save: used 1 bottle"
+      assert_selector "p", text: "3 → 2 left"
+      find("button[aria-label='One more']").click
+      # Pantene has 1: the other one comes from Lux, said before saving
+      assert_selector "[data-used-pick-target=note]", text: "Only 1 in that one: 1 from Pantene 700ml + 1 from Lux Shampoo 750ml"
+      assert_selector "button[type=submit]", text: "Save: used 2 bottles"
       shot "6-brands"
-      click_on "Other"
-      find("input[aria-label='How many bottles']").set("x")
-      assert_selector "button[data-used-amount-target=choice][disabled]", count: 2
-      find("input[aria-label='How many bottles']").set("２")
-      # Pressed with the keyboard once it's enabled: on CI's Linux Chrome another element can sit over
-      # the button's centre at phone width, so a mouse click there may land on it instead
-      find("button[aria-label='Used 2: Lux Shampoo 750ml']:not([disabled])").send_keys(:enter)
+      click_on "Use 1 instead"
+      assert_equal "1", find("input[name=amount]").value
+      assert_no_selector "[data-used-pick-target=note]"
+
+      find("input[name=amount]").set("4")
+      assert_selector "[role=alert]", text: "Only 3 left in all. Type 3 or fewer."
+      assert_selector "button[type=submit][disabled]"
+      find("input[name=amount]").set("x")
+      assert_selector "[role=alert]", text: "Type a whole number, 1 or more."
+      find("input[name=amount]").set("２")
+      assert_no_selector "[role=alert]"
+      find("label", text: "Lux Shampoo 750ml").click
+      assert_no_selector "[data-used-pick-target=note]"
+      # Pressed with the keyboard: on CI's Linux Chrome another element can sit over the button's centre at phone width
+      find("button[type=submit]:not([disabled])", text: "Save: used 2 bottles").send_keys(:enter)
     end
-    # Lux is used up and Pantene is the only brand left: no menu to come back to, so the ✓ line shows at once
-    assert_selector "#row_supply_#{shampoo.id} [data-controller=used-line]", text: "Used 2 Lux Shampoo 750ml · 3 → 1 bottle left", wait: 5
-    assert_selector "li#row_supply_#{shampoo.id}[data-used-flash] span[data-used-was]", text: "3 →", visible: true
-    assert_no_selector "#row_supply_#{shampoo.id} details[open]"
+    assert_selector "#{row} [data-controller=used-line]", text: "Used 2 Lux Shampoo 750ml · 3 → 1 bottle left", wait: 5
+    assert_selector "li#{row}[data-used-flash] span[data-used-was]", text: "3 →", visible: true
+    assert_no_selector "#{row} details[open]"
     assert_no_selector "[data-controller=supply-toast]"
     assert_equal [ [ "Pantene 700ml", 1 ] ], shampoo.reload.brands.list.map { [ it.name, it.known ] }
   end
 
-  test "one brand in two batches: Used 2 on the old batch with 1 left takes 1 from each in one tap" do
+  test "one brand in two batches: 2 on the old batch with 1 left takes 1 from each, says so, and one Undo takes both back" do
     home = households(:home)
     soap = home.supplies.create!(name: "Dish soap refill", unit: "pack", level: 0, guess_days_per_unit: 30)
     Supplies::LogPurchase.call(soap, { quantity: 1, total_price: 70, purchased_on: home.today - 60, left_before: 0, product_name: "Dish soap 800g", expires_on: Date.new(2031, 5, 8) }, user: users(:alex))
@@ -138,20 +150,19 @@ class SupplyUsedMoreTest < ActionDispatch::SystemTestCase
     visit household_supplies_path(home, tab: "all")
     find("#{row} summary", text: "Used 1 pack").click
     within("#{row} details[open]") do
-      click_on "2"
-      old = find("button[data-used-amount-target=choice]:not([disabled])", text: "May 08, 2031")
-      assert_selector "[data-spill]", text: "Used 1 here, Used 1 from Oct 21"
-      assert_equal "−1", old.find("[data-used-amount-target=mark]").text
+      find("input[name=amount]").set("2")
+      assert_selector "[data-used-pick-target=note]", text: "Only 1 in that one: 1 from May 08 + 1 from Oct 21"
       shot "7-split"
-      old.send_keys(:enter)
+      find("button[type=submit]", text: "Save: used 2 packs").send_keys(:enter)
     end
-    assert_selector "#{row} [data-controller=used-line]", text: "Used 2 Dish soap 800g · 9 → 7 packs left", wait: 5
+    assert_selector "#{row} [data-controller=used-line]", text: "Used 2 · 1 from May 08, 1 from Oct 21 · 9 → 7 packs left", wait: 5
     assert_selector "li#{row}[data-used-flash] span[data-used-was]", text: "9 →", visible: true
     assert_equal [ [ Date.new(2031, 10, 21), 7 ] ], soap.reload.brands.batches.map { [ it.expires_on, it.left ] }
 
     within("#{row} [data-controller=used-line]") { click_on "Undo" }
     assert_selector "#{row} [data-controller=used-line]", text: "Undone · 9 packs left", wait: 5
     assert_equal 9, soap.reload.level
+    assert_equal [ 1, 8 ], soap.brands.batches.map(&:left)
   end
 
   test "item page: the old batch with 1 left keeps 2 and 3, says how they split, and 2 takes 1 from each" do
@@ -169,8 +180,12 @@ class SupplyUsedMoreTest < ActionDispatch::SystemTestCase
       shot "8-page-split"
       find("button[aria-label='Used 2: Expires May 08, 2031 (Used 1 here, 1 from Oct 21)']").send_keys(:enter)
     end
-    assert_selector "[data-controller=used-line]", text: "Used 2 Dish soap 800g · 9 → 7 packs left", wait: 5
+    assert_selector "[data-controller=used-line]", text: "Used 2 · 1 from May 08, 1 from Oct 21 · 9 → 7 packs left", wait: 5
     assert_equal [ [ Date.new(2031, 10, 21), 7 ] ], soap.reload.brands.batches.map { [ it.expires_on, it.left ] }
+    # its Undo takes back both, not only the last
+    within("[data-controller=used-line]") { click_on "Undo" }
+    assert_selector "[data-controller=used-line]", text: "Undone · 9 packs left", wait: 5
+    assert_equal [ 1, 8 ], soap.reload.brands.batches.map(&:left)
   end
 
   test "item page: Inventory › Update shows a ✓ line under it, green card and 3 → 1, gone by itself" do
@@ -186,62 +201,5 @@ class SupplyUsedMoreTest < ActionDispatch::SystemTestCase
     shot "9-count-line"
     assert_no_selector "#{section} [data-controller=used-line]", wait: 10
     assert_no_selector "#{section}[data-used-flash]"
-  end
-
-  test "several brands: each pick turns its brand green and keeps its −1; Done shows one ✓ line for all, and its Undo takes all back" do
-    home = households(:home)
-    shampoo = home.supplies.create!(name: "Shampoo", unit: "bottle", level: 0, guess_days_per_unit: 30)
-    [ [ "Pantene", 3, 9 ], [ "Dove", 2, 6 ], [ "Lux", 1, 3 ] ].each do |name, quantity, ago|
-      Supplies::LogPurchase.call(shampoo.reload, { quantity:, total_price: 300, purchased_on: home.today - ago, left_before: shampoo.level, product_name: name }, user: users(:alex))
-    end
-    row = "#row_supply_#{shampoo.id}"
-    sign_in
-
-    visit household_supplies_path(home, tab: "all")
-    find("#{row} summary", text: "Used 1 bottle").click
-    within("#{row} details[open]") do
-      click_on "2"
-      find("button[aria-label='Used 2: Pantene']").click
-    end
-    within("#{row} details[open]") do
-      assert_selector "button.bg-emerald-50", text: "✓ Used 2 just now", wait: 5
-      assert_no_selector "p", text: "Used any other?"
-      assert_selector "button[aria-pressed=true]", text: "1"
-      shot "7-stays-open"
-      # The same one again: its −1 is still there
-      find("button[aria-label='Used one Pantene']").click
-    end
-    within("#{row} details[open]") do
-      assert_selector "div.bg-emerald-50", text: /Pantene.*None left.*✓ Used 3 just now/m, wait: 5
-      assert_no_selector "button[aria-label='Used one Pantene']"
-      find("button[aria-label='Used one Dove']").click
-    end
-    within("#{row} details[open]") do
-      assert_selector "button.bg-emerald-50", text: "✓ Used 1 just now", wait: 5
-      assert_selector "button", text: "Undo", count: 1
-      assert_selector "button[aria-label='Undo: used 1 Dove']"
-      shot "8-two-picks"
-    end
-    assert_no_selector "[data-controller=supply-toast]"
-    assert_no_selector "li#{row}[data-used-flash]" # not green while the menu is open
-    assert_no_selector "#{row} span[data-used-was]", visible: true
-    find("#{row} button[data-action='dropdown#hide']", text: "Done").click
-
-    assert_no_selector "#{row} details[open]"
-    assert_selector "li#{row}[data-used-flash] span[data-used-was]", text: "6 →", visible: true
-    within(row) do
-      assert_selector "[data-controller=used-line]", text: "Used 4 bottles of 2 kinds · 6 → 2 bottles left"
-      shot "9-line-for-all"
-      click_on "Undo"
-      assert_selector "[data-controller=used-line]", text: "Undone · 6 bottles left", wait: 5
-    end
-    assert_equal 0, shampoo.reload.counts.where(used_one: true).count
-
-    # Closed by a tap outside: the same line
-    find("#{row} summary", text: "Used 1 bottle").click
-    within("#{row} details[open]") { find("button[aria-label='Used one Lux']").click }
-    within("#{row} details[open]") { assert_selector "div.bg-emerald-50", text: "✓ Used 1 just now", wait: 5 }
-    find("h1").click
-    assert_selector "#{row} [data-controller=used-line]", text: "Used 1 Lux · 6 → 5 bottles left"
   end
 end

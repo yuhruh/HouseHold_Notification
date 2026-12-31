@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.92.0"
+  date: 2026-12-31
+  en:
+    - "Supplies: “Which one did you use?” is simpler. Pick the box or brand (the one to use first is already picked), set how many with − and + or type the number, then one Save that says what it records (“Save: used 3 bottles”). The rows no longer show −1 or −3, and there's no Done: Save closes it and leaves one ✓ line with Undo. More than that box has? It says where the rest comes from before you save (“Only 2 in that one: 2 from Apr 08 + 1 from May 11”) and offers “Use 2 instead”; more than you have in all gets a red line and Save stays off. Undo after a split now takes back all of it, on the item page too."
+  zh-TW:
+    - "用品：「用掉哪一個？」更簡單了。先選哪一批或哪個品牌（最該先用的已經選好），用 − 和 ＋ 或直接輸入數量，再按一個會寫明要記下什麼的儲存（「記下：用掉 3 瓶」）。每一行不再顯示 −1 或 −3，也沒有「完成」：儲存後選單就關上，只留一行 ✓ 和「復原」。超過那一批剩的數量？儲存前會先說其餘從哪裡扣（「那一個只剩 2：…」），並可「改成用掉 2」；超過總共剩的數量會出現紅字，儲存按不了。分批扣的那次按「復原」，現在會全部復原，項目頁也一樣。"
 - version: "1.91.0"
   date: 2026-12-31
   en:

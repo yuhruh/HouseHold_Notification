@@ -29,7 +29,7 @@
       <h2 id="<%= dom_id(supply, :forecast_title) %>" class="text-lg font-bold"><%= t("supplies.show.forecast") %></h2>
       <%= supply_badge(status) %>
     </div>
-    <%= render "supplies/actions", supply:, forecast:, menu: :page, menu_state: local_assigns[:menu_state], line: (line unless row_line) %>
+    <%= render "supplies/actions", supply:, forecast:, menu: :page, line: (line unless row_line) %>
   </div>
   <% if box %>
     <%= render "supplies/open_box_count", supply:, forecast:, box: %>

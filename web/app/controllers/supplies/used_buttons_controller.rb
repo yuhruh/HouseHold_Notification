@@ -23,8 +23,8 @@ class Supplies::UsedButtonsController < ApplicationController
         list_line = { text:, back: }
         render turbo_stream: [
           turbo_stream.replace(helpers.dom_id(@supply, :forecast), partial: "supplies/forecast", locals: { supply: @supply, forecast:, box_line: line }),
-          turbo_stream.replace(helpers.dom_id(@supply, :row), partial: "supplies/row", locals: { supply: @supply, forecast:, menu_state: nil, line: list_line }),
-          turbo_stream.replace(helpers.dom_id(@supply, :card), partial: "supplies/card", locals: { supply: @supply, forecast:, menu_state: nil, line: list_line })
+          turbo_stream.replace(helpers.dom_id(@supply, :row), partial: "supplies/row", locals: { supply: @supply, forecast:, line: list_line }),
+          turbo_stream.replace(helpers.dom_id(@supply, :card), partial: "supplies/card", locals: { supply: @supply, forecast:, line: list_line })
         ]
       end
       format.html { redirect_to household_supply_path(Current.household, @supply), notice: text, status: :see_other }

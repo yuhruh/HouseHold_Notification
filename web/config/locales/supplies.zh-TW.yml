@@ -333,9 +333,6 @@ zh-TW:
       edit: "編輯品項"
     brands:
       which: "用掉哪一個？"
-      used_now: "✓ 剛用掉 %{count}"
-      undo_label: "復原：%{product} 用掉 %{count}"
-      done: "完成"
       close: "關閉"
       oldest: "最早買的"
       expires_first: "最快到期"
@@ -345,7 +342,6 @@ zh-TW:
       title: "各品牌庫存"
       left: "剩 %{count}"
       probably_used: "可能已用完"
-      none_left: "已用完"
       bought: "%{date} 購買"
       inside: "（%{count}）"
       used_one_label: "%{product} 用掉一個"
@@ -359,9 +355,6 @@ zh-TW:
       used_one_batch_label: "用掉一個：%{batch}"
       spill_here: "這個用掉 %{count}"
       spill_here_batch: "這批用掉 %{count}"
-      spill_from: "%{who} 用掉 %{count}"
-      spill_from_expires: "%{who}到期那批用掉 %{count}"
-      spill_from_bought: "%{who}買的那批用掉 %{count}"
       spill_join: "，"
       spill_note_from: "%{who} 用掉 %{count}"
       spill_note_from_expires: "%{who}到期那批用掉 %{count}"
@@ -471,10 +464,13 @@ zh-TW:
       body: "以個數計算，%{item} 共有 %{pieces}，加總才會正確。"
       switch: "改成以個數計算（%{count}）"
       keep: "維持 %{left}"
-    # The ✓ line when "Which one did you use?" closes after picks of several brands (supplies_picks_line)
-    used_picks:
-      many: "用掉 %{kinds} 種共 %{count} · 剩 %{left}"
-      many_was: "用掉 %{kinds} 種共 %{count} · %{was} → 剩 %{left}"
+    used_pick:
+      # 「用掉哪一個？」(supplies/used_pick)：比選的那一個多時，其餘從下一個扣
+      split: "那一個只剩 %{left}：%{parts}"
+      join: " ＋ "
+      instead: "改成用掉 %{count}"
+      after: "%{was} → 剩 %{left}"
+      too_many: "總共只剩 %{count}，請輸入 %{count} 以下。"
     used_more:
       open: "%{item} 用掉不只 1 個"
       question: "用掉了幾%{unit}？"
@@ -497,6 +493,8 @@ zh-TW:
       used_one_was: "用掉 %{count} · %{was} → 剩 %{left}"
       used_one_batch: "用掉 %{count} · %{batch} · 剩 %{left}"
       used_one_batch_was: "用掉 %{count} · %{batch} · %{was} → 剩 %{left}"
+      used_split: "%{parts} · 剩 %{left}"
+      used_split_was: "%{parts} · %{was} → 剩 %{left}"
       used_one_product: "用掉 %{count}（%{product}）· 剩 %{left}"
       used_one_product_was: "用掉 %{count}（%{product}）· %{was} → 剩 %{left}"
       counted: "已更新數量 · 剩 %{left}"

@@ -14,8 +14,7 @@ export default class extends Controller {
   disconnect() { this.latest = null }
 
   // After Used (and the Undo on its ✓ line) the item stays put while its ✓ line shows: the list moves
-  // it once the line goes (lineGone). A pick in "Which one did you use?" (`from`) waits too: its menu
-  // stays open, and the ✓ line for all the picks shows when it closes (used-picks)
+  // it once the line goes (lineGone)
   changed(event) {
     const form = event.target
     if (!event.detail.success || !form.matches("form[action*='/counts']")) return
@@ -25,7 +24,7 @@ export default class extends Controller {
 
   bringsLine(form) {
     const has = (name) => form.querySelector(`input[name='${name}']`)
-    return has("line") || has("used_one") || has("from")
+    return has("line") || has("used_one")
   }
 
   // A ✓ line went: put the list in order once no other one is showing

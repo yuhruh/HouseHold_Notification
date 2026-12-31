@@ -337,9 +337,6 @@ en:
       edit: "Edit item"
     brands:
       which: "Which one did you use?"
-      used_now: "✓ Used %{count} just now"
-      undo_label: "Undo: used %{count} %{product}"
-      done: "Done"
       close: "Close"
       oldest: "Oldest"
       expires_first: "Expires first"
@@ -349,7 +346,6 @@ en:
       title: "In stock by brand"
       left: "%{count} left"
       probably_used: "Probably used up"
-      none_left: "None left"
       bought: "Bought %{date}"
       inside: "(%{count})"
       used_one_label: "Used one %{product}"
@@ -363,9 +359,6 @@ en:
       used_one_batch_label: "Used one: %{batch}"
       spill_here: "Used %{count} here"
       spill_here_batch: "Used %{count} here"
-      spill_from: "Used %{count} from %{who}"
-      spill_from_expires: "Used %{count} from %{who}"
-      spill_from_bought: "Used %{count} from %{who}"
       spill_join: ", "
       spill_note_from: "%{count} from %{who}"
       spill_note_from_expires: "%{count} from %{who}"
@@ -476,10 +469,13 @@ en:
       body: "Counted in pieces, %{item} has %{pieces}, one number that adds them up right."
       switch: "Count in pieces (%{count})"
       keep: "Keep %{left}"
-    # The ✓ line when "Which one did you use?" closes after picks of several brands (supplies_picks_line)
-    used_picks:
-      many: "Used %{count} of %{kinds} kinds · %{left} left"
-      many_was: "Used %{count} of %{kinds} kinds · %{was} → %{left} left"
+    used_pick:
+      # "Which one did you use?" (supplies/used_pick): more than the line picked has, the rest from the next
+      split: "Only %{left} in that one: %{parts}"
+      join: " + "
+      instead: "Use %{count} instead"
+      after: "%{was} → %{left} left"
+      too_many: "Only %{count} left in all. Type %{count} or fewer."
     used_more:
       open: "Used more than 1: %{item}"
       question: "How many %{unit} did you use?"
@@ -504,6 +500,8 @@ en:
       used_one_product_was: "Used %{count} %{product} · %{was} → %{left} left"
       used_one_batch: "Used %{count} · %{batch} · %{left} left"
       used_one_batch_was: "Used %{count} · %{batch} · %{was} → %{left} left"
+      used_split: "Used %{count} · %{parts} · %{left} left"
+      used_split_was: "Used %{count} · %{parts} · %{was} → %{left} left"
       counted: "Count saved · %{left} left"
       counted_was: "Count saved · %{was} → %{left} left"
       undone: "Undone · %{left} left"

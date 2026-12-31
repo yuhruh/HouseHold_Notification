@@ -2,17 +2,16 @@
     with Undo, on the card, row or Forecast card you tapped, so the answer is where you looked. It goes after
     8 seconds (used-line; a bar runs down), and only then does the list move the item to its new place
     (supplies-order#lineGone). After its Undo (`line` param) it says "Undone · 3 bottles left", without Undo.
-    `picks`: the line for a "Which one did you use?" menu that just closed (used-picks): its Undo takes back
-    every pick from that menu (supplies/counts#undo_picks). `back`: the Used ⌄ menu's swap or switch to
+    `picks`: a Used that took from two lines or more ("2 from Apr 08, 1 from May 11"): its Undo takes back
+    every count it made (supplies/counts#undo_picks). `back`: the Used ⌄ menu's swap or switch to
     what's inside, whose Undo sends it back (supplies/used_buttons). `at`: under a brand's line on the item
-    page (supplies/forecast); its Undo keeps it there. `was` on a menu's line: once it shows, its row or card
-    turns green with "~~5~~ → 3" (used-line#connect) %>
-<div data-controller="used-line" <%= "data-used-line-flash-value=true" if line[:picks] && line[:was] %> role="status" class="relative flex basis-full items-center gap-2 overflow-hidden rounded-lg border-[1.5px] border-emerald-300 bg-emerald-50 py-1.5 pr-1.5 pl-2.5 text-sm font-bold text-emerald-900">
+    page (supplies/forecast); its Undo keeps it there. %>
+<div data-controller="used-line" role="status" class="relative flex basis-full items-center gap-2 overflow-hidden rounded-lg border-[1.5px] border-emerald-300 bg-emerald-50 py-1.5 pr-1.5 pl-2.5 text-sm font-bold text-emerald-900">
   <svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>
   <span class="min-h-8 min-w-0 flex-1 content-center [overflow-wrap:anywhere]"><%= line[:text] %></span>
   <% if line[:picks] %>
     <%= button_to t("supplies.toast.undo"), undo_picks_household_supply_counts_path(Current.household, supply), method: :delete,
-          params: { line: 1, ids: line[:picks] }, form: { data: { turbo_stream: true } },
+          params: { line: 1, ids: line[:picks], at: line[:at] }.compact, form: { data: { turbo_stream: true } },
           class: "btn-press cursor-pointer rounded-lg bg-white px-2.5 py-1 text-sm font-bold text-gray-900 [--press:2px]" %>
   <% elsif line[:back] %>
     <%# The Used ⌄ menu's swap or "Count what's inside too": Undo sends it back (supplies/used_buttons) %>

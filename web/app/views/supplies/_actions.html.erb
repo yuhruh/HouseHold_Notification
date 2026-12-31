@@ -7,23 +7,17 @@
     the last count is off) and Other, a box for any number. They only pick: Save records it, saying how many
     ("Save: used 3 bottles", used-more).
     With several brands in stock, or a brand
-    bought again before it ran out (two batches), the first one opens "Which one did you use?" instead (no ▾): a −1
-    button per brand that still has some, the one to use first on top (with an expiry date its line
-    drops the store, to stay short), and a brand in several batches gets one per batch, by expiry date.
-    A 1 · 2 · 3 · Other row on top of it (supplies/used_amount_row) makes each −1 a −2 or −3. `menu` places those menus: under the card or row on a phone
+    bought again before it ran out (two batches), the first one opens "Which one did you use?" instead (no ▾):
+    a radio line per brand or batch, the one to use first on top and picked, how many (− 1 +, typed too) and
+    ✕ / "Save: used 1" (supplies/used_pick). Save closes it; the ✓ line with Undo then shows under the
+    buttons, as after a plain Used. `menu` places that menu: under the card or row on a phone
     (:card, :row). On the item page (:page) there is no such button: the Forecast card's brand lines ask instead
     (supplies/brand_use). The menu scrolls into
     view when it opens (dropdown#reveal); its wrapper's bottom padding is room to clear the bottom bar.
     On a phone both buttons are 44px tall on a card (:card) and 38px with 13px text in an All row (:row), as tall as Details beside them.
     From 1024px an All row's Used is 10.5rem wide (as wide as "Used 1 capsule ▾"), with a ▾ or without, so
     Details, Used and Restock line up from row to row; a longer label (a household's own unit) ends in "…",
-    said in full on hover (title) and to screen readers (aria-label).
-    `menu_state`: after a pick in "Which one did you use?" (supplies/counts, from this menu), the menu comes back
-    open, with no clock and no toast: each line picked from since it opened (`picked`) is green, "✓ Used 2 just
-    now", keeps its −1 for one more of it, and the newest pick has Undo beside it. The chips are back at 1, and
-    Done sits beside the question. When the menu closes (Done, a tap outside, Escape) the ✓ line for all of
-    it shows under the buttons for 8 seconds, its Undo taking back every pick (used-picks). Each pick carries
-    `from` (this menu) and the ids picked so far %>
+    said in full on hover (title) and to screen readers (aria-label). %>
 <% if policy(supply).update? && supply.archived_at.nil? %>
   <% used_up = supply_used_up?(forecast) %>
   <% brands = supply_brands(supply, forecast) %>
@@ -37,7 +31,6 @@
   <% counts = household_supply_counts_path(Current.household, supply) %>
   <% wide = "lg:w-[10.5rem] lg:min-w-0" if menu == :row %>
   <% fit = "min-w-0 truncate" if menu == :row %>
-  <% state = local_assigns[:menu_state] %>
   <%# An All row's menu on a short computer window: a dialog in the middle of the window over a dimmed page
       (dropdown#fit sets data-centered on the <details> when there's no room under the row). The item's
       name and a ✕ show only then, since the row is under the dim %>
@@ -49,11 +42,6 @@
     <% end %>
   <% end %>
   <% item_name = (tag.p(supply.name, class: "hidden text-xs font-semibold text-gray-700 [overflow-wrap:anywhere] lg:group-data-centered:block") if menu == :row) %>
-  <% picked = state ? state[:picked] : [] %>
-  <% keep = { from: menu, picked: picked.map(&:id) } %>
-  <%# The newest pick, for the Undo beside it: one count, or every count one tap made when a line with too
-      few took the rest from the next one ("Used 1 here, Used 1 from Oct 21") %>
-  <% newest = state&.dig(:newest) || picked.last(1) %>
   <% unit = unit_word(supply.unit, :other) %>
   <% batched = brands.list.any?(&:several_batches?) %>
   <% asks = !(brands.several? || batched) && !used_up %>
@@ -64,76 +52,18 @@
   <% box = open_box&.takes_box? || false %>
   <%# Counted in boxes of one size: the ⌄ menu offers to count what's inside too (Supplies::CountBy#one_box) %>
   <% one_box = Supplies::CountBy.new(supply).one_box if !open_box && supply.in_packs? && !(brands.several? || batched) && policy(supply).update? %>
-  <div class="contents" data-controller="used-ask used-picks" data-used-ask-saving-value="<%= t("supplies.used_ask.saving") %>" data-used-ask-failed-value="<%= t("supplies.used_ask.failed") %>">
+  <div class="contents" data-controller="used-ask" data-used-ask-saving-value="<%= t("supplies.used_ask.saving") %>" data-used-ask-failed-value="<%= t("supplies.used_ask.failed") %>">
   <div data-used-ask-target="buttons" class="flex shrink-0 items-center gap-2" title="<%= t("supplies.actions.used_up_hint") if used_up %>">
     <% if (brands.several? || batched) && !used_up && menu == :page %>
       <%# The item page lists each brand (or batch) under it, and each line asks how many
           (supplies/brand_use), so there's no Used button here: one way to say it per screen %>
     <% elsif (brands.several? || batched) && !used_up %>
-      <details class="group <%= wide %>" data-controller="dropdown" data-action="toggle->dropdown#reveal toggle->used-picks#closed" data-dropdown-fit-value="<%= menu == :row %>" <%= "open data-kept" if state %>>
+      <details class="group <%= wide %>" data-controller="dropdown" data-action="toggle->dropdown#reveal" data-dropdown-fit-value="<%= menu == :row %>">
         <summary data-tip="used_one" aria-label="<%= t("supplies.actions.used_one_label", button: supply_used_one(supply, box: false), item: supply.name) %>" <%= tag.attributes(title: (supply_used_one(supply, box: false) if fit)) %> class="<%= minus %> <%= fit %> block list-none text-center group-open:bg-gray-200 [&::-webkit-details-marker]:hidden">
           <%= supply_used_one(supply, box: false) %>
         </summary>
         <div data-dropdown-target="panel" data-action="click->dropdown#backdrop" class="pointer-events-none absolute z-10 pb-28 <%= place %> <%= centered %>">
-        <div data-controller="used-amount" data-used-amount-join-value="<%= t("supplies.brands.spill_join") %>" class="card-raised pointer-events-auto flex flex-col gap-2.5 rounded-2xl bg-white p-3 pr-3.5 pb-4 text-left text-gray-900 <%= dialog_card %>">
-          <%# In an All row on a computer the menu fits the window under the row and scrolls inside
-              (dropdown#fit): the question and the 1 · 2 · 3 row stay on top. Nothing is drawn above them,
-              so pulling them up over the card's top padding (-mt-3, pt-3) covers nothing; -top-3 pins them at the
-              card's edge, since Chrome pins below a scrolling box's padding (top-0 sat 12px low, over the first
-              brand). They end 12px under
-              the chips in a thin line across the card (out to its edges: -ml-3 -mr-3.5), and the brands
-              scroll under that line %>
-          <div class="flex flex-col gap-2.5 <%= "lg:sticky lg:-top-3 lg:z-10 lg:-mt-3 lg:-mr-3.5 lg:-ml-3 lg:border-b lg:border-gray-200 lg:bg-white lg:pt-3 lg:pr-3.5 lg:pb-3 lg:pl-3" if menu == :row %>">
-            <div class="flex min-h-9 items-center justify-between gap-2">
-              <div class="min-w-0">
-                <p class="text-sm font-extrabold"><%= t("supplies.brands.which") %></p>
-                <%= item_name %>
-              </div>
-              <span class="flex shrink-0 items-center gap-2">
-                <% if picked.any? %>
-                  <button type="button" data-action="dropdown#hide" class="btn-press cursor-pointer rounded-xl bg-blue-200 px-4 py-1.5 text-sm font-bold text-gray-900"><%= t("supplies.brands.done") %></button>
-                <% end %>
-                <%= close_x %>
-              </span>
-            </div>
-            <%= render "supplies/used_amount_row", supply:, unit:, forecast: %>
-          </div>
-          <% if picked.any? %>
-            <%# The ✓ line for all of it, shown under the buttons once the menu closes (used-picks) %>
-            <template data-used-picks-target="line"><%= render "supplies/used_line", supply:, line: { text: supply_picks_line(supply, picked, forecast), picks: picked.map(&:id), was: supply_picks_was(supply, picked) }.compact %></template>
-          <% end %>
-          <% brands.list.each do |brand| %>
-            <% if brand.several_batches? %>
-              <% brand.batches.each do |batch| %>
-                <% bought = (t("supplies.brands.bought", date: l(batch.purchase.purchased_on, format: :short)) if batch.purchase) %>
-                <% if brands.several? %>
-                  <% who = "#{supply_brand_name(brand, supply)} · #{supply_expiry(batch.expires_on)}" %>
-                  <%= render "supplies/used_one_choice", supply:, keep:, newest:, picks: supply_picks_of(picked, batch: batch.id), choice: { batch: batch.id }, who:, left: batch.left, spill: supply_spill_words(brand, supply, batch:, several: true),
-                        label: t("supplies.brands.used_one_batch_label", batch: who),
-                        title: tag.span(safe_join([ supply_brand_name(brand, supply), (supply_first_tag(batch.expires_on) if brand.first && batch.first) ].compact, " "), class: "block text-sm font-bold [overflow-wrap:anywhere]"),
-                        detail: safe_join([ supply_expiry(batch.expires_on), t("supplies.brands.left", count: batch.left), bought ].compact, " · ") %>
-                <% else %>
-                  <%= render "supplies/used_one_choice", supply:, keep:, newest:, picks: supply_picks_of(picked, batch: batch.id), choice: { batch: batch.id }, who: supply_expiry(batch.expires_on), left: batch.left, spill: supply_spill_words(brand, supply, batch:),
-                        label: t("supplies.brands.used_one_batch_label", batch: supply_expiry(batch.expires_on)),
-                        title: supply_batch_title(batch),
-                        detail: safe_join([ t("supplies.brands.left", count: batch.left), bought, batch.purchase&.store.presence ].compact, " · ") %>
-                <% end %>
-              <% end %>
-            <% else %>
-              <%= render "supplies/used_one_choice", supply:, keep:, newest:, picks: supply_picks_of(picked, product: brand.key), choice: { product: brand.key }, who: supply_brand_name(brand, supply), left: brand.left, spill: supply_spill_words(brand, supply),
-                    label: t("supplies.brands.used_one_label", product: supply_brand_name(brand, supply)),
-                    title: supply_brand_title(brand, supply),
-                    detail: safe_join([ brand.left.positive? ? t("supplies.brands.left", count: brand.left) : t("supplies.brands.probably_used"), supply_brand_source(brand, store: brand.expires_on.nil?) ].compact, " · ") %>
-            <% end %>
-          <% end %>
-          <% supply_picks_finished(picked, brands).each do |picks| %>
-            <% name = picks.first.used_product.presence || supply.name %>
-            <% expires = picks.first.used_purchase&.expires_on %>
-            <%= render "supplies/used_one_choice", supply:, keep:, newest:, picks:, finished: true, who: name, label: name,
-                  title: tag.span(name, class: "block text-sm font-bold [overflow-wrap:anywhere]"),
-                  detail: safe_join([ (supply_expiry(expires) if expires), t("supplies.brands.none_left") ].compact, " · ") %>
-          <% end %>
-        </div>
+        <%= render "supplies/used_pick", supply:, brands:, item_name:, dialog_card:, pinned: menu == :row %>
         </div>
       </details>
     <% else %>
@@ -246,11 +176,7 @@
   <% end %>
   <% if local_assigns[:line] %>
     <%= render "supplies/used_line", supply:, line: local_assigns[:line] %>
-  <% elsif picked.any? && !((brands.several? || batched) && !used_up) %>
-    <%# A pick left one brand (or none): the menu doesn't come back, so its ✓ line shows at once %>
-    <%= render "supplies/used_line", supply:, line: { text: supply_picks_line(supply, picked, forecast), picks: picked.map(&:id), was: supply_picks_was(supply, picked) }.compact %>
   <% end %>
-  <div data-used-picks-target="slot" class="contents"></div>
   </div>
 <% elsif policy(supply).update? && supply.archived_at %>
   <%# Archived: Put back, where Used and Restock would be %>

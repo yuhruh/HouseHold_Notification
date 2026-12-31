@@ -10,58 +10,14 @@ module SupplyBrandsHelper
     unit_word(supply.in_packs? ? supply.pack_word_for(brand.key) : supply.unit, :other)
   end
 
-  # The picks made in one "Which one did you use?" menu (counts, oldest first) that took from one of its
-  # lines: a brand (`product`, its key) or one batch (`batch`, Supplies::Brands::Batch#id). That line
-  # turns green and says how many (supplies/used_one_choice)
-  def supply_picks_of(picked, product: nil, batch: nil)
-    picked.select do |count|
-      next count.used_product.to_s == product.to_s unless batch
-      id = count.used_purchase_id ? count.used_purchase_id.to_s : (Supplies::Brands::NO_PURCHASE if count.used_no_purchase)
-      id == batch
-    end
-  end
-
-  # Picks whose line the menu no longer lists (that brand or batch has none left now), one group per
-  # brand or batch: each keeps a green line of its own, without −1, so its "✓ Used" and Undo stay
-  def supply_picks_finished(picked, brands)
-    shown = brands.list.flat_map do |brand|
-      brand.several_batches? ? brand.batches.flat_map { supply_picks_of(picked, batch: it.id) } : supply_picks_of(picked, product: brand.key)
-    end
-    (picked - shown).group_by { [ it.used_product.to_s, it.used_purchase_id ] }.values
-  end
-
-  # The ✓ line once that menu closes: "Used 2 Pantene · 5 → 3 bottles left" for one brand (batches of
-  # it count as one), "Used 3 packs of 2 kinds · 5 → 2 packs left" for several: one total, as a plain
-  # Used says it
-  def supply_picks_line(supply, picked, forecast)
-    left = supply_left(supply, forecast)
-    count = picked.sum(&:used_count)
-    was = supply_picks_was(supply, picked)
-    with = was ? { was: number_with_delimiter(was) } : {}
-    products = picked.map { it.used_product.to_s }.uniq
-    return t("supplies.used_picks.#{was ? 'many_was' : 'many'}", count: supply_count(supply, count), kinds: products.size, left:, **with) if products.size > 1
-
-    product = products.first.presence
-    key = product ? "used_one_product" : "used_one"
-    t("supplies.toast.#{key}#{'_was' if was}", count:, product:, left:, **with)
-  end
-
-  # The item's count before the picks in one "Which one did you use?" menu: what's left now plus what they
-  # used (5 = 3 + 2). A count saved on another device meanwhile isn't in it, as for their Undo (undo_picks)
-  def supply_picks_was(supply, picked)
-    return if picked.blank?
-    was = supply.level + picked.sum(&:used_count)
-    was if was > supply.level
-  end
-
-  # "Used 1 here, Used 1 from Oct 21" (supplies/used_one_choice): `here` is said on the line tapped,
-  # `from` on each other line the rest comes from, with __N__ for the number. A batch goes by its
+  # The words for a line's share of a Used split over lines, with __N__ for the number: `here` on the item
+  # page's note for the line tapped, `note_from` for any line ("2 from Apr 08": the ✓ line, used-pick). A batch goes by its
   # expiry date (else the day it was bought), after its brand's name when the menu lists several brands
   def supply_spill_words(brand, supply, batch: nil, several: false)
     # `note_from` and `note_rest`: the item page's note says it without "Used" again (supply_split_note)
     unless batch
       who = supply_brand_name(brand, supply)
-      return { here: t("supplies.brands.spill_here", count: "__N__"), from: t("supplies.brands.spill_from", count: "__N__", who:),
+      return { here: t("supplies.brands.spill_here", count: "__N__"),
                note_from: t("supplies.brands.spill_note_from", count: "__N__", who:), note_rest: t("supplies.brands.spill_note_rest", who:) }
     end
 
@@ -69,7 +25,7 @@ module SupplyBrandsHelper
     kind = batch.expires_on ? "_expires" : (date ? "_bought" : "")
     who = date ? l(date, format: :short) : t("supplies.brands.no_purchase")
     who = "#{supply_brand_name(brand, supply)} #{who}" if several
-    { here: t("supplies.brands.spill_here_batch", count: "__N__"), from: t("supplies.brands.spill_from#{kind}", count: "__N__", who:),
+    { here: t("supplies.brands.spill_here_batch", count: "__N__"),
       note_from: t("supplies.brands.spill_note_from#{kind}", count: "__N__", who:), note_rest: t("supplies.brands.spill_note_rest#{kind}", who:) }
   end
 
@@ -117,13 +73,6 @@ module SupplyBrandsHelper
     else t("supplies.brands.spill_note_rest_others")
     end
     [ words.(line)[:here].sub("__N__", left.to_s), rest ]
-  end
-
-  # While that menu is open, the row or card it's on draws "~~5~~ → " too, hidden until its ✓ line shows
-  # (used-line sets data-used-flash on the row or card then: green, and the arrow shows)
-  def supply_picks_flash(supply, menu_state)
-    was = supply_picks_was(supply, menu_state[:picked]) if menu_state
-    { was: } if was
   end
 
   # What is left of each brand of an item (Supplies::Brands), worked out once per item on a page

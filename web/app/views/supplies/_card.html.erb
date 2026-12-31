@@ -19,7 +19,7 @@
   <div class="space-y-0.5">
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0 space-y-0.5">
-        <p class="font-bold <%= supply_tone(status, :ink) %>"><%= headline %><%= supply_was_chip(local_assigns[:line] || supply_picks_flash(supply, local_assigns[:menu_state]), forecast.on_hand_rounded) %></p>
+        <p class="font-bold <%= supply_tone(status, :ink) %>"><%= headline %><%= supply_was_chip(local_assigns[:line], forecast.on_hand_rounded) %></p>
         <p><%= link_to supply.name, household_supply_path(Current.household, supply), class: "text-lg font-bold hover:underline lg:text-base" %>
           <%= supply_category_pill(supply.category) %>
           <span class="text-sm text-gray-600"><%= supply_parts(details, wrap: [ t("supplies.index.no_purchase") ]) %></span></p>
@@ -35,6 +35,6 @@
   </div>
   <div class="flex flex-wrap items-center gap-2">
     <%= link_to household_supply_path(Current.household, supply), data: { hide_while_asking: true }, class: "btn-press inline-flex min-h-11 items-center gap-1 rounded-xl bg-blue-200 px-3 py-2 text-sm font-bold text-gray-900 lg:min-h-9 lg:py-1" do %><%= image_tag("icons/details.png", alt: "", class: "h-5 w-5 object-contain") %><span><%= t("records.index.open") %></span><svg class="hidden h-5 w-5 lg:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><% end %>
-    <%= render "supplies/actions", supply:, forecast:, menu: :card, menu_state: local_assigns[:menu_state], line: local_assigns[:line] %>
+    <%= render "supplies/actions", supply:, forecast:, menu: :card, line: local_assigns[:line] %>
   </div>
 </li>

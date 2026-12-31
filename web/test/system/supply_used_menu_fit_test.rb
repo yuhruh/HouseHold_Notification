@@ -28,7 +28,7 @@ class SupplyUsedMenuFitTest < ActionDispatch::SystemTestCase
     row.find("summary", text: /Used 1/).click
     question = row.find("p", text: /Which one did you use\?/)
     sleep 0.3
-    card = row.find("[data-controller=used-amount]")
+    card = row.find("[data-controller=used-pick]")
     assert_equal before, page.evaluate_script("window.scrollY"), "the page didn't scroll"
     bottom = page.evaluate_script("arguments[0].getBoundingClientRect().bottom", card)
     floor = page.evaluate_script("document.getElementById('tab-bar').getBoundingClientRect().top")
@@ -37,10 +37,11 @@ class SupplyUsedMenuFitTest < ActionDispatch::SystemTestCase
     assert_operator page.evaluate_script("arguments[0].getBoundingClientRect().top", row), :>=, pinned - 1, "the row stays under the pinned bar, in sight"
     assert page.evaluate_script("arguments[0].scrollHeight > arguments[0].clientHeight", card), "the products scroll inside"
 
-    # Scrolled inside, the question and 1 · 2 · 3 stay on top
-    page.execute_script("arguments[0].scrollTop = arguments[0].scrollHeight", card)
-    card_top = page.evaluate_script("arguments[0].getBoundingClientRect().top", card)
-    # (the question's row, tall enough for Done beside it after a pick)
-    assert_in_delta card_top, page.evaluate_script("arguments[0].closest('.min-h-9').getBoundingClientRect().top", question), 30
+    # Not scrolled yet, Save is in sight at the bottom edge, over the products, and can be tapped
+    save = card.find("button[type=submit]")
+    card_bottom = page.evaluate_script("arguments[0].getBoundingClientRect().bottom", card)
+    assert_in_delta card_bottom, page.evaluate_script("arguments[0].getBoundingClientRect().bottom", save), 20
+    assert_equal save.native, page.evaluate_script("(b => document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2).closest('button'))(arguments[0].getBoundingClientRect())", save).native
+    assert question.visible?
   end
 end

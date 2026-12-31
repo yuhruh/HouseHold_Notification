@@ -26,7 +26,7 @@
   </div>
   <%# One line on a phone (number, bar, Total); on a computer the number and Total over the bar %>
   <div class="mt-1.5 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 lg:mt-0 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-baseline">
-    <span class="font-semibold max-lg:text-[15px]"><%= supply_was_prefix(local_assigns[:line] || supply_picks_flash(supply, local_assigns[:menu_state])) %><span data-used-now><%= supply_left_number(supply, forecast) %></span></span>
+    <span class="font-semibold max-lg:text-[15px]"><%= supply_was_prefix(local_assigns[:line]) %><span data-used-now><%= supply_left_number(supply, forecast) %></span></span>
     <div class="h-1.5 w-full overflow-hidden rounded-full bg-gray-200 lg:col-span-2 lg:row-start-2 lg:mt-1 lg:h-2" aria-hidden="true"><div class="h-full rounded-full <%= SuppliesHelper::BAR.fetch(status) %>" style="width: <%= forecast.fill_percent %>%"></div></div>
     <%= supply_total(supply, forecast, unit: false) %>
   </div>
@@ -39,6 +39,6 @@
   <div class="mt-2 flex flex-wrap items-center justify-between gap-2 lg:mt-0 lg:justify-end">
     <%= link_to household_supply_path(Current.household, supply), "aria-label": t("supplies.index.details_label", item: supply.name), data: { hide_while_asking: true },
           class: "btn-press inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-blue-200 px-3 py-1.5 text-[13px]/[18px] font-bold text-gray-900 lg:min-h-0 lg:py-1.5 lg:text-sm" do %><%= image_tag("icons/details.png", alt: "", class: "h-5 w-5 object-contain") %><span><%= t("records.index.open") %></span><% end %>
-    <%= render "supplies/actions", supply:, forecast:, menu: :row, menu_state: local_assigns[:menu_state], line: local_assigns[:line] %>
+    <%= render "supplies/actions", supply:, forecast:, menu: :row, line: local_assigns[:line] %>
   </div>
 </li>

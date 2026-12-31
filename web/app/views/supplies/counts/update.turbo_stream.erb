@@ -1,28 +1,27 @@
 <%# After −1, a count, Undo, or a fix from History (@toast :fixed: History stays open, the dialog closes,
     and the toast says what changed, with no Undo: tap the line again to change it back) %>
 <% fixed = @toast == :fixed %>
-<%# @menu: a pick (or its Undo) in "Which one did you use?": that menu (row, card or page) comes back open %>
-<% state = ->(menu) { { picked: @picked, newest: @newest }.compact if @menu == menu } %>
 <%# After Used and the Undo on its line: the ✓ line under the item's buttons (supplies/used_line) says it,
-    in place of the toast at the bottom. A pick in that menu (and the Undo beside it) has no toast either:
-    the line it took from turns green, and the ✓ line shows when the menu closes (used-picks) %>
+    in place of the toast at the bottom. A Used that took from two lines (@split): its Undo takes back every
+    count it made (`picks`) %>
 <%# `at`: picked from a brand's (or batch's) line on the item page: the ✓ line shows under it (supplies/forecast) %>
 <% at = if @batch then "batch:#{@batch.id}" elsif @brand then "product:#{@brand.key}" elsif @toast == :undone then params[:at].presence end %>
 <%# `was`: the count before it, for the green row and "8 → 7" (supply_used_flash) %>
 <%# A count (Inventory › Update) says it under the Inventory row it came from (`at` "inventory") %>
-<% line = if @toast == :used_one && !@menu then { text: toast_text, count: @count, at:, was: @was }.compact
+<% line = if @toast == :used_one && @split then { text: toast_text, picks: @split.map(&:id), at:, was: @was }.compact
+          elsif @toast == :used_one then { text: toast_text, count: @count, at:, was: @was }.compact
           elsif @toast == :counted then { text: toast_text, count: @count, at: "inventory", was: @was }.compact
           elsif @toast == :undone && params[:line].present? then { text: toast_text, at: }.compact
           end %>
-<%= turbo_stream.replace dom_id(@supply, :row) do %><%= render "supplies/row", supply: @supply, forecast: @forecast, menu_state: state.("row"), line: %><% end %>
-<%= turbo_stream.replace dom_id(@supply, :card) do %><%= render "supplies/card", supply: @supply, forecast: @forecast, menu_state: state.("card"), line: %><% end %>
-<%= turbo_stream.replace dom_id(@supply, :forecast) do %><%= render "supplies/forecast", supply: @supply, forecast: @forecast, menu_state: state.("page"), line: %><% end %>
+<%= turbo_stream.replace dom_id(@supply, :row) do %><%= render "supplies/row", supply: @supply, forecast: @forecast, line: %><% end %>
+<%= turbo_stream.replace dom_id(@supply, :card) do %><%= render "supplies/card", supply: @supply, forecast: @forecast, line: %><% end %>
+<%= turbo_stream.replace dom_id(@supply, :forecast) do %><%= render "supplies/forecast", supply: @supply, forecast: @forecast, line: %><% end %>
 <%= turbo_stream.replace dom_id(@supply, :history) do %><%= render "supplies/history", supply: @supply, history: @supply.history(@forecast), open: fixed %><% end %>
 <% if fixed %><%= turbo_stream.replace "modal" do %><%= turbo_frame_tag "modal" %><% end %><% end %>
 <%= turbo_stream.update "supply_toast" do %>
   <% if @toast.in?(%i[used_one counted]) && supply_used_up?(@forecast) %>
     <%= render "supplies/restock_prompt", count: @count %>
-  <% elsif !line && !@menu %>
+  <% elsif !line %>
     <%= render "supplies/toast", text: toast_text, count: (@count if @toast.in?(%i[used_one counted])), restock: @forecast.needs_buying? && @toast == :used_one, error: @fix_error %>
   <% end %>
 <% end %>

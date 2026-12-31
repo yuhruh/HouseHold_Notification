@@ -20,40 +20,36 @@ class SupplyUsedMenuCenteredTest < ActionDispatch::SystemTestCase
 
     row.find("summary", text: /Used 1/).click
     details = row.find("details[data-centered]")
-    card = row.find("[data-controller=used-amount]")
+    card = row.find("[data-controller=used-pick]")
     sleep 0.3
     assert_selector "p", text: "Floor wipes", visible: true
     box = page.evaluate_script("(b => ({top: b.top, bottom: b.bottom}))(arguments[0].getBoundingClientRect())", card)
     assert_operator box["top"], :>=, 0
     assert_operator box["bottom"], :<=, page.evaluate_script("window.innerHeight")
     [ "Brand A wipes", "Brand B wipes", "Brand C wipes" ].each do |brand|
-      line = card.find("button", text: brand)
+      line = card.find("label", text: brand)
       top = page.evaluate_script("arguments[0].getBoundingClientRect().top", line)
-      assert_equal line.native, page.evaluate_script("document.elementFromPoint(arguments[0].getBoundingClientRect().left + 20, #{top + 10}).closest('button')", line).native, "#{brand} can be tapped"
+      assert_equal line.native, page.evaluate_script("document.elementFromPoint(arguments[0].getBoundingClientRect().left + 20, #{top + 10}).closest('label')", line).native, "#{brand} can be tapped"
     end
-
-    # The chips end 12px above a line, and the brands start under it, also when the list scrolls
-    pinned_top = card.find("[role=group]").find(:xpath, "ancestor::div[contains(@class, 'lg:sticky')]")
-    gap = ->(a, b) { page.evaluate_script("arguments[1].getBoundingClientRect().top - arguments[0].getBoundingClientRect().bottom", a, b) }
-    chips = card.find("[role=group]")
-    assert_operator gap.call(chips, card.find("button", text: "Brand A wipes")), :>=, 18, "room between the chips and the first brand"
-    assert_operator page.evaluate_script("arguments[0].getBoundingClientRect().bottom - arguments[1].getBoundingClientRect().bottom", pinned_top, chips), :>=, 12
-    page.execute_script("arguments[0].scrollTop = 40", card)
-    assert_operator page.evaluate_script("arguments[0].getBoundingClientRect().bottom - arguments[1].getBoundingClientRect().bottom", pinned_top, chips), :>=, 12, "still 12px of white under the chips"
+    save = card.find("button[type=submit]")
+    assert_operator page.evaluate_script("arguments[0].getBoundingClientRect().bottom", save), :<=, box["bottom"], "Save is in sight"
 
     # A click on the dim closes it
     page.driver.browser.action.move_to_location(20, 400).click.perform
     assert_no_selector "details[data-centered]"
     assert_not details.matches_css?("[open]", wait: 0)
 
-    # ✕ closes it too, and a pick brings it back open, still in the middle
+    # ✕ closes it too
     row.find("summary", text: /Used 1/).click
-    row.find("details[data-centered]")
-    card.find("button", text: "Brand A wipes").click
-    assert_text "✓ Used 1 just now"
-    assert_selector "details[data-centered][open]"
-    find("details[data-centered] button[aria-label='Close']").click
+    find("details[data-centered] button[aria-label='Cancel']").click
     assert_no_selector "details[open]"
+
+    # Save closes it, and the ✓ line shows on the row
+    row.find("summary", text: /Used 1/).click
+    row.find("details[data-centered] label", text: "Brand B wipes").click
+    row.find("details[data-centered] button[type=submit]", text: "Save: used 1 pack").click
+    assert_no_selector "details[open]"
+    assert_selector "##{ActionView::RecordIdentifier.dom_id(@wipes, :row)} [data-controller=used-line]", text: "Used 1 Brand B wipes", wait: 5
   end
 
   private

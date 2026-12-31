@@ -48,4 +48,57 @@ class SupplyNewStockTest < ActionDispatch::SystemTestCase
     rice = @home.supplies.find_by!(name: "Rice")
     assert_equal [ 3, 0 ], [ rice.level, rice.purchases.count ]
   end
+
+  # The made-date box starts hidden, and this form switches off fields under something hidden: opening
+  # it must switch Made on, Lasts and the unit back on (once, they stayed off: no calendar, no clicks).
+  # Typed with real keys, not a script, so a switched-off field fails here
+  def work_out_expires(side)
+    side.find("[data-expiry-calc-target=opener]").click
+    box = side.find("[data-expiry-calc-box]")
+    made = box.find("input[type=date]")
+    assert_no_selector "[data-expiry-calc-box] input:disabled, [data-expiry-calc-box] select:disabled", visible: true
+    assert_equal made[:id], evaluate_script("document.activeElement.id")
+    # Real keys, in whichever order this Chrome shows the parts (it follows the computer's region:
+    # yyyy/mm/dd here and in the recording, mm/dd/yyyy in en-US). A wrong order is emptied and retried
+    parts = { "y" => "2025", "m" => "01", "d" => "13" }
+    %w[ymd mdy dmy].each do |order|
+      made.send_keys(*order.chars.map { parts.fetch(it) })
+      break if made.value == "2025-01-13"
+      execute_script("arguments[0].value = ''; arguments[0].focus()", made)
+    end
+    assert_equal "2025-01-13", made.value
+    box.find("input[type=number]").send_keys("3")
+    box.find("select").select "years"
+    assert_equal "2028-01-13", side.find("input[name$='[expires_on]']").value
+  end
+
+  test "just bought: Made on + Lasts work Expires out, on a computer and a phone" do
+    [ [ 1400, 900 ], [ 390, 844 ] ].each do |w, h|
+      page.current_window.resize_to(w, h)
+      visit new_household_supply_path(@home)
+      fill_in "supply[name]", with: "Shampoo #{w}"
+      fill_in "purchase[quantity]", with: "2"
+      fill_in "purchase[total_price]", with: "300"
+      bought = find("[data-new-stock-target=bought]")
+      bought.find("summary").click
+      work_out_expires(bought)
+      find("form button[type=submit]").click
+      assert_text "Shampoo #{w}", wait: 5
+      assert_equal Date.new(2028, 1, 13), @home.supplies.find_by!(name: "Shampoo #{w}").purchases.last.expires_on
+    end
+  ensure
+    page.current_window.resize_to(1400, 900)
+  end
+
+  test "already had some: Made on + Lasts work Expires out" do
+    visit new_household_supply_path(@home)
+    fill_in "supply[name]", with: "Soap"
+    find("label", text: "Already had some").click
+    fill_in "supply_level_had", with: "3"
+    had = find("[data-new-stock-target=had]")
+    had.find("summary").click
+    work_out_expires(had)
+    find("form button[type=submit]").click
+    assert_text "Soap", wait: 5
+  end
 end

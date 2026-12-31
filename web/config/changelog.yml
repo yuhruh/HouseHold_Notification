@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.92.1"
+  date: 2026-12-31
+  en:
+    - "Supplies: on New item, “Only a made date on it? Work it out” under Expires works again. Made on shows its calendar and takes a date, and Lasts and days · months · years can be filled in, so Expires fills itself in. Before, all three were stuck."
+  zh-TW:
+    - "用品：新增項目時，「到期日」下方的「只有製造日期？幫你算」又能用了。製造日期會顯示日曆、可以選日期，保存期限和天・月・年也都能填，到期日會自動算好。之前這三格都無法使用。"
 - version: "1.92.0"
   date: 2026-12-31
   en:

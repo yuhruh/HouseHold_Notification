@@ -12,9 +12,12 @@ export default class extends Controller {
 
   static AUTO = ["bg-green-50", "border-green-600"]
 
+  // A form that switches off fields under something hidden (New item's stock) has switched these off
+  // while the box was closed: turn them back on, or Made on shows no calendar and takes no clicks
   open() {
     this.boxTarget.hidden = false
     this.openerTarget.hidden = true
+    this.boxTarget.querySelectorAll("input, select").forEach((field) => { field.disabled = false })
     this.madeTarget.focus()
   }
 

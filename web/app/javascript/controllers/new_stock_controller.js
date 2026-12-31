@@ -35,9 +35,11 @@ export default class extends Controller {
   }
 
   // Turns a part's fields on or off. Fields inside something hidden within it stay off: the left-now
-  // box until it's opened, a pack size row the unit doesn't use, the paid panel while closed
+  // box until it's opened, a pack size row the unit doesn't use, the paid panel while closed. The made-date
+  // box under Expires isn't one of them: its fields have no name, and it opens without telling us
   enable(scope, on) {
     scope.querySelectorAll("input, select, textarea").forEach((field) => {
+      if (field.closest("[data-expiry-calc-box]")) return void (field.disabled = !on)
       const hidden = field.parentElement.closest("[hidden]")
       field.disabled = !on || Boolean(hidden && hidden !== scope && scope.contains(hidden))
     })

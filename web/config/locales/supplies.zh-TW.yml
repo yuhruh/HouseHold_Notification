@@ -332,7 +332,7 @@ zh-TW:
       bought_more: "補貨"
       edit: "編輯品項"
     brands:
-      which: "用掉哪一個？"
+      which: "用掉的是哪一個？"
       close: "關閉"
       oldest: "最早買的"
       expires_first: "最快到期"
@@ -465,7 +465,7 @@ zh-TW:
       switch: "改成以個數計算（%{count}）"
       keep: "維持 %{left}"
     used_pick:
-      # 「用掉哪一個？」(supplies/used_pick)：比選的那一個多時，其餘從下一個扣
+      # 「用掉的是哪一個？」(supplies/used_pick)：比選的那一個多時，其餘從下一個扣
       split: "那一個只剩 %{left}：%{parts}"
       join: " ＋ "
       instead: "改成用掉 %{count}"

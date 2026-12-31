@@ -1083,7 +1083,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
       assert_select "p", text: /Lux Shampoo 750ml · /, count: 0, msg: "under the name: the category, not each brand's number"
       assert_select "a + p", "盥洗用品"
       assert_select "details summary[aria-label='Shampoo 用掉 1 瓶']", "用掉 1 瓶"
-      assert_select "details p", "用掉哪一個？"
+      assert_select "details p", "用掉的是哪一個？"
       assert_select "details form[data-controller=used-pick][action=?]", counts, 1
       first, last = css_select("#row_supply_#{shampoo.id} details [role=radiogroup] label").to_a
       assert_match(/Pantene 700ml\s+最早買的.*剩 1 · .*購買 · Coupang/m, first.text)
@@ -1092,7 +1092,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
       assert_no_match(/最早買的/, last.text)
       assert_select "form[action=?]", counts, 1, "no one-tap −1 beside the menu"
     end
-    assert_select "#row_supply_#{paper.id} details p", text: "用掉哪一個？", count: 0, msg: "one brand: −1 stays a single tap"
+    assert_select "#row_supply_#{paper.id} details p", text: "用掉的是哪一個？", count: 0, msg: "one brand: −1 stays a single tap"
     assert_select "#row_supply_#{paper.id} details summary[aria-label=?]", "#{paper.name} 用掉不只 1 個", 1, "with a ▾ beside it for more"
     assert_select "#row_supply_#{paper.id} form[action=?]", household_supply_counts_path(@home, paper), 2, "Used 1, then the ▾ menu: pick a number, then Save"
     assert_select "#row_supply_#{paper.id} form[action=?] button", household_supply_counts_path(@home, paper), "用掉 1 捲"
@@ -1121,7 +1121,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     # the last Pantene: one brand left, so the menu is gone and −1 is a single tap again
     post counts, params: { used_one: 1, product: "Pantene 700ml" }, as: :turbo_stream
     assert_equal [ [ "Lux Shampoo 750ml", 2 ] ], shampoo.reload.brands.list.map { [ it.name, it.known ] }
-    assert_no_match "用掉哪一個", response.body
+    assert_no_match "用掉的是哪一個", response.body
     assert_no_match "Pantene 700ml</p>", response.body
 
     # an old page still offering Pantene: refused, nothing taken from Lux instead
@@ -1278,7 +1278,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
       assert_select "details input[name='supply_count[brands][][name]'][value='Pantene 700ml'] + input[name='supply_count[brands][][left]'][value='1']"
       assert_select "details input[name='supply_count[brands][][name]'][value='Lux Shampoo 750ml'] + input[name='supply_count[brands][][left]'][value='2']"
       assert_select "input[name='supply_count[level]']", 0
-      assert_select "p", { text: "用掉哪一個？", count: 0 }, "no Used button on the page: the brand lines ask instead"
+      assert_select "p", { text: "用掉的是哪一個？", count: 0 }, "no Used button on the page: the brand lines ask instead"
       assert_select "details[name] > summary[aria-label=?]", "記下用了多少：Pantene 700ml"
       assert_select "details[name] > summary[aria-label=?] + [data-brand-use-panel]", "記下用了多少：Pantene 700ml" do
         assert_select "p", /用掉了幾瓶？/
@@ -2436,7 +2436,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
 
     get household_supplies_path(@home, tab: "all")
     assert_select "#row_supply_#{shampoo.id} details form[data-controller=used-pick][data-used-pick-level-value='3']" do
-      assert_select "p", "用掉哪一個？"
+      assert_select "p", "用掉的是哪一個？"
       assert_select "input[name=line]", 2
       assert_select "input[name=line][checked][value=?][data-known='1']", "product:Pantene 700ml", 1, "the one to use first, picked"
       assert_select "input[name=line][value=?][data-known='2'][data-from=?]", "product:Lux Shampoo 750ml", "Lux Shampoo 750ml 用掉 __N__"

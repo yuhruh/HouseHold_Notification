@@ -21,8 +21,8 @@ class HomeTryDemoTest < ActionDispatch::SystemTestCase
     assert_equal false, PageVisit.find_by!(page: "home").engaged, "loaded, not touched yet"
 
     find("h1").click # a tap anywhere (a scroll counts too, when the page is taller than the window)
-    Timeout.timeout(5) { sleep 0.1 until PageVisit.find_by!(page: "home").engaged }
-    assert SignupJourney.sole.engaged
+    # the same report marks the visit, then the journey: wait for both
+    Timeout.timeout(5) { sleep 0.1 until PageVisit.find_by!(page: "home").engaged && SignupJourney.sole.engaged }
 
     click_on "Try the demo: no sign-up"
     assert_current_path household_path(home), wait: 10

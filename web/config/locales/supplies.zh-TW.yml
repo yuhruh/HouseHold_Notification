@@ -456,6 +456,25 @@ zh-TW:
       body: "以個數計算，%{item} 共有 %{pieces}，加總才會正確。"
       switch: "改成以個數計算（%{count}）"
       keep: "維持 %{left}"
+    used_when:
+      # 用掉的選單「什麼時候？」(supplies/used_pick, Supplies::UsedDay)：忘了記下的用量
+      question: "什麼時候？"
+      today: "今天"
+      yesterday: "昨天"
+      other: "其他日期…"
+      day_label: "日期"
+      save_yesterday: "記下：昨天用掉 %{amount}"
+      save_on: "記下：%{day} 用掉 %{amount}"
+      anyway_yesterday: "仍要記下：昨天用掉 %{amount}"
+      anyway_on: "仍要記下：%{day} 用掉 %{amount}"
+      after_restock: "請選 %{day} 或之後：你在 %{day} 補貨了。"
+      after_count: "請選 %{day} 或之後：你在 %{day} 更新過數量。"
+      days_back:
+        one: "請選最近 %{count} 天內的日期。"
+        other: "請選最近 %{count} 天內的日期。"
+      future: "請選今天或更早的日期。"
+      pick_day: "請選一個日期。"
+      on_day: "%{day}：%{text}"
     used_pick:
       # 「用掉的是哪一個？」(supplies/used_pick)：比選的那一個多時，其餘從下一個扣
       split: "那一個只剩 %{left}：%{parts}"

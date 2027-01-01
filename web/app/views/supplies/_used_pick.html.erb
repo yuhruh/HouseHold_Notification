@@ -19,7 +19,8 @@
     Counted in boxes of one size (`one_box`): an amber offer under Save to count what's inside too
     (supplies/used_buttons), which records nothing.
     `item_name`: the item's name when an All row's menu is a dialog (supplies/actions; its ✕ is the one by Save);
-    `pinned`: an All row's, whose ✕ / Save row stays at the bottom while it scrolls %>
+    `pinned`: an All row's, whose ✕ / Save row stays at the bottom while it scrolls.
+    When? Today · Yesterday · Other day…, above ✕ / Save: see there %>
 <% unit = unit_word(supply.unit, :other) %>
 <% question = t("supplies.used_more.question", unit:) %>
 <% lines = [] %>
@@ -49,6 +50,7 @@
 <% in_boxes = open_box&.takes_box? || false %>
 <% box_word = (unit_word(open_box.word, :other) if open_box) %>
 <% usual, most = supply_usual_use(supply) %>
+<% used_day = Supplies::UsedDay.limit(supply) %>
 <% radio_line = "btn-press flex min-h-13 items-center gap-3 rounded-xl bg-white px-3 py-1.5 text-gray-900 [--press:3px] peer-checked:bg-blue-50 peer-checked:[--press-line:var(--color-blue-700)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-blue-600" %>
 <% dot = tag.span(tag.span(class: "hidden h-2.5 w-2.5 rounded-full bg-blue-700 group-has-checked/line:block"), "aria-hidden": true, class: "grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 border-gray-800 bg-white") %>
 <%= form_with url: household_supply_counts_path(Current.household, supply), data: {
@@ -64,6 +66,13 @@
       used_pick_save_value: t("supplies.used_more.save_amount", amount: "__AMOUNT__"),
       used_pick_anyway_value: t("supplies.used_pick.save_anyway", amount: "__AMOUNT__"),
       used_pick_plain_value: t("supplies.used_more.save"),
+      used_pick_today_value: Date.current.iso8601, used_pick_earliest_value: used_day.earliest.iso8601,
+      used_pick_early_value: supply_used_day_refused(supply, used_day), used_pick_future_value: t("supplies.used_when.future"),
+      used_pick_pick_day_value: t("supplies.used_when.pick_day"),
+      used_pick_save_yesterday_value: t("supplies.used_when.save_yesterday", amount: "__AMOUNT__"),
+      used_pick_save_on_value: t("supplies.used_when.save_on", amount: "__AMOUNT__", day: "__DAY__"),
+      used_pick_anyway_yesterday_value: t("supplies.used_when.anyway_yesterday", amount: "__AMOUNT__"),
+      used_pick_anyway_on_value: t("supplies.used_when.anyway_on", amount: "__AMOUNT__", day: "__DAY__"),
       used_pick_one_value: supply_count(supply, 1), used_pick_many_value: supply_count(supply, "__N__"),
       used_pick_usual_value: usual.to_i, used_pick_most_value: most.to_i,
       **(open_box ? { used_pick_size_value: open_box.size, used_pick_first_value: open_box.box_amount,
@@ -153,6 +162,27 @@
       <button type="button" data-action="used-pick#usual" class="btn-press cursor-pointer rounded-lg bg-white px-2.5 py-1 text-[13px] font-bold text-gray-900 [--press:2px]"><%= t("supplies.used_pick.usual_instead", amount: usual) %></button>
     </div>
   <% end %>
+  <%# When? Today · Yesterday · Other day…: a Used you forgot to tap, saved on that day (Supplies::UsedDay).
+      Today is picked, so the usual Used takes no extra tap; Other day… shows a day field (CSS, so it works
+      without JavaScript). A day it can't be: a red line under it and Save off (used-pick) %>
+  <div class="group/when flex flex-col gap-2">
+    <p class="text-sm font-bold" id="<%= dom_id(supply, :when) %>"><%= t("supplies.used_when.question") %></p>
+    <div role="radiogroup" aria-labelledby="<%= dom_id(supply, :when) %>" class="grid grid-cols-3 gap-2">
+      <% %w[today yesterday other].each do |value| %>
+        <label class="cursor-pointer">
+          <%= radio_button_tag :when, value, value == "today", id: nil, class: "peer sr-only", data: { used_pick_target: "when", action: "used-pick#whenChanged" } %>
+          <span class="btn-press flex min-h-11 items-center justify-center rounded-xl bg-white px-1.5 text-center text-sm font-bold text-gray-900 [--press:3px] peer-checked:bg-blue-200 peer-checked:[--press-line:var(--color-blue-700)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-blue-600"><%= t("supplies.used_when.#{value}") %></span>
+        </label>
+      <% end %>
+    </div>
+    <label class="hidden items-center gap-2 text-sm font-bold group-has-[[value=other]:checked]/when:flex">
+      <%= t("supplies.used_when.day_label") %>
+      <%= date_field_tag :day, nil, id: nil, min: used_day.earliest, max: Date.current,
+            data: { used_pick_target: "day", action: "input->used-pick#update change->used-pick#update" },
+            class: "min-h-11 rounded-xl border-2 border-gray-800 bg-white px-2 text-base font-bold text-gray-900 aria-invalid:border-red-700 focus:outline-blue-600" %>
+    </label>
+    <p data-used-pick-target="dayError" hidden role="alert" class="-mt-1 text-[13px] font-bold text-red-700"></p>
+  </div>
   <%# In an All row on a computer the menu fits the window under the row and scrolls inside (dropdown#fit):
       ✕ and Save stay pinned at its bottom edge, over a thin line, so Save is in sight however long the list.
       -bottom-4 with -mb-4 and pb-4: Chrome pins above a scrolling box's padding, so it would sit 16px high %>

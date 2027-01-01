@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.95.0"
+  date: 2027-01-01
+  en:
+    - "Supplies › Used: forgot to tap it yesterday? The menu now asks When? Today, Yesterday or Other day…, and Save says the day (“Save: used 1 bottle yesterday”). It's saved on that day, so History and the run-out date line up, and what's left now still goes down by the amount. A day can be up to 30 days back, but not before the item's last count or restock."
+  zh-TW:
+    - "日用品 › 用掉：昨天忘了記？選單現在會問「什麼時候？」今天、昨天或其他日期…，記下按鈕也會寫出日期（「記下：昨天用掉 1 瓶」）。會記在那一天，歷史記錄和用完日期才會對得上，現在剩下的數量一樣會扣掉。最多可以選 30 天前，但不能早於上次更新數量或補貨的日期。"
 - version: "1.94.0"
   date: 2027-01-01
   en:

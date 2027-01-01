@@ -8,14 +8,18 @@ import { Controller } from "@hotwired/stimulus"
 // "Save". More than this item usually takes at once (more than twice its usual and more than its most):
 // an amber note with "Use 1 instead", and Save says "Save: used 6 bottles anyway".
 // Counted in pieces, bought in boxes (`size`): Tablets | Boxes. In boxes the number counts boxes, the first
-// being the open box's rest (`first`) or, when they say so, a whole new one; no "more than usual" there
+// being the open box's rest (`first`) or, when they say so, a whole new one; no "more than usual" there.
+// When? Today · Yesterday · Other day…: Save names the day ("Save: used 1 bottle yesterday"); a day before
+// `earliest` (the last count or restock, or 30 days) or after today: a red line under it and Save off
 export default class extends Controller {
   static targets = ["line", "input", "here", "error", "after", "note", "noteText", "instead", "save", "warn",
-                    "unit", "boxes", "box", "question", "cancel"]
+                    "unit", "boxes", "box", "question", "cancel", "when", "day", "dayError"]
   static values = { level: Number, split: String, join: String, instead: String, after: String, whole: String,
                     tooMany: String, save: String, anyway: String, plain: String, one: String, many: String,
                     usual: Number, most: Number, size: Number, first: Number, packOne: String, packMany: String,
-                    pieceQuestion: String, packQuestion: String, saving: String, failed: String }
+                    pieceQuestion: String, packQuestion: String, saving: String, failed: String,
+                    today: String, earliest: String, early: String, future: String, pickDay: String,
+                    saveYesterday: String, saveOn: String, anywayYesterday: String, anywayOn: String }
 
   connect() { this.update() }
 
@@ -46,6 +50,12 @@ export default class extends Controller {
     this.update()
     // Taller now (which box?): the menu fits itself again, scrolling into view (dropdown#reveal)
     this.element.closest("details")?.dispatchEvent(new Event("toggle"))
+  }
+
+  // Other day…: the day field shows (CSS) and takes the focus
+  whenChanged() {
+    this.update()
+    if (this.pickedWhen() === "other" && this.hasDayTarget) this.dayTarget.focus()
   }
 
   // While it saves: "Saving…" on Save and ✕ off, until the answer replaces the row (or says it failed)
@@ -100,11 +110,52 @@ export default class extends Controller {
     this.afterTarget.hidden = !!error
     if (!error) this.afterTarget.textContent = this.afterValue.replace("__WAS__", this.levelValue).replace("__LEFT__", this.levelValue - this.pieces(amount))
 
+    const { day, dayError } = this.day()
+    if (this.hasDayErrorTarget) {
+      this.dayErrorTarget.hidden = !dayError
+      this.dayErrorTarget.textContent = dayError ?? ""
+      this.dayTarget.toggleAttribute("aria-invalid", !!dayError && this.pickedWhen() === "other")
+    }
+
     const save = this.saveTarget
-    save.disabled = !!error || (this.hasLineTarget && !line)
+    save.disabled = !!error || !!dayError || (this.hasLineTarget && !line)
     save.toggleAttribute("data-anyway", unusual)
     if (save.disabled) save.textContent = this.plainValue
-    else save.textContent = (unusual ? this.anywayValue : this.saveValue).replace("__AMOUNT__", this.words(amount))
+    else save.textContent = this.saveText(unusual, day).replace("__AMOUNT__", this.words(amount))
+  }
+
+  // "Save: used 1 bottle", "… yesterday", "… on Dec 29", and each with "anyway"
+  saveText(unusual, day) {
+    if (!day) return unusual ? this.anywayValue : this.saveValue
+    if (day === "yesterday") return unusual ? this.anywayYesterdayValue : this.saveYesterdayValue
+    return (unusual ? this.anywayOnValue : this.saveOnValue).replace("__DAY__", this.dayWords(day))
+  }
+
+  pickedWhen() { return this.whenTargets.find((each) => each.checked)?.value ?? "today" }
+
+  // The day picked: null for today, "yesterday", or a date ("2026-12-29"); and why it can't be, if so
+  day() {
+    const when = this.pickedWhen()
+    if (when === "today" || !this.todayValue) return { day: null, dayError: null }
+    const iso = when === "yesterday" ? this.shift(this.todayValue, -1) : this.dayTarget.value
+    if (!iso) return { day: null, dayError: this.pickDayValue }
+    if (iso > this.todayValue) return { day: null, dayError: this.futureValue }
+    if (iso < this.earliestValue) return { day: null, dayError: this.earlyValue }
+    if (iso === this.todayValue) return { day: null, dayError: null }
+    return { day: iso === this.shift(this.todayValue, -1) ? "yesterday" : iso, dayError: null }
+  }
+
+  shift(iso, days) {
+    const date = new Date(`${iso}T12:00:00Z`)
+    date.setUTCDate(date.getUTCDate() + days)
+    return date.toISOString().slice(0, 10)
+  }
+
+  // "Dec 29"; in Chinese "12月29日"
+  dayWords(iso) {
+    const [, month, day] = iso.split("-").map(Number)
+    if (document.documentElement.lang.startsWith("zh")) return `${month}月${day}日`
+    return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
   }
 
   // "1 bottle", "3 bottles"; in boxes "1 box", "2 boxes"

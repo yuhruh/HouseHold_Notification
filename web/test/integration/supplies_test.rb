@@ -1375,7 +1375,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
                                                  expires_on: @home.today + 400, product_name: "Lux 750ml" }, user: users(:alex))
 
     get household_supplies_path(@home, tab: "all")
-    labels = css_select("#row_supply_#{shampoo.id} details [role=radiogroup] label").to_a
+    labels = css_select("#row_supply_#{shampoo.id} details [role=radiogroup] label").select { it.at_css("input[name=line]") }
     values = labels.map { it.at_css("input[name=line]")["value"] }
     assert_equal 3, labels.size
     assert_equal "batch:#{first_lux.id}", values.first

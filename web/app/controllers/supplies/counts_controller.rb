@@ -143,18 +143,21 @@ class Supplies::CountsController < ApplicationController
   # Used 1 at 0 stays 0, as before
   def used_one
     pick_line
+    # "When?": a past day for a Used you forgot to tap (Supplies::UsedDay)
+    @used_at = Supplies::UsedDay.at(@supply, params[:when], params[:day])
+    return refused(helpers.supply_used_day_refused(@supply)) if @used_at == :refused
     amount = params.key?(:amount) || params.key?(:other) ? whole(params[:other].presence || params[:amount]) : 1
     return refused(t("supplies.used_more.whole")) unless amount.is_a?(Integer) && amount.positive?
     amount = in_pieces(amount) if params[:unit].present?
     return refused(t("supplies.used_more.too_many", left: helpers.supply_count(@supply, @supply.level))) if amount > 1 && amount > @supply.level
     return used_one_of_batch(amount) if params.key?(:batch)
-    return Supplies::RecordCount.used_one(@supply, user: Current.user, amount:) unless params.key?(:product)
+    return Supplies::RecordCount.used_one(@supply, user: Current.user, at: @used_at, amount:) unless params.key?(:product)
 
     @brand = @supply.brands.find(params[:product])
     return refused(t("supplies.brands.gone")) unless @brand
     return used_split(@supply.brands, @brand, amount) if split?(amount)
     return refused(t("supplies.used_more.too_few", left: helpers.supply_count(@supply, @brand.known))) if amount > @brand.known
-    Supplies::RecordCount.used_one(@supply, user: Current.user, amount:, product: @brand.key)
+    Supplies::RecordCount.used_one(@supply, user: Current.user, at: @used_at, amount:, product: @brand.key)
   end
 
   # Counted in pieces, bought in boxes of one size (Supplies::OpenBox): the menu's Tablets | Boxes sends
@@ -216,8 +219,8 @@ class Supplies::CountsController < ApplicationController
 
   # A Used on one line of the menu: a batch (with its purchase) or a brand
   def used_on(line, amount)
-    return Supplies::RecordCount.used_one(@supply, user: Current.user, amount:, product: line.key) unless line.is_a?(Supplies::Brands::Batch)
-    Supplies::RecordCount.used_one(@supply, user: Current.user, amount:, product: line.product, purchase: line.purchase, no_purchase: line.purchase.nil?)
+    return Supplies::RecordCount.used_one(@supply, user: Current.user, at: @used_at, amount:, product: line.key) unless line.is_a?(Supplies::Brands::Batch)
+    Supplies::RecordCount.used_one(@supply, user: Current.user, at: @used_at, amount:, product: line.product, purchase: line.purchase, no_purchase: line.purchase.nil?)
   end
 
   # An unsaved count carrying `message`, for respond_invalid
@@ -265,6 +268,13 @@ class Supplies::CountsController < ApplicationController
     end
   end
 
+  # A Used saved on a past day says which: "Yesterday: Used 1 · 12 → 11 left"
+  def on_day(text)
+    return text unless @used_at
+    day = @used_at.to_date == Date.yesterday ? t("supplies.used_when.yesterday") : l(@used_at.to_date, format: :supply_day)
+    t("supplies.used_when.on_day", day:, text:)
+  end
+
   def toast_text
     left = helpers.supply_left(@supply, @forecast)
     case @toast
@@ -277,7 +287,7 @@ class Supplies::CountsController < ApplicationController
       elsif (box = Supplies::OpenBox.for(@supply, @forecast)) then box_used_text(box, count)
       elsif @was then t("supplies.toast.used_one_was", was: helpers.number_with_delimiter(@was), left:, count:)
       else t("supplies.toast.used_one", left:, count:)
-      end
+      end.then { on_day(it) }
     when :counted then @was ? t("supplies.toast.counted_was", was: helpers.number_with_delimiter(@was), left:) : t("supplies.toast.counted", left:)
     when :fixed then @fix_text
     else t("supplies.toast.undone", left:)

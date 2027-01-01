@@ -120,6 +120,14 @@ module SuppliesHelper
   # green and shows the change, for as long as its ✓ line shows (used-line takes data-used-flash off).
   # In the list's Left column "~~8~~ → " goes before the number (supply_was_prefix); on a card and the
   # Forecast card a small chip "~~8~~ → 7" after its headline (supply_was_chip)
+  # Why a past day can't be picked for a Used (Supplies::UsedDay): "Pick Dec 20 or later: you restocked
+  # on Dec 20", or the 30 days when that's what stops it
+  def supply_used_day_refused(supply, limit = Supplies::UsedDay.limit(supply))
+    fixed = limit.fixed
+    return t("supplies.used_when.days_back", count: Supplies::UsedDay::DAYS_BACK) unless fixed && fixed.at.in_time_zone.to_date == limit.earliest
+    t("supplies.used_when.after_#{fixed.kind}", day: l(limit.earliest, format: :supply_day))
+  end
+
   def supply_used_flash(line) = ("data-used-flash" if line&.dig(:was))
 
   def supply_was_prefix(line)

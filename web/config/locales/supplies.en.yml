@@ -461,6 +461,25 @@ en:
       body: "Counted in pieces, %{item} has %{pieces}, one number that adds them up right."
       switch: "Count in pieces (%{count})"
       keep: "Keep %{left}"
+    used_when:
+      # The Used menu's "When?" (supplies/used_pick, Supplies::UsedDay): a Used you forgot to tap
+      question: "When?"
+      today: "Today"
+      yesterday: "Yesterday"
+      other: "Other day…"
+      day_label: "Day"
+      save_yesterday: "Save: used %{amount} yesterday"
+      save_on: "Save: used %{amount} on %{day}"
+      anyway_yesterday: "Save: used %{amount} yesterday anyway"
+      anyway_on: "Save: used %{amount} on %{day} anyway"
+      after_restock: "Pick %{day} or later: you restocked on %{day}."
+      after_count: "Pick %{day} or later: you counted it on %{day}."
+      days_back:
+        one: "Pick a day in the last %{count} day."
+        other: "Pick a day in the last %{count} days."
+      future: "Pick today or an earlier day."
+      pick_day: "Pick a day."
+      on_day: "%{day}: %{text}"
     used_pick:
       # "Which one did you use?" (supplies/used_pick): more than the line picked has, the rest from the next
       split: "Only %{left} in that one: %{parts}"

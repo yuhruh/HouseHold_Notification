@@ -4,7 +4,7 @@ require "test_helper"
 # render it here, in both languages, so a missing translation fails a test instead of reaching an inbox.
 class OwnerSummaryMailerTest < ActionMailer::TestCase
   test "the summary email has its lines, the link label and the link, in each language" do
-    { "en" => "Details and Resend:", "zh-TW" => "詳細資料與重新傳送：" }.each do |locale, label|
+    { "en" => "Details and Resend:", "zh-TW" => "詳細資料與重新寄送：" }.each do |locale, label|
       owner = users(:alex)
       owner.locale = locale
       mail = OwnerSummaryMailer.with(household: households(:home), owner:, title: "Our Home: 1 phone reminder may not have arrived",

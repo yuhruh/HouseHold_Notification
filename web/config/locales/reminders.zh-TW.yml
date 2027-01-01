@@ -192,7 +192,7 @@ zh-TW:
         one: "%{household}：1 則手機提醒可能沒送達"
         other: "%{household}：%{count} 則手機提醒可能沒送達"
       line: "%{who}：%{sentence}"
-      link: "詳細資料與重新傳送："
+      link: "詳細資料與重新寄送："
     story:
       phone: "手機"
       email: "電子郵件"
@@ -202,7 +202,7 @@ zh-TW:
         not_confirmed: "未確認"
         not_sent: "沒送出"
         waiting: "已重送 · 等手機回報"
-        resending: "重新傳送中"
+        resending: "重新寄送中"
         arrived_after_resend: "✓ 重送後已送達"
         arrived_late: "✓ 晚一點送達了"
         sent: "✓ 已送出"
@@ -235,10 +235,10 @@ zh-TW:
         push: "要重送，%{member} 需要先在手機上點「開啟通知」。"
         email: "要重送，需要 %{member} 的電子郵件地址。"
     index:
-      send_by_email: "改用電子郵件傳送"
+      send_by_email: "改用電子郵件寄送"
       resend_disabled:
-        email: "無法重新傳送：這位成員沒有電子郵件地址"
-        web_push: "無法重新傳送：沒有任何裝置啟用通知"
+        email: "無法重新寄送：這位成員沒有電子郵件地址"
+        web_push: "無法重新寄送：沒有任何裝置啟用通知"
       attempt:
         accepted: "推播服務已接受，等待裝置確認"
         rejected: "被拒絕"
@@ -246,7 +246,7 @@ zh-TW:
         error: "錯誤"
         no_receipt: "%{device} 一天內沒有回報收到"
       title: "提醒送達狀態"
-      intro: "無法送達的提醒，最新的在前。重新傳送時只會包含仍未繳的項目。"
+      intro: "無法送達的提醒，最新的在前。重新寄送時只會包含仍未繳的項目。"
       none: "所有提醒都已送達。"
       streak: "%{member} 已連續 3 次沒有收到%{channel}提醒。請他確認電子郵件地址，或在手機上打開 App 並點「啟用通知」。"
       resend: "重新寄送"
@@ -254,15 +254,15 @@ zh-TW:
       attempts:
         one: "嘗試 1 次"
         other: "嘗試 %{count} 次"
-      resent: "%{date} 已重新傳送"
+      resent: "%{date} 已重新寄送"
     resend:
-      sent_by_email: "已改用電子郵件傳送。"
-      queued: "正在重新傳送。"
-      too_soon: "這則提醒 10 分鐘內已重新傳送過。"
+      sent_by_email: "已改用電子郵件寄出。"
+      queued: "正在重新寄送。"
+      too_soon: "這則提醒 10 分鐘內已重新寄送過。"
       unavailable: "目前無法用這個方式傳送給這位成員。"
       nothing_left: "沒有需要提醒的項目：都已繳清。"
     resend_all:
-      queued: "正在重新傳送所有失敗的提醒。"
+      queued: "正在重新寄送所有失敗的提醒。"
   push_subscriptions:
     destroy:
       removed: "已移除裝置，之後不會再收到提醒。"

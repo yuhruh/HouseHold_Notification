@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.93.2"
+  date: 2027-01-01
+  en:
+    - "Traditional Chinese: resending a reminder says 重新寄送 throughout (重新寄送中, 已重新寄送), and sending by email instead says 改用電子郵件寄送 and 已改用電子郵件寄出."
+  zh-TW:
+    - "重新寄送提醒時的說明也一律用「重新寄送」（例如「重新寄送中」「已重新寄送」），「改用電子郵件寄送」的結果寫「已改用電子郵件寄出」。"
 - version: "1.93.1"
   date: 2027-01-01
   en:

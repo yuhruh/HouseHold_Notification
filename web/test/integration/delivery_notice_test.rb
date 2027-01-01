@@ -77,7 +77,7 @@ class DeliveryNoticeTest < ActionDispatch::IntegrationTest
       end
       assert_redirected_to notifications_path(open: "unread")
       follow_redirect!
-      assert_select "#notice", "正在重新傳送。"
+      assert_select "#notice", "正在重新寄送。"
       with_push { perform_enqueued_jobs(only: DeliverReminderJob) }
     end
     assert_equal "awaiting_receipt", push.reload.status

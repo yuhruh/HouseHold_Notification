@@ -1,0 +1,20 @@
+<%# What a search result and a shared link show (LinkedIn, LINE, Threads, Facebook): the public pages only,
+    in the page's language. ?lang= picks it for a post's link (Localization#link_locale) %>
+<% lang = I18n.locale.to_s %>
+<% description = t("meta.description") %>
+<% here = request.base_url + request.path %>
+<meta name="description" content="<%= description %>">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Household Tracker">
+<meta property="og:title" content="<%= content_for(:title) || t("meta.title") %>">
+<meta property="og:description" content="<%= description %>">
+<meta property="og:url" content="<%= here %>">
+<meta property="og:image" content="<%= image_url("og-#{lang}.png") %>">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="<%= t("meta.image_alt") %>">
+<meta property="og:locale" content="<%= lang == "en" ? "en_US" : "zh_TW" %>">
+<meta property="og:locale:alternate" content="<%= lang == "en" ? "zh_TW" : "en_US" %>">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="zh-TW" href="<%= here %>?lang=zh-TW">
+<link rel="alternate" hreflang="en" href="<%= here %>?lang=en">

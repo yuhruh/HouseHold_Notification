@@ -73,6 +73,13 @@ en:
         in_future: "can't be in the future"
         after_due: "can't be after the due date"
         card_number: "looks like a card number. Type a name such as \"CTBC card\", and only the last 4 digits under Last 4 Digits"
+  meta:
+    title: "Household Tracker: bills, spending and supplies for the whole home"
+    description: "Shared bills with reminders before they're due, everyday spending only you can see, supplies that tell you when to restock, and fuel for your car. Free, in English or 繁體中文. Try the demo without signing up."
+    image_alt: "Household Tracker: the bills, spending and supplies screens on a phone"
+  demo_sessions:
+    create:
+      unavailable: "The demo isn't available right now. Please try again later."
   auth:
     continue_with_google: "Continue With Google"
     or: "or"
@@ -164,6 +171,23 @@ en:
       body: "Open this link to set a new password. It works for %{minutes} minutes."
   pages:
     home:
+      page_title: "Household Tracker: bills, spending and supplies for the whole home"
+      headline: "Bills, spending and supplies, for the whole home"
+      lede: "Reminders before bills are due, everyday spending only you can see, and supplies that tell you when to restock. Free, in English or 繁體中文."
+      try_demo: "Try the demo: no sign-up"
+      demo_note: "Opens a shared sample home with made-up data. Other visitors see it too, so don't type anything private."
+      own: "Ready for your own home?"
+      screens:
+        title: "What it looks like"
+        bills:
+          title: "Bills: what to pay, what was paid"
+          alt: "The home screen: one bill 3 days overdue, one due in 10 days, and the bills recently paid"
+        spending:
+          title: "Spending: a calendar of your days"
+          alt: "Spending for December: NT$7,145 so far, with each day's total on a calendar"
+        supplies:
+          title: "Supplies: what runs out next"
+          alt: "Supplies: oat milk runs out around Jan 3, with Used 1 bottle and Restock buttons"
       signed_in_as: "Signed in as %{name}."
       households_coming: "Ledgers and bills are coming next."
       sign_out: "Sign Out"

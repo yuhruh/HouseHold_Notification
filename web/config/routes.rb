@@ -243,6 +243,8 @@ Rails.application.routes.draw do
   get "guide" => "pages#guide"
   get "about" => "abouts#show", as: :about
   get "features" => "pages#features"
+  post "demo" => "demo_sessions#create", as: :try_demo
+  get "sitemap.xml" => "pages#sitemap", as: :sitemap, defaults: { format: :xml }
   patch "locale" => "locales#update"
   patch "theme" => "themes#update"
   resource :supply_palette, only: :update

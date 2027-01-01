@@ -192,8 +192,22 @@ en:
           users: "People"
           active: "In use"
           unknown: "Unknown"
-          bots: "Bots"
-          bots_note: "🤖 Bots: crawlers, made-up browser names and pages nothing ran. Not counted as visitors."
+          set_aside:
+            one: "Also set aside, not counted as visitors: 1 bot ▾"
+            other: "Also set aside, not counted as visitors: %{count} bots ▾"
+          bot_reasons:
+            untouched:
+              one: "1 ran the page but never touched it (no scroll, tap, click or key)"
+              other: "%{count} ran the page but never touched it (no scroll, tap, click or key)"
+            said:
+              one: "1 said it was a bot, or faked a browser name"
+              other: "%{count} said they were bots, or faked a browser name"
+            never_ran:
+              one: "1 never ran the page"
+              other: "%{count} never ran the page"
+            earlier:
+              one: "1 from before the reasons were kept"
+              other: "%{count} from before the reasons were kept"
           visitors: "Visitors"
           map_title: "Map"
           map_users: "Where people are"

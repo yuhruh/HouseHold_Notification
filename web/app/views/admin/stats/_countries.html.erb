@@ -30,15 +30,18 @@
             <td class="py-1 pr-3 text-right"><%= row[:visitors] %></td><td class="py-1 pr-3 text-right"><%= row[:tried_demo] %></td><td class="py-1 text-right"><%= row[:signed_up] %></td>
           </tr>
         <% end %>
-        <% if (bots = s.bots).positive? %>
-          <tr class="border-t-2 border-dashed border-mauve-300 text-gray-600" data-testid="countries-bots">
-            <td class="py-1 pr-3 whitespace-nowrap">🤖 <%= t("admin.stats.show.countries.bots") %></td><td class="py-1 pr-3"></td>
-            <td class="py-1 pr-3 text-right">–</td><td class="py-1 pr-3 text-right">–</td>
-            <td class="py-1 pr-3 text-right"><%= bots %></td><td class="py-1 pr-3 text-right">–</td><td class="py-1 text-right">–</td>
-          </tr>
-        <% end %>
       </tbody>
     </table>
   </div>
-  <% if bots.positive? %><p class="text-xs text-gray-600"><%= t("admin.stats.show.countries.bots_note") %></p><% end %>
+  <%# Set aside, not people: one grey line under the table, opened for why (S1) %>
+  <% if (bots = s.bots).positive? %>
+    <details class="text-xs text-gray-600" data-testid="countries-bots">
+      <summary class="cursor-pointer"><%= t("admin.stats.show.countries.set_aside", count: bots) %></summary>
+      <ul class="mt-1 list-disc space-y-0.5 pl-5">
+        <% s.bots_by_reason.each do |reason, n| %>
+          <li data-bot-reason="<%= reason %>"><%= t("admin.stats.show.countries.bot_reasons.#{reason}", count: n) %></li>
+        <% end %>
+      </ul>
+    </details>
+  <% end %>
 <% end %>

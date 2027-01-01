@@ -1,7 +1,8 @@
 # One view of a public page by someone not signed in (VisitTracking). No IP address: visitor_hash
 # counts one visitor once a day. Each page is given a beacon token (beacon_for) and reports back with
 # it as soon as it opens, then again whenever it's hidden or left, with its seconds in view and the
-# browser's time zone (visit_controller.js, PageVisitsController). A page opened from a prefetch has no
+# browser's time zone (visit_controller.js, PageVisitsController). engaged: the page was scrolled, tapped,
+# clicked or typed in (false until then; nil on visits from before this was asked, counted as before). A page opened from a prefetch has no
 # row until that first report, which creates it. A row that never reports back was fetched by something
 # that didn't run the page (a bot), and bot rows (bot: true) come from bots that say so or fake a browser:
 # Stats counts neither as a visitor. Deleted after 90 days (Analytics::Warehouse.prune); the
@@ -29,7 +30,7 @@ class PageVisit < ApplicationRecord
     return unless data.is_a?(Hash) && data["beacon_key"].present? && PAGES.include?(data["page"])
 
     find_by(beacon_key: data["beacon_key"]) || create!(beacon_key: data["beacon_key"], visited_on: Date.parse(data["visited_on"]),
-      page: data["page"], source: data["source"].presence || "direct", device: data["device"].presence || "computer",
+      page: data["page"], source: data["source"].presence || "direct", device: data["device"].presence || "computer", engaged: false,
       visitor_hash: visitor_hash.call(Date.parse(data["visited_on"])))
   rescue ActiveRecord::RecordNotUnique
     find_by(beacon_key: data["beacon_key"])
@@ -39,13 +40,15 @@ class PageVisit < ApplicationRecord
 
   def self.verifier = Rails.application.message_verifier(:page_visit_beacon)
 
-  # From a report: seconds only go up (0 counts: the page reported back), the zone is set once
-  def record_view!(seconds:, time_zone:)
+  # From a report: seconds only go up (0 counts: the page reported back), the zone is set once, and
+  # engaged goes from false to true once (never on an older visit, whose engaged is nil)
+  def record_view!(seconds:, time_zone:, engaged: false)
     seconds = Integer(seconds.to_s, exception: false)&.clamp(0, MAX_SECONDS)
     zone = self.class.time_zone(time_zone)
     changes = {}
     changes[:seconds] = seconds if seconds && (self.seconds.nil? || seconds > self.seconds)
     changes[:time_zone] = zone if zone && self.time_zone.nil?
+    changes[:engaged] = true if engaged && self.engaged == false
     update_columns(changes) if changes.any?
   end
 

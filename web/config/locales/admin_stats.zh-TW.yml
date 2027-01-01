@@ -192,8 +192,22 @@ zh-TW:
           users: "使用者"
           active: "有在用"
           unknown: "不知道"
-          bots: "機器人"
-          bots_note: "🤖 機器人：爬蟲、假的瀏覽器名稱，以及沒有執行頁面的抓取，不算訪客。"
+          set_aside:
+            one: "另外排除、不算訪客：%{count} 個機器人 ▾"
+            other: "另外排除、不算訪客：%{count} 個機器人 ▾"
+          bot_reasons:
+            untouched:
+              one: "%{count} 個執行了頁面，但完全沒碰（沒有捲動、點按或打字）"
+              other: "%{count} 個執行了頁面，但完全沒碰（沒有捲動、點按或打字）"
+            said:
+              one: "%{count} 個自稱機器人，或用了假的瀏覽器名稱"
+              other: "%{count} 個自稱機器人，或用了假的瀏覽器名稱"
+            never_ran:
+              one: "%{count} 個沒有執行頁面"
+              other: "%{count} 個沒有執行頁面"
+            earlier:
+              one: "%{count} 個在開始記錄原因之前"
+              other: "%{count} 個在開始記錄原因之前"
           visitors: "訪客"
           map_title: "地圖"
           map_users: "使用者在哪裡"

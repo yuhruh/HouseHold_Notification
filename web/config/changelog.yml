@@ -3,6 +3,16 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.94.0"
+  date: 2027-01-01
+  en:
+    - "A new home page for visitors: what the app does, three real screens, and Try the demo, which opens the shared demo home in one tap without signing up. The “for invited members only” line is gone."
+    - "Shared links now show a preview with a title, a description and a picture (LinkedIn, LINE, Threads, Facebook), in English or 繁體中文, and search engines get a sitemap."
+    - "Admin › Stats: a visitor counts as a person only once they scroll, tap, click or type on the page, so scanners that load pages in a real browser no longer count as visitors. Bots move out of the Countries table into one grey line you can open, split by why they were set aside."
+  zh-TW:
+    - "訪客看到的首頁換新了：說明 App 能做什麼、三張實際畫面，還有「試用示範帳號」，一鍵就能打開共用的範例家庭，不用註冊。「僅限受邀成員」那行拿掉了。"
+    - "分享連結現在會顯示預覽（標題、說明和圖片），LinkedIn、LINE、Threads、Facebook 都看得到，中英文各一份；搜尋引擎也有網站地圖可以讀。"
+    - "管理 › 使用統計：訪客要在頁面上捲動、點按或打字過才算真人，所以用真的瀏覽器載入頁面的掃描程式不再算成訪客。機器人從「國家」表格移到表格下方一行灰字，點開可以看各種排除原因。"
 - version: "1.93.2"
   date: 2027-01-01
   en:

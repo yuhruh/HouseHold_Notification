@@ -125,6 +125,25 @@ class VisitTrackingTest < ActionDispatch::IntegrationTest
     assert_equal 1, PageVisit.count
   end
 
+  test "a visit is a person's only once the page is touched: engaged=1 marks it and its journey, once" do
+    browse root_path
+    token = beacon_id
+    post page_visits_path, params: { visit: token, seconds: 0, tz: "Asia/Taipei" }
+    visit = PageVisit.sole
+    journey = SignupJourney.sole
+    assert_equal [ false, false ], [ visit.engaged, journey.engaged ], "ran, but not touched yet"
+
+    post page_visits_path, params: { visit: token, seconds: 3, tz: "Asia/Taipei", engaged: "1" }
+    assert_equal [ true, true ], [ visit.reload.engaged, journey.reload.engaged ]
+    post page_visits_path, params: { visit: token, seconds: 9 }
+    assert visit.reload.engaged, "a later report without engaged doesn't take it back"
+
+    # a visit from before this was asked (engaged nil) stays nil, and keeps being counted as before
+    old = PageVisit.create!(visited_on: Date.current, page: "home", source: "direct", device: "phone", visitor_hash: "old", seconds: 4)
+    old.record_view!(seconds: 5, time_zone: "Asia/Taipei", engaged: true)
+    assert_nil old.reload.engaged
+  end
+
   test "the beacon is taken for 12 hours, so a tab left open overnight still counts" do
     browse features_path
     token = beacon_id

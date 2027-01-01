@@ -2,7 +2,9 @@
 # where it came from, and when it first saw Features, the Guide, the demo and Sign up. Anonymous until
 # the person signs up; then it's theirs (user_id) and goes when the account is deleted. One that never
 # signs up is deleted after 90 days (Analytics::Warehouse.prune). Steps after signing up aren't kept.
-# reported_at: one of its pages reported back, so a browser ran it; without it, Stats counts it as a bot's
+# reported_at: one of its pages reported back, so a browser ran it; without it, Stats counts it as a bot's.
+# engaged: one of its pages was touched (false until then, nil on journeys from before this was asked);
+# a journey that stays false is a bot's too, unless it tried the demo or signed up
 class SignupJourney < ApplicationRecord
   belongs_to :user, optional: true
 
@@ -23,6 +25,8 @@ class SignupJourney < ApplicationRecord
     changes[:time_zone] = zone if zone && time_zone.nil?
     update_columns(changes) if changes.any?
   end
+
+  def engaged! = (update_column(:engaged, true) if engaged == false)
 
   # The person signed up (by email or Google): the journey is theirs, and its source is their signup_source
   def signed_up!(user)

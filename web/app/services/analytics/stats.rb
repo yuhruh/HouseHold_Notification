@@ -180,6 +180,14 @@ module Analytics
     # and pages that never reported back. Shown on their own, never as visitors
     def bots = FctPageVisit.where(date_key: keys, is_bot: true).pick(Arel.sql("count(DISTINCT (date_key, visitor_hash))")).to_i
 
+    # The same, by why they were set aside (fct_page_visit.bot_reason): said, never_ran, untouched, and
+    # "earlier" for rows built before the reason was kept. Biggest first, empty ones left out
+    def bots_by_reason
+      FctPageVisit.where(date_key: keys, is_bot: true).group(:bot_reason)
+        .pluck(:bot_reason, Arel.sql("count(DISTINCT (date_key, visitor_hash))"))
+        .map { [ it[0] || "earlier", it[1] ] }.sort_by { -it[1] }.to_h
+    end
+
     # Countries: people (signed up so far and active in the period), and the period's visitors,
     # demo tries and sign-ups. nil is "unknown": a page that reported back without a time zone in a country
     def countries

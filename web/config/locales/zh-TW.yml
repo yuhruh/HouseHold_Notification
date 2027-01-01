@@ -73,6 +73,13 @@ zh-TW:
         in_future: "不能是未來的日期"
         after_due: "不能晚於到期日"
         card_number: "看起來像卡號。名稱請填例如「中信卡」，卡號只要在「末四碼」填末四碼"
+  meta:
+    title: "Household Tracker：帳單、花費和日用品，全家一起管"
+    description: "全家共用的帳單，到期前提醒；只有自己看得到的日常花費；日用品快用完時提醒補貨；還有車子的油錢。免費，中英文都可以，不用註冊就能試用示範帳號。"
+    image_alt: "Household Tracker：手機上的帳單、花費和日用品畫面"
+  demo_sessions:
+    create:
+      unavailable: "示範帳號目前無法使用，請稍後再試。"
   auth:
     continue_with_google: "使用 Google 繼續"
     or: "或"
@@ -164,6 +171,23 @@ zh-TW:
       body: "請打開這個連結設定新密碼，連結 %{minutes} 分鐘內有效。"
   pages:
     home:
+      page_title: "Household Tracker：帳單、花費和日用品，全家一起管"
+      headline: "帳單、花費和日用品，全家一起管"
+      lede: "帳單到期前提醒、只有自己看得到的日常花費，還有日用品快用完時提醒你補貨。免費，中英文都可以。"
+      try_demo: "試用示範帳號，不用註冊"
+      demo_note: "會打開一個共用的範例家庭，資料都是假的。其他訪客也看得到，請不要輸入私人資料。"
+      own: "想開始管自己的家了嗎？"
+      screens:
+        title: "看起來像這樣"
+        bills:
+          title: "帳單：該繳什麼、繳過什麼"
+          alt: "首頁：一筆帳單已逾期 3 天、一筆 10 天後到期，以及最近繳過的帳單"
+        spending:
+          title: "花費：每天花多少，一看就知道"
+          alt: "12 月的花費：目前 NT$7,145，月曆上有每天的金額"
+        supplies:
+          title: "日用品：什麼快用完了"
+          alt: "日用品：Oat milk 約 1 月 3 日用完，旁邊有「用掉 1 瓶」和「補貨」按鈕"
       signed_in_as: "已登入：%{name}"
       households_coming: "帳本與帳單功能即將推出。"
       sign_out: "登出"

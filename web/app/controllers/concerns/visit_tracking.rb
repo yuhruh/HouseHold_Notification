@@ -5,7 +5,8 @@
 #   A bot (one that says so, or a made-up browser name) gets a row marked bot, once a day per page, and
 #   no journey: Stats shows how many, never as visitors.
 #   Every other page is given a beacon token; its visit_controller.js reports back with it as soon as it
-#   opens (PageVisitsController). A prefetch (Turbo fetching a link on hover) gets no row: if the page is
+#   opens (PageVisitsController), and again at the first scroll, tap, click or key press: only then is
+#   it a person's (engaged). Scanners that run pages in a real browser load them but don't touch them. A prefetch (Turbo fetching a link on hover) gets no row: if the page is
 #   then opened, its first report creates the visit and marks the journey's step.
 # A failure here never breaks the page: it's reported and the page goes on.
 module VisitTracking
@@ -32,7 +33,7 @@ module VisitTracking
       @visit_beacon = PageVisit.beacon_for(attrs)
       return if prefetch_request?
 
-      visit = PageVisit.create!(**attrs, visitor_hash:)
+      visit = PageVisit.create!(**attrs, visitor_hash:, engaged: false)
       journey = current_journey || start_journey(page, visit)
       journey.reached!(page)
     rescue ActiveRecord::ActiveRecordError => e
@@ -58,7 +59,7 @@ module VisitTracking
 
     def start_journey(page, visit)
       SignupJourney.create!(token: SecureRandom.base58(24), source: visit.source, landing: page, device: visit.device,
-        first_seen_at: Time.current).tap do |journey|
+        first_seen_at: Time.current, engaged: false).tap do |journey|
         cookies.signed[JOURNEY_COOKIE] = { value: journey.token, expires: 90.days, httponly: true, same_site: :lax }
       end
     end

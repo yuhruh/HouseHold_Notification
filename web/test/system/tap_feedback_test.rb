@@ -33,34 +33,33 @@ class TapFeedbackTest < ActionDispatch::SystemTestCase
     cdp("Page.removeScriptToEvaluateOnNewDocument", identifier: @newer) if @newer
   end
 
-  test "✓ Save turns into Saving… with both buttons off until the answer, and the line stays" do
+  test "Save in the Used menu turns into Saving… with ✕ off until the answer" do
     row = "#row_supply_#{paper.id}"
     sign_in
     visit household_supplies_path(households(:home), tab: "all")
-    find("button[aria-label='Used 1 pack: Toilet paper']").click
+    find("summary[aria-label='Used 1 pack: Toilet paper']").click
     network(latency: 1500)
-    within(row) { click_on "✓ Save" }
+    within(row) { click_on "Save: used 1 pack" }
 
     within(row) do
-      assert_selector "[data-used-ask-target=panel]:not([hidden]) button[aria-busy=true][disabled]", text: "Saving…", wait: 0.3
+      assert_selector "button[type=submit][aria-busy=true]", text: "Saving…", wait: 0.3
       assert_selector "button[aria-label=Cancel][disabled]"
-      assert_no_selector "button", text: "Used 1 pack", visible: true # the old buttons don't come back while it waits
     end
     assert_selector "#{row}[data-used-flash] [role=status]", text: "Used 1 · 8 → 7 packs left", wait: 10
     assert_no_selector "#{row} button[aria-busy]"
     assert_equal 7, paper.reload.level
   end
 
-  test "Saving fails (offline): the line stays, ✓ Save is back on and says it couldn't save" do
+  test "Saving fails (offline): the menu stays open, Save is back on and says it couldn't save" do
     row = "#row_supply_#{paper.id}"
     sign_in
     visit household_supplies_path(households(:home), tab: "all")
-    find("button[aria-label='Used 1 pack: Toilet paper']").click
+    find("summary[aria-label='Used 1 pack: Toilet paper']").click
     network(offline: true)
-    within(row) { click_on "✓ Save" }
+    within(row) { click_on "Save: used 1 pack" }
 
     within(row) do
-      assert_selector "button[data-used-ask-target=yes]:not([disabled])", text: "Couldn't save · Try again", wait: 10
+      assert_selector "details[open] button[type=submit]:not([disabled])", text: "Couldn't save · Try again", wait: 10
       assert_selector "button[aria-label=Cancel]:not([disabled])"
     end
     network

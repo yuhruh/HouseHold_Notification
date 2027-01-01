@@ -90,30 +90,48 @@ class SupplyUnitsTest < ActionDispatch::IntegrationTest
     assert_empty Supplies::Alerts.call(@home, today: @home.today + 2).select { it.kind == :open_box }, "once"
   end
 
-  test "Used 1 box as the main button: the ⌄ menu swaps it, and with a part-used box it asks which box" do
+  test "錠 | 盒 in the Used menu: boxes take the open box's rest first, the one saved with becomes the button" do
     item = tablets(left: 102)
+    counts = household_supply_counts_path(@home, item)
     get household_supply_path(@home, item)
     assert_select "[data-tip=used_one]", /1 錠/
-    assert_select "button[data-used-button][name=takes][value=pack][formaction=?]", household_supply_used_button_path(@home, item)
-
-    post household_supply_used_button_path(@home, item), params: { takes: "pack" }, as: :turbo_stream
-    assert item.reload.used_takes_pack
-    assert_select "[data-tip=used_one]", /1 盒/
-    assert_select "[data-open-box-line]", /按鈕已改成「用掉 1 盒」/
-
-    get household_supply_path(@home, item)
-    assert_select "form[data-action~='submit->used-ask#ask'] input[name=amount][value='12']", 1, "the main button: finish the open box (12 left)"
-    assert_select "[data-used-ask-target=panel]" do
-      assert_select "form input[name=amount][value='12']", 1
-      assert_select "form input[name=amount][value='30']", 1
-      assert_select "button", /用完開封的那盒/
-      assert_select "button", /用了整整一盒新的/
+    assert_select "form[data-controller=used-pick][data-used-pick-size-value='30'][data-used-pick-first-value='12']" do
+      assert_select "input[name=unit][value=piece][checked]", 1
+      assert_select "input[name=unit][value=pack]:not([checked])", 1
+      assert_select "label", /盒（30）/
+      # 3 boxes + 12 in the open one: in boxes it asks which one was first
+      assert_select "[data-used-pick-target=boxes][hidden]" do
+        assert_select "input[name=box][value=open][checked][data-pieces='12']", 1
+        assert_select "input[name=box][value=new][data-pieces='30']", 1
+        assert_select "*", /用完開封的那盒/
+        assert_select "*", /用了整整一盒新的/
+      end
+      assert_select "button[data-used-button]", 0, "no ⇄ swap line any more"
     end
-    post household_supply_counts_path(@home, item), params: { used_one: 1, amount: 30 }, as: :turbo_stream
-    assert_equal 72, item.reload.level
 
-    patch household_supply_path(@home, item), params: { supply: { used_takes_pack: "0" } }
-    refute item.reload.used_takes_pack, "Edit item's setting turns it back"
+    # A whole new box: 30, and 盒 is the button from now on
+    post counts, params: { used_one: 1, amount: 1, unit: "pack", box: "new" }, as: :turbo_stream
+    assert_equal [ 72, true ], [ item.reload.level, item.used_takes_pack ]
+    assert_select "turbo-stream[target=forecast_supply_#{item.id}] [data-tip=used_one]", /1 盒/
+    get household_supply_path(@home, item)
+    assert_select "input[name=unit][value=pack][checked]", 1
+    assert_select "[data-used-pick-target=boxes]:not([hidden])", 1
+
+    # 2 boxes with 12 left in the open one: 12 + 30
+    post counts, params: { used_one: 1, amount: 2, unit: "pack" }, as: :turbo_stream
+    assert_equal 30, item.reload.level
+    # More boxes than there are: refused, the button stays
+    assert_no_difference -> { item.counts.count } do
+      post counts, params: { used_one: 1, amount: 2, unit: "pack" }, as: :turbo_stream
+    end
+    assert_response :unprocessable_content
+    assert item.reload.used_takes_pack
+    # In 錠: the button goes back to 錠
+    post counts, params: { used_one: 1, amount: 3, unit: "piece" }, as: :turbo_stream
+    assert_equal [ 27, false ], [ item.reload.level, item.used_takes_pack ]
+
+    patch household_supply_path(@home, item), params: { supply: { used_takes_pack: "1" } }
+    assert item.reload.used_takes_pack, "Edit item's setting sets it too"
     get edit_household_supply_path(@home, item)
     assert_select "input[type=radio][name='supply[used_takes_pack]']", 2
   end
@@ -143,7 +161,7 @@ class SupplyUnitsTest < ActionDispatch::IntegrationTest
     assert_select "[data-count-inside]", 0
 
     get household_supply_path(@home, item)
-    assert_select "button[data-used-button][value=piece]", /用掉 1 個/, "now the menu swaps, like any open-box item"
+    assert_select "input[name=unit][value=pack][checked]", 1, "now the menu has 個 | 盒, like any open-box item"
     post household_supply_counts_path(@home, item), params: { used_one: 1, amount: 30 }, as: :turbo_stream
     post household_supply_counts_path(@home, item), params: { used_one: 1 }, as: :turbo_stream
     assert_equal 89, item.reload.level, "a whole box, then 1 piece"

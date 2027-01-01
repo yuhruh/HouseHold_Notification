@@ -1,6 +1,6 @@
 require "test_helper"
 
-# An item counted in boxes, bought in boxes of 30 pieces: the Used ⌄ menu's amber "Count the 30 pieces
+# An item counted in boxes, bought in boxes of 30 pieces: the Used menu's amber "Count the 30 pieces
 # in a box too" (Supplies::UsedButtonsController, count=pieces) on the All list and on the item page,
 # "Used 1 box" staying the button, and Undo back to boxes
 class SupplyCountInsideSystemTest < ActionDispatch::SystemTestCase
@@ -25,7 +25,7 @@ class SupplyCountInsideSystemTest < ActionDispatch::SystemTestCase
     page.driver.browser.manage.window.resize_to(1280, 900)
     visit household_supplies_path(@home, tab: "all")
     row = find("##{ActionView::RecordIdentifier.dom_id(@item, :row)}")
-    row.find("summary[aria-label='Used more than 1: Black maca']").click
+    row.find("summary[aria-label='Used 1 box: Black maca']").click
     assert_selector "[data-count-inside]", text: "4 boxes · 120 pieces. “Used 1 box” stays the button."
     page.scroll_to(find("[data-count-inside]"), align: :center) if SHOTS
     shot "11-list-menu"
@@ -44,18 +44,27 @@ class SupplyCountInsideSystemTest < ActionDispatch::SystemTestCase
     page.driver.browser.manage.window.resize_to(390, 844)
   end
 
-  test "phone item page: switch from the menu, then Used 1 box and Used 1 piece work as an open box" do
+  test "phone item page: switch from the menu, then Pieces | Boxes in the menu work as an open box" do
     visit household_supply_path(@home, @item)
-    find("summary[aria-label='Used more than 1: Black maca']").click
+    find("summary[aria-label='Used 1 box: Black maca']").click
     find("[data-count-inside]").click
     assert_selector "[data-open-box-line]", text: "Counting what's inside too: 4 boxes · 120 pieces", wait: 5
     shot "13-page-switched"
 
-    find("summary[aria-label='Used more than 1: Black maca']").click
-    click_on "⇄ Make “Used 1 piece” the button"
-    assert_selector "[data-tip=used_one]", text: "Used 1 piece", wait: 5
-    click_on "Used 1 piece"
-    click_on "✓ Save"
+    # Pieces, this time: the button follows
+    find("summary[aria-label='Used 1 box: Black maca']").click
+    find("label", text: "Pieces").click
+    assert_selector "label", text: "How many pieces did you use?"
+    click_on "Save: used 1 piece"
     assert_selector "[data-open-box]", text: "3 boxes + 29 pieces in the open box", wait: 5
+    assert_selector "[data-tip=used_one]", text: "Used 1 piece"
+
+    # Boxes: the open one is part used, so it asks which; finishing it takes its 29
+    find("summary[aria-label='Used 1 piece: Black maca']").click
+    find("label", text: "Boxes (30)").click
+    assert_selector "label", text: "Finished the open box"
+    click_on "Save: used 1 box"
+    assert_selector "[data-open-box]", text: "3 boxes", wait: 5
+    assert_equal 90, @item.reload.level
   end
 end

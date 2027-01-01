@@ -83,6 +83,17 @@ module SuppliesHelper
     t("supplies.actions.used_one", amount: box ? unit_count(supply.packed_in, 1) : supply_count(supply, 1))
   end
 
+  # What this item's Used usually takes, for "More than usual" in the Used menu (used-pick): the number
+  # used most often in its last 10 Used (the smaller one on a tie) and the most at once among them. Nothing
+  # before it has 3 Used, so a new item never warns
+  def supply_usual_use(supply)
+    used = supply.counts.select { it.used_one? && it.persisted? }.max_by(10) { [ it.counted_at, it.id ] }
+    return if used.size < 3
+
+    amounts = used.map(&:used_count)
+    [ amounts.tally.max_by { |amount, times| [ times, -amount ] }.first, amounts.max ]
+  end
+
   # Counted in pieces, bought in boxes of one size (Supplies::OpenBox): "3 boxes + 12 tablets in the
   # open box", "3 boxes", "12 tablets in the open box" ("~" first when it's an estimate)
   def supply_box_left(box)

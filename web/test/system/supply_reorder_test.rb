@@ -23,7 +23,7 @@ class SupplyReorderTest < ActionDispatch::SystemTestCase
   # Dish soap runs out in ~20 days and Toilet paper in ~24, both OK. One pack fewer and Toilet paper
   # runs out in ~12 days: Restock soon, so it belongs above Dish soap and on To Buy. The row holds still
   # while its ✓ line shows (8 seconds), then moves
-  test "All: Used 1 asks, shows a ✓ line on the row, then moves the row; Undo on the line takes it back" do
+  test "All: Used 1 opens how many, shows a ✓ line on the row, then moves the row; Undo on the line takes it back" do
     home = households(:home)
     soap = supply("Dish soap", "bottle", 1, 20)
     paper = supply("Toilet paper", "pack", 2, 12)
@@ -34,17 +34,16 @@ class SupplyReorderTest < ActionDispatch::SystemTestCase
     visit household_supplies_path(home, tab: "all")
     assert_selector "#row_supply_#{soap.id} ~ #{row}"
 
-    find("button[aria-label='Used 1 pack: Toilet paper']").click
+    find("summary[aria-label='Used 1 pack: Toilet paper']").click
     within(row) do
-      assert_selector "[data-used-ask-question]", text: "Used 1 pack? 2 → 1 left"
-      assert_no_selector "a[data-hide-while-asking]", text: "Details"
+      assert_selector "[data-used-pick-target=after]", text: "2 → 1 left"
       find("button[aria-label=Cancel]").click
-      assert_selector "a", text: "Details"
+      assert_no_selector "details[open]"
     end
     assert_equal 2, paper.reload.level, "Cancel saves nothing"
 
-    find("button[aria-label='Used 1 pack: Toilet paper']").click
-    within(row) { click_on "✓ Save" }
+    find("summary[aria-label='Used 1 pack: Toilet paper']").click
+    within(row) { click_on "Save: used 1 pack" }
     assert_selector "#{row} [role=status]", text: "Used 1 · 2 → 1 pack left", wait: 5
     assert_selector "#{row}[data-used-flash] [data-used-was]", text: "2 →", visible: true
     assert_no_selector "#supply_toast *"
@@ -57,8 +56,8 @@ class SupplyReorderTest < ActionDispatch::SystemTestCase
     assert_no_selector to_buy_count
     assert_equal 2, paper.reload.level
 
-    find("button[aria-label='Used 1 pack: Toilet paper']").click
-    within(row) { click_on "✓ Save" }
+    find("summary[aria-label='Used 1 pack: Toilet paper']").click
+    within(row) { click_on "Save: used 1 pack" }
     assert_selector "#{row} [role=status]", text: "Used 1 · 2 → 1 pack left", wait: 5
     assert_selector "#{row} ~ #row_supply_#{soap.id}", wait: 10
     assert_no_selector "#{row}[data-used-flash]"
@@ -78,8 +77,8 @@ class SupplyReorderTest < ActionDispatch::SystemTestCase
     assert_selector "h2", text: "Buy In The Next 7 Days (1)"
     assert_no_selector "h2", text: "Out Or Buy Now"
 
-    find("button[aria-label='Used 1 box: Oat milk']").click
-    click_on "✓ Save"
+    find("summary[aria-label='Used 1 box: Oat milk']").click
+    click_on "Save: used 1 box"
     assert_selector "#card_supply_#{milk.id} [role=status]", text: "Used 1 · 2 → 1 box left", wait: 5
     assert_selector "h2", text: "Out Or Buy Now (1)", wait: 10
     assert_no_selector "h2", text: "Buy In The Next 7 Days"

@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.93.0"
+  date: 2027-01-01
+  en:
+    - "Supplies: Used is one button on every item, with no ▾ beside it. It opens the same menu everywhere: how many (− 1 + or type it), what's left after, and ✕ / “Save: used 1 bottle”. Items with two brands or batches still ask “Which one did you use?” first. Items counted in pieces and bought in boxes get Tablets | Boxes above the number, for this Used; the button then says the one you saved with. Typing more than you usually use at once shows an amber note with “Use 1 instead”, and Save says “Save: used 6 bottles anyway”. Near the bottom of the window, the menu now opens whole in the middle, so Save no longer covers the number."
+  zh-TW:
+    - "用品：每個項目的「用掉」都只有一個按鈕，旁邊不再有 ▾。按下去都是同一個選單：用掉幾個（− 1 ＋ 或直接輸入）、之後剩多少，以及 ✕ 和「記下：用掉 1 瓶」。有兩個品牌或兩批的項目，仍會先問「用掉的是哪一個？」。以顆計算、整盒買的項目，數量上方有「顆｜盒」可選，只用在這一次；之後按鈕會顯示你記下時用的那一個。輸入的數量比平常一次用的多時，會出現橘色提醒並可「改成用掉 1」，儲存按鈕會寫「仍要記下：用掉 6 瓶」。選單靠近視窗底部時，現在會整個顯示在畫面中間，儲存按鈕不會再蓋住數量。"
 - version: "1.92.1"
   date: 2026-12-31
   en:

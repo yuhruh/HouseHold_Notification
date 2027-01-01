@@ -1,4 +1,5 @@
-# −1 Used one (`amount`: Used 3 from "Used 1 ▾", or `other`, the number typed there; 1 when not given)
+# −1 Used one (`amount`: how many, from the Used menu's − 1 +, or `other` from the item page's brand lines; 1
+# when not given; in boxes with `unit=pack`)
 # and "I have N left". From the list or the item page the row and Forecast card update in place (Turbo
 # Stream), with a ✓ line under the buttons after Used, else a toast, that can Undo; Undo deletes that count. With several brands in
 # stock, −1 comes with the brand picked (`product`) and the count with a number for each brand
@@ -18,6 +19,8 @@ class Supplies::CountsController < ApplicationController
     end
     return respond_invalid unless @count.persisted?
 
+    # Saved in boxes or in tablets (the menu's Tablets | Boxes): the button says that one from now on
+    @supply.update!(used_takes_pack: @takes_pack) unless @takes_pack.nil? || @supply.used_takes_pack == @takes_pack
     @supply.reload
     @forecast = @supply.forecast
     @toast = params[:used_one].present? ? :used_one : :counted
@@ -142,6 +145,7 @@ class Supplies::CountsController < ApplicationController
     pick_line
     amount = params.key?(:amount) || params.key?(:other) ? whole(params[:other].presence || params[:amount]) : 1
     return refused(t("supplies.used_more.whole")) unless amount.is_a?(Integer) && amount.positive?
+    amount = in_pieces(amount) if params[:unit].present?
     return refused(t("supplies.used_more.too_many", left: helpers.supply_count(@supply, @supply.level))) if amount > 1 && amount > @supply.level
     return used_one_of_batch(amount) if params.key?(:batch)
     return Supplies::RecordCount.used_one(@supply, user: Current.user, amount:) unless params.key?(:product)
@@ -151,6 +155,21 @@ class Supplies::CountsController < ApplicationController
     return used_split(@supply.brands, @brand, amount) if split?(amount)
     return refused(t("supplies.used_more.too_few", left: helpers.supply_count(@supply, @brand.known))) if amount > @brand.known
     Supplies::RecordCount.used_one(@supply, user: Current.user, amount:, product: @brand.key)
+  end
+
+  # Counted in pieces, bought in boxes of one size (Supplies::OpenBox): the menu's Tablets | Boxes sends
+  # `unit` (piece or pack). In boxes, the first one is the open box's rest when one is open and part used
+  # (or a whole new box, `box=new`, when they say so), each after it a whole box: 2 boxes with 12 tablets
+  # left in the open one is 12 + 30
+  def in_pieces(amount)
+    box = Supplies::OpenBox.for(@supply, @supply.forecast)
+    return amount unless box
+
+    @takes_pack = params[:unit] == "pack"
+    return amount unless @takes_pack
+
+    first = params[:box] == "new" ? box.size : box.box_amount
+    first + (amount - 1) * box.size
   end
 
   # "Which one did you use?" sends its radio line as `line`: "batch:<id>" or "product:<key>"

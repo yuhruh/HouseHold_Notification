@@ -70,21 +70,21 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     # The cards are on To Buy and Favorites
     [ paper, soap ].each { it.favorites.create!(user: users(:alex)) }
     get household_supplies_path(@home, tab: "favorites")
-    assert_select "#card_supply_#{paper.id} button[aria-label='Toilet paper 用掉 1 捲']", "用掉 1 捲"
-    assert_select "#card_supply_#{soap.id} button[aria-label='Dish soap 用掉 1 包']", "用掉 1 包"
+    assert_select "#card_supply_#{paper.id} summary[aria-label='Toilet paper 用掉 1 捲']", "用掉 1 捲"
+    assert_select "#card_supply_#{soap.id} summary[aria-label='Dish soap 用掉 1 包']", "用掉 1 包"
     get household_supplies_path(@home, tab: "all")
-    assert_select "#row_supply_#{paper.id} button", "用掉 1 捲"
+    assert_select "#row_supply_#{paper.id} summary", "用掉 1 捲"
     assert_select "#row_supply_#{paper.id} p", "資料不足 · 按「用掉 1 捲」或更新數量"
-    assert_select "#row_supply_#{soap.id} button", "用掉 1 包"
+    assert_select "#row_supply_#{soap.id} summary", "用掉 1 包"
     get household_supply_path(@home, soap)
-    assert_select "button[aria-label='Dish soap 用掉 1 包']", "用掉 1 包"
+    assert_select "summary[aria-label='Dish soap 用掉 1 包']", "用掉 1 包"
     assert_select "li", "開始使用新的日用品時按「用掉 1 包」，或定期更新一下數量。"
 
     users(:alex).update!(locale: "en")
     get household_supplies_path(@home, tab: "all")
-    assert_select "#row_supply_#{paper.id} button[aria-label='Used 1 roll: Toilet paper']", "Used 1 roll"
+    assert_select "#row_supply_#{paper.id} summary[aria-label='Used 1 roll: Toilet paper']", "Used 1 roll"
     assert_select "#row_supply_#{paper.id} p", 'Not enough data yet · tap "Used 1 roll" or update the count'
-    assert_select "#row_supply_#{soap.id} button", "Used 1 pack"
+    assert_select "#row_supply_#{soap.id} summary", "Used 1 pack"
   end
 
   test "−1 at 0 stays at 0, and the button is off" do
@@ -93,7 +93,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_equal 0, supply.reload.level
     get household_supply_path(@home, supply)
     assert_select "button[disabled][aria-label*='用掉 1 捲']"
-    assert_select "button[disabled][aria-label='Toilet paper 用掉不只 1 個']", 1, "the ▾ is off too"
+    assert_select "details summary[data-tip=used_one]", 0, "no menu to open"
   end
 
   test "using the last one turns −1 off and asks to restock" do
@@ -1092,10 +1092,10 @@ class SuppliesTest < ActionDispatch::IntegrationTest
       assert_no_match(/最早買的/, last.text)
       assert_select "form[action=?]", counts, 1, "no one-tap −1 beside the menu"
     end
-    assert_select "#row_supply_#{paper.id} details p", text: "用掉的是哪一個？", count: 0, msg: "one brand: −1 stays a single tap"
-    assert_select "#row_supply_#{paper.id} details summary[aria-label=?]", "#{paper.name} 用掉不只 1 個", 1, "with a ▾ beside it for more"
-    assert_select "#row_supply_#{paper.id} form[action=?]", household_supply_counts_path(@home, paper), 2, "Used 1, then the ▾ menu: pick a number, then Save"
-    assert_select "#row_supply_#{paper.id} form[action=?] button", household_supply_counts_path(@home, paper), "用掉 1 捲"
+    assert_select "#row_supply_#{paper.id} details p", text: "用掉的是哪一個？", count: 0, msg: "one brand: it asks only how many"
+    assert_select "#row_supply_#{paper.id} details summary[aria-label=?]", "#{paper.name} 用掉 1 捲", 1, "one button, the same menu as several brands"
+    assert_select "#row_supply_#{paper.id} form[action=?]", household_supply_counts_path(@home, paper), 1, "how many, then Save"
+    assert_select "#row_supply_#{paper.id} details form input[name=line]", 0, "one brand: no lines to pick from"
     assert_select "#row_supply_#{paper.id} a[href=?]", new_household_supply_purchase_path(@home, paper), "補貨", "the same name as on the cards and the item's page: it opens the same form"
 
     shampoo.favorites.create!(user: users(:alex))
@@ -2338,33 +2338,28 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "Used 1 asks first; Used 1 ▾: 2, 3, 4, 6 and Other pick, Save records that many, and Undo puts them all back" do
+  test "Used 1 opens how many: − 1 + (typed too) and Save records that many, and Undo puts them all back" do
     supply = create_item(level: 12)
     Supplies::RecordCount.call(supply, 12, user: users(:alex))
     counts = household_supply_counts_path(@home, supply)
 
     get household_supplies_path(@home, tab: "all")
     assert_select "#row_supply_#{supply.id}" do
-      assert_select "form[data-action='submit->used-ask#ask'] button[aria-label='Toilet paper 用掉 1 捲']", "用掉 1 捲"
-      assert_select "[data-used-ask-target=panel][hidden]" do
-        assert_select "p[data-used-ask-question]", /\A用掉 1 捲？\s+12 → 剩 11\z/, "short, no item name, with what Save does"
-        assert_select "p[data-used-ask-question] s", "12"
-        assert_select "button[data-action='used-ask#cancel'][aria-label='取消']", "✕"
-        assert_select "button[data-action='used-ask#yes']", "✓ 記下"
+      assert_select "details summary[aria-label='Toilet paper 用掉 1 捲']", "用掉 1 捲"
+      assert_select "details form[data-controller=used-pick][data-used-pick-level-value='12'][action=?]", counts do
+        assert_select "label", "用掉了幾捲？"
+        assert_select "input[type=text][name=amount][inputmode=numeric][value='1']", 1
+        assert_select "button[data-action='used-pick#step']", 2, "− and +"
+        assert_select "button[type=submit]", "記下：用掉 1 捲"
+        assert_select "button[data-action='dropdown#hide'][aria-label='取消']", "✕"
+        assert_select "input[name=line]", 0, "one brand: no lines"
+        assert_select "input[name=unit]", 0, "not bought in boxes: no 捲 | 盒"
+        assert_select "[data-used-pick-target=warn]", 0, "no Used saved yet: nothing to call usual"
       end
-      assert_select "a[data-hide-while-asking]", 1, "Details steps aside while it asks"
-      assert_select "details summary[aria-label='Toilet paper 用掉不只 1 個']"
-      assert_select "details p", "用掉了幾捲？"
-      assert_select "details form[data-controller=used-more]" do
-        assert_select "input[type=radio][name=amount][aria-label='3 捲'][value='3']"
-        assert_select "input[type=radio][name=amount]", 4, "2 · 3 · 4 · 6 only pick"
-        assert_select "input[type=text][name=other][inputmode=numeric]"
-        assert_select "button[type=submit][data-template='記下：用掉 __AMOUNT__'][data-many='__N__ 捲']", "儲存"
-      end
-      assert_select "details p", "剩 12 捲"
+      assert_select "form[action=?]", counts, 1, "no one-tap Used beside the menu"
     end
 
-    post counts, params: { used_one: 1, amount: 3, other: "" }, as: :turbo_stream
+    post counts, params: { used_one: 1, amount: 3 }, as: :turbo_stream
     assert_response :success
     count = supply.counts.order(:id).last
     assert_equal [ 9, true, 3 ], [ supply.reload.level, count.used_one, count.used_count ]
@@ -2390,14 +2385,36 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     end
     assert_select "turbo-stream[target=supply_toast] template *", 0
 
-    # Other: any number, digits typed on a Chinese keyboard too; a number typed beats one picked
+    # The item page's brand lines send `other`, which beats `amount`; digits typed on a Chinese keyboard count too
     post counts, params: { used_one: 1, amount: "2", other: " １０ " }, as: :turbo_stream
     assert_response :success
     assert_equal [ 2, 10 ], [ supply.reload.level, supply.counts.order(:id).last.used_count ]
 
-    # a page from before the ▾ (no amount) still takes 1
+    # no amount (a page from before) still takes 1
     post counts, params: { used_one: 1 }, as: :turbo_stream
     assert_equal [ 1, 1 ], [ supply.reload.level, supply.counts.order(:id).last.used_count ]
+  end
+
+  test "More than usual: from 3 Used on, the menu knows the usual and the most at once (the last 10 Used)" do
+    supply = create_item(level: 40)
+    Supplies::RecordCount.call(supply, 40, user: users(:alex))
+    2.times { Supplies::RecordCount.used_one(supply.reload, user: users(:alex)) }
+    get household_supply_path(@home, supply)
+    assert_select "[data-used-pick-target=warn]", 0, "2 Used: too few to call anything usual"
+
+    Supplies::RecordCount.used_one(supply.reload, user: users(:alex), amount: 2)
+    get household_supply_path(@home, supply)
+    assert_select "form[data-controller=used-pick][data-used-pick-usual-value='1'][data-used-pick-most-value='2']", 1
+    assert_select "[data-used-pick-target=warn][hidden][role=status]" do
+      assert_select "span", "比平常多。平常一次用 1 捲（一次最多 2）。打錯了嗎？"
+      assert_select "button[data-action='used-pick#usual']", "改成用掉 1"
+    end
+    assert_select "form[data-controller=used-pick][data-used-pick-anyway-value='仍要記下：用掉 __AMOUNT__']", 1
+
+    # The number used most often among the last 10 (the smaller one on a tie), not all of them
+    8.times { Supplies::RecordCount.used_one(supply.reload, user: users(:alex), amount: 3) }
+    get household_supply_path(@home, supply)
+    assert_select "form[data-used-pick-usual-value='3'][data-used-pick-most-value='3']", 1
   end
 
   test "how many must be a whole number from 1 up to what's left: nothing is saved otherwise" do
@@ -2419,10 +2436,9 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_equal 4, supply.reload.level
 
     get household_supply_path(@home, supply)
-    assert_select "input[type=radio][disabled][aria-label='6 捲']", 1, "more than the last count: off"
-    assert_select "input[type=radio][disabled][aria-label='4 捲']", 0
+    assert_select "form[data-controller=used-pick][data-used-pick-level-value='4']", 1, "the menu knows the most it can take"
 
-    # Nothing picked or typed in the ▾ menu
+    # Nothing typed
     assert_no_difference -> { supply.counts.count } do
       post counts, params: { used_one: 1, other: "" }, as: :turbo_stream
     end
@@ -2697,12 +2713,12 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "All rows: Used is 10.5rem wide from 1024px, with a ▾ or without, and a long label ends in … with its title" do
+  test "All rows: Used is 10.5rem wide from 1024px on every item, and a long label ends in … with its title" do
     shampoo = two_brands
     paper = create_item
     get household_supplies_path(@home, tab: "all")
     assert_select "#row_supply_#{shampoo.id} details.lg\\:w-\\[10\\.5rem\\] > summary.text-center.truncate[title]"
-    assert_select "#row_supply_#{paper.id} div.flex.items-stretch.lg\\:w-\\[10\\.5rem\\] form.min-w-0.flex-1 button.flex-1.truncate[title]"
+    assert_select "#row_supply_#{paper.id} details.lg\\:w-\\[10\\.5rem\\] > summary.text-center.truncate[title]"
     assert_select "[id^=card_supply] .lg\\:w-\\[10\\.5rem\\]", 0, "the cards keep their own sizes"
     assert_select "[id^=card_supply] [data-tip=used_one][title]", 0, "and their labels whole"
   end

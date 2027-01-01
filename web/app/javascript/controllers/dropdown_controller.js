@@ -37,17 +37,18 @@ export default class extends Controller {
     else this.panelTarget.scrollIntoView({ block: "nearest", behavior: this.reducedMotion ? "instant" : "smooth" })
   }
 
-  // The menu ends 16px above the window's bottom (or the tab bar, while it shows) and scrolls inside.
-  // With less than it needs there (all of it, up to MIN_ROOM), the page scrolls up only as far as the row
-  // can go while staying under the pinned filters and column headings ([data-pinned]). Still short of it
-  // (a short window, whose pinned top takes most of it) the menu opens as a dialog in the middle of the
-  // window over a dimmed page instead (data-centered on the <details>: the classes keyed to it place it)
+  // The menu ends 16px above the window's bottom (or the tab bar, while it shows). With less room than all
+  // of it needs (up to 80% of the window), the page scrolls up only as far as the row can go while staying
+  // under the pinned filters and column headings ([data-pinned]). Still short of it, the menu opens as a
+  // dialog in the middle of the window over a dimmed page instead (data-centered on the <details>: the
+  // classes keyed to it place it), so its pinned Save never sits over the number. Only a menu taller than
+  // that scrolls inside
   fit() {
     const card = this.panelTarget.firstElementChild
     if (!card) return
     this.uncenter()
-    const MIN_ROOM = 300
-    const need = Math.min(card.scrollHeight, MIN_ROOM)
+    card.style.maxHeight = ""
+    const need = Math.min(card.scrollHeight, Math.round(window.innerHeight * 0.8))
     const bar = document.getElementById("tab-bar")
     const floor = () => {
       const box = bar?.getBoundingClientRect()

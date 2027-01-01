@@ -2,7 +2,7 @@ require "test_helper"
 
 # "＋ New unit…" at the end of Counted in opens a small box: the word for one and many, how it reads,
 # Add (new-unit). And an item counted in tablets, bought in boxes of 30: the open box, the question
-# when it's empty, and "Used 1 box" as the main button (Supplies::OpenBox)
+# when it's empty, and Tablets | Boxes in the Used menu (Supplies::OpenBox)
 class SupplyNewUnitTest < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 390, 844 ]
 
@@ -61,8 +61,8 @@ class SupplyNewUnitTest < ActionDispatch::SystemTestCase
 
     assert_selector "[data-open-box]", text: "3 boxes + 1 tablet in the open box"
     shot "3-last-tablet"
-    click_on "Used 1 tablet"
-    click_on "✓ Save"
+    find("summary", text: "Used 1 tablet").click
+    click_on "Save: used 1 tablet"
     assert_selector "[data-open-box-ask]", text: "The open box is empty. Open a new one?", wait: 5
     assert_selector "[data-open-box]", text: "3 boxes"
     shot "4-asks"
@@ -70,21 +70,23 @@ class SupplyNewUnitTest < ActionDispatch::SystemTestCase
     assert_selector "[data-open-box-line]", text: "Opened a new box · 2 boxes left unopened", wait: 5
     assert_selector "[data-open-box]", text: "2 boxes + 30 tablets in the open box"
     shot "5-opened"
-    click_on "Used 1 tablet"
-    click_on "✓ Save"
+    find("summary", text: "Used 1 tablet").click
+    click_on "Save: used 1 tablet"
     assert_selector "[data-open-box]", text: "2 boxes + 29 tablets in the open box", wait: 5
 
-    find("summary[aria-label='Used more than 1: Collagen tablets']").click
+    # Boxes (30) in the menu: a part-used box is open, so it asks which; a whole new one takes 30
+    find("summary[aria-label='Used 1 tablet: Collagen tablets']").click
+    find("label", text: "Boxes (30)").click
+    assert_selector "label", text: "How many boxes did you use?"
+    assert_selector "label", text: "Finished the open box"
     shot "6-menu"
-    click_on "⇄ Make “Used 1 box” the button"
-    assert_selector "[data-tip=used_one]", text: "Used 1 box", wait: 5
-    assert item.reload.used_takes_pack
-    find("[data-tip=used_one]").click
-    assert_selector "[data-used-ask-target=panel]:not([hidden])", text: "Finished the open box"
+    find("label", text: "Used a whole new box").click
     shot "7-which-box"
-    click_on "Used a whole new box"
+    click_on "Save: used 1 box"
     assert_selector "[data-open-box]", text: "1 box + 29 tablets in the open box", wait: 5
     assert_equal 59, item.reload.level
+    assert_selector "[data-tip=used_one]", text: "Used 1 box"
+    assert item.reload.used_takes_pack, "saved in boxes: Used 1 box is the button now"
     shot "8-used-box"
   end
 end

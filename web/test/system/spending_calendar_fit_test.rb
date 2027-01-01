@@ -12,6 +12,12 @@ class SpendingCalendarFitTest < ActionDispatch::SystemTestCase
     @alex = users(:alex)
     SpendingKind.seed_for(@alex, @home)
     @food = @home.spending_kinds.find_by!(user: @alex, name_zh: "餐飲")
+  end
+
+  # A month of days up to the 28th on the server's clock (set after signing in, so the login cookie keeps
+  # the real clock's expiry): early in a real month there was only day 1, without the 11,277 day
+  def spend_a_month
+    travel_to Time.zone.local(2026, 12, 28, 12)
     today = @home.today
     (1..today.day).each do |d|
       @home.spendings.create!(user: @alex, kind: @food, spent_on: today.change(day: d), amount: [ 11_277, 8_888, 2_345, 99_999, 123_456 ][d % 5])
@@ -45,6 +51,7 @@ class SpendingCalendarFitTest < ActionDispatch::SystemTestCase
 
   test "every width, with and without a kind chosen: amounts fit their cells" do
     sign_in
+    spend_a_month
     [ household_spendings_path(@home), household_spendings_path(@home, kind: @food.id) ].each do |path|
       WIDTHS.each do |w|
         page.current_window.resize_to(w, 900)

@@ -19,18 +19,22 @@ class VehicleFillUpPagesSystemTest < ActionDispatch::SystemTestCase
     window.resize_to(size.width, size.height)
   end
 
+  # Signed in first, on the real clock (so the login cookie never expires in the browser), then the
+  # server's clock goes to late June: this year has several months of fill-ups whatever today is (on
+  # Jan 1 it had one fill-up and no month to fold)
   setup do
     @home = households(:home)
-    car = make_vehicle(@home, nickname: "Family car")
-    blue = make_vehicle(@home, kind: "scooter", nickname: "Blue scooter", start_odometer: 8_000)
-    today = Date.current
-    24.times { |i| fill(car, (today - 6 * i).iso8601, 48_000 - 300 * i, 20.0 + i % 5, 30.0) }
-    6.times { |i| fill(blue, (today - 1 - 20 * i).iso8601, 9_000 - 170 * i, 3.6, 29.0, discount: nil) }
     visit new_session_path
     find("input[type=email]").set("alex@example.com")
     find("input[type=password]").set("password123")
     find("form[action='#{session_path}'] [type=submit]", match: :first).click
     assert_no_selector "input[type=password]", wait: 10
+    travel_to Time.zone.local(2026, 6, 20, 12)
+    car = make_vehicle(@home, nickname: "Family car")
+    blue = make_vehicle(@home, kind: "scooter", nickname: "Blue scooter", start_odometer: 8_000)
+    today = Date.current
+    24.times { |i| fill(car, (today - 6 * i).iso8601, 48_000 - 300 * i, 20.0 + i % 5, 30.0) }
+    6.times { |i| fill(blue, (today - 1 - 20 * i).iso8601, 9_000 - 170 * i, 3.6, 29.0, discount: nil) }
   end
 
   test "phone: this month open, click a month to open it, Open all and Fold all" do

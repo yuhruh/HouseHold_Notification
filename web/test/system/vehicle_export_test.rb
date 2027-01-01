@@ -1,7 +1,8 @@
 require "test_helper"
 
 # Vehicles › Export…: the sheet's line follows the ticks, Download turns off with nothing to download,
-# and Download closes the sheet (the CSV itself: test/integration/vehicle_exports_test.rb)
+# and Download closes the sheet (the CSV itself: test/integration/vehicle_exports_test.rb). Signs in,
+# then sets the server's clock to Dec 20, 2026 (sign_in), so "This year" holds the sample fill-ups
 class VehicleExportTest < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 390, 844 ]
 
@@ -15,6 +16,9 @@ class VehicleExportTest < ActionDispatch::SystemTestCase
     find("input[type=password]").set("password123")
     find("form[action='#{session_path}'] [type=submit]", match: :first).click
     assert_no_selector "input[type=password]", wait: 10
+    # The sample fill-ups are in Nov and Dec 2026: "This year" is 2026 on the server's clock. Set after
+    # signing in, so the login cookie keeps the real clock's expiry
+    travel_to Time.zone.local(2026, 12, 20, 12)
   end
 
   test "phone: tick and untick, the line says what you'll get; Download closes the sheet" do

@@ -128,6 +128,20 @@ module SuppliesHelper
     t("supplies.used_when.after_#{fixed.kind}", day: l(limit.earliest, format: :supply_day))
   end
 
+  # "✓ Last used: Rita · 2 bottles · Jan 01" above an item's buttons: the newest Used tap, by the day it
+  # happened (a past day picked with When? shows that day), and who tapped it. So anyone at home can see
+  # whether it was logged. Nothing for an item nobody has tapped Used on. Hidden while the ✓ line with Undo
+  # shows (supplies/used_line), which says the same; the next render shows the new one
+  def supply_last_used(supply, extra_class = nil)
+    count = supply.counts.select { it.used_one && it.persisted? }.max_by { [ it.counted_at, it.id ] }
+    return unless count
+
+    parts = [ (member_name(count.created_by) if count.created_by), supply_count(supply, count.used_count), l(count.counted_at.to_date, format: :supply_day) ]
+    check = tag.svg(tag.path(d: "M5 12l5 5L20 7"), "aria-hidden": true, class: "mt-px h-4 w-4 shrink-0", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round")
+    tag.p(safe_join([ check, tag.span(safe_join([ tag.span(t("supplies.last_used.label"), class: "font-extrabold whitespace-nowrap"), t("supplies.last_used.after_label"), supply_parts(parts) ]), class: "min-w-0") ]),
+          data: { last_used: true }, class: "flex items-start gap-1.5 text-[13px]/[18px] font-bold text-emerald-900 [li:has([data-controller~=used-line])_&]:hidden #{extra_class}")
+  end
+
   def supply_used_flash(line) = ("data-used-flash" if line&.dig(:was))
 
   def supply_was_prefix(line)

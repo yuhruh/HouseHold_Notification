@@ -456,6 +456,10 @@ zh-TW:
       body: "以個數計算，%{item} 共有 %{pieces}，加總才會正確。"
       switch: "改成以個數計算（%{count}）"
       keep: "維持 %{left}"
+    last_used:
+      # 品項按鈕上方 (supply_last_used)：「✓ 最近一次用掉：Rita · 2 瓶 · 1月1日」
+      label: "最近一次用掉："
+      after_label: ""
     used_when:
       # 用掉的選單「什麼時候？」(supplies/used_pick, Supplies::UsedDay)：忘了記下的用量
       question: "什麼時候？"

@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.96.0"
+  date: 2027-01-02
+  en:
+    - "Supplies: each item now says its latest Used above the buttons (under them on a computer), with who tapped it and the day, for example “✓ Last used: Rita · 2 bottles · Jan 01”. So anyone at home can see at a glance whether it was already logged."
+  zh-TW:
+    - "日用品：每個品項的按鈕上方（電腦版在按鈕下方）會顯示最近一次用掉的記錄，包括是誰記的和日期，例如「✓ 最近一次用掉：Rita · 2 瓶 · 1月1日」。家裡每個人一眼就能看出是不是已經記過了。"
 - version: "1.95.0"
   date: 2027-01-01
   en:

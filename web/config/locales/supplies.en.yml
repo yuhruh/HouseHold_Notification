@@ -461,6 +461,10 @@ en:
       body: "Counted in pieces, %{item} has %{pieces}, one number that adds them up right."
       switch: "Count in pieces (%{count})"
       keep: "Keep %{left}"
+    last_used:
+      # Above an item's buttons (supply_last_used): "✓ Last used: Rita · 2 bottles · Jan 01"
+      label: "Last used:"
+      after_label: " "
     used_when:
       # The Used menu's "When?" (supplies/used_pick, Supplies::UsedDay): a Used you forgot to tap
       question: "When?"

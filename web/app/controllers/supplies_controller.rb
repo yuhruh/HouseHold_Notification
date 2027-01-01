@@ -18,7 +18,7 @@ class SuppliesController < ApplicationController
   # keeps only the expiring ones among them
   def index
     authorize Supply
-    supplies = Current.household.supplies.includes(:category, :purchases, :counts, :barcodes, :favorites)
+    supplies = Current.household.supplies.includes(:category, :purchases, { counts: :created_by }, :barcodes, :favorites)
     @supply_starrers = Supplies::Starrers.new(Current.household)
     supplies = params[:archived].present? ? supplies.where.not(archived_at: nil) : supplies.active
     @today = Current.household.today
@@ -170,7 +170,7 @@ class SuppliesController < ApplicationController
   private
 
   def set_supply
-    @supply = Current.household.supplies.includes(:category, :purchases, :counts, :prices, :barcodes, :favorites).find(params[:id])
+    @supply = Current.household.supplies.includes(:category, :purchases, { counts: :created_by }, :prices, :barcodes, :favorites).find(params[:id])
   end
 
   # The purchase Edit corrects: the one chosen (purchase_id, one of this item's), else the latest

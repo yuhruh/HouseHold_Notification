@@ -24,14 +24,14 @@ class VehicleExportsTest < ActionDispatch::IntegrationTest
     assert response.body.start_with?(Vehicles::CsvExport::BOM)
     titles = csv_rows.map(&:first)
     assert_equal "分析 · 2026 · 2 輛車", titles.first
-    assert_includes titles, "加油紀錄 · 6"
+    assert_includes titles, "加油記錄 · 6"
   end
 
   test "picked: one vehicle, last year, fill-ups only" do
     sign_in_as users(:alex)
     get household_vehicle_export_path(@home, format: :csv, vehicles: [ @scooter.id ], dates: "last_year", what: [ "fill_ups" ])
     rows = csv_rows
-    assert_equal "加油紀錄 · 1", rows.first.first
+    assert_equal "加油記錄 · 1", rows.first.first
     assert_equal [ "2025/03/01", "機車" ], rows[2].first(2)
     assert_match(/我的家-機車-2025\.csv/, CGI.unescape(response.headers["Content-Disposition"]))
   end
@@ -51,7 +51,7 @@ class VehicleExportsTest < ActionDispatch::IntegrationTest
     assert_no_match(/Theirs/, body)
     rows = csv_rows
     assert_equal "分析 · 2026 · 2 輛車", rows.first.first
-    assert_includes rows.map(&:first), "加油紀錄 · 6"
+    assert_includes rows.map(&:first), "加油記錄 · 6"
   end
 
   test "its own page: the same choices, ticked as asked" do
@@ -94,7 +94,7 @@ class VehicleExportsTest < ActionDispatch::IntegrationTest
   test "Fill-ups: Import old fill-ups beside Export, as Import CSV is in Bills; owners only" do
     sign_in_as users(:alex)
     get household_vehicles_path(@home, view: "fill_ups")
-    assert_select "a[data-import-old-fill-ups][href=?]", new_household_fill_up_import_path(@home), text: "匯入舊加油紀錄"
+    assert_select "a[data-import-old-fill-ups][href=?]", new_household_fill_up_import_path(@home), text: "匯入舊加油記錄"
     sign_in_as users(:google_only)
     get household_vehicles_path(@home, view: "fill_ups")
     assert_select "a[data-export-button]"

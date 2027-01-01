@@ -109,7 +109,7 @@ class VehiclesTest < ActionDispatch::IntegrationTest
     assert_select "input[name='vehicle[kind]'][value=car][checked]"
     assert_select "label", text: "廠牌"
     assert_select "label", text: "車型"
-    assert_select "label", text: "年份"
+    assert_select "label", text: "年"
     assert_select "datalist#vehicle-brands option[value=Toyota]"
 
     post household_vehicles_path(@home), params: { vehicle: { kind: "car", brand: "Toyota", model: "Corolla Altis", year: 2019, plate: "abc-1234", fuel: "95", start_odometer: 41_000 } }

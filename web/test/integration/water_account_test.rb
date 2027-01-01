@@ -123,7 +123,7 @@ class WaterAccountTest < ActionDispatch::IntegrationTest
     assert_select "p", "由台水 Email 同步"
     assert_select "p", text: "由欣桃天然氣同步", count: 0
     assert_select "li", /由台水 Email 新增或補上資料.*台水 Email/m
-    assert_select "li", text: /已離開的成員/, count: 0
+    assert_select "li", text: /前成員/, count: 0
 
     get household_pending_path(@home)
     assert_select "##{ActionView::RecordIdentifier.dom_id(bill)} p", "由台水 Email 同步"

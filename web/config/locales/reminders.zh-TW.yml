@@ -249,8 +249,8 @@ zh-TW:
       intro: "無法送達的提醒，最新的在前。重新傳送時只會包含仍未繳的項目。"
       none: "所有提醒都已送達。"
       streak: "%{member} 已連續 3 次沒有收到%{channel}提醒。請他確認電子郵件地址，或在手機上打開 App 並點「啟用通知」。"
-      resend: "重新傳送"
-      resend_all: "全部重新傳送"
+      resend: "重新寄送"
+      resend_all: "全部重新寄送"
       attempts:
         one: "嘗試 1 次"
         other: "嘗試 %{count} 次"

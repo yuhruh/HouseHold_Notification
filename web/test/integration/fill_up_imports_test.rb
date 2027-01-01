@@ -11,7 +11,7 @@ class FillUpImportsTest < ActionDispatch::IntegrationTest
   test "Overview offers the import until the first fill-up (then it's on Fill-ups); it says where the file is" do
     sign_in_as users(:alex)
     get household_vehicles_path(@home)
-    assert_select "a[data-import-old-fill-ups][href=?]", new_household_fill_up_import_path(@home), text: /匯入舊加油紀錄/
+    assert_select "a[data-import-old-fill-ups][href=?]", new_household_fill_up_import_path(@home), text: /匯入舊加油記錄/
     fill(@car, "2026-12-01", 500, 30.0, 31.9)
     get household_vehicles_path(@home)
     assert_select "a[data-import-old-fill-ups]", 0
@@ -81,7 +81,7 @@ class FillUpImportsTest < ActionDispatch::IntegrationTest
     post commit_household_fill_up_import_path(@home, @home.fill_up_imports.sole)
     post household_fill_up_imports_path(@home), params: { file: backup_upload }
     get household_fill_up_import_path(@home, @home.fill_up_imports.pending.sole, step: "check")
-    assert_select "[data-nothing-new]", text: /沒有新的紀錄.*31 筆/m
+    assert_select "[data-nothing-new]", text: /沒有新的記錄.*31 筆/m
     assert_select "[data-import-ready]", count: 0
   end
 

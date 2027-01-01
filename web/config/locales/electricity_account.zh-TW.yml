@@ -45,8 +45,8 @@ zh-TW:
       step3:
         title: "Gmail 篩選器轉寄台電 Email"
         hint: "轉寄的人要建立 from:taipower.com.tw 的篩選器（設定信裡有步驟）。第一封台電 Email 經篩選器轉寄進來後會變成綠色。"
-      activity: "最近紀錄"
-      no_activity: "目前沒有紀錄。"
+      activity: "最近記錄"
+      no_activity: "目前沒有記錄。"
       open_bill: "查看"
       lines:
         added: "新增 %{period}：NT$%{amount}，繳費期限 %{due}"

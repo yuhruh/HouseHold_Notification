@@ -113,7 +113,7 @@ class Vehicles::CsvExportTest < ActiveSupport::TestCase
     I18n.locale = :"zh-TW"
     all = rows
     assert_equal "分析 · 2026 · 3 輛車", all.first.first
-    assert_equal [ "日期", "車輛", "里程（km）" ], section(all, "加油紀錄").first.first(3)
+    assert_equal [ "日期", "車輛", "里程（km）" ], section(all, "加油記錄").first.first(3)
     assert_includes all.map(&:first), "每月油費"
   end
 end

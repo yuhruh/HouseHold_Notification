@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.93.1"
+  date: 2027-01-01
+  en:
+    - "Traditional Chinese: the same word now reads the same everywhere. For example 記錄 (never 紀錄), 日用品 for Supplies, 年 and 月 for Year and Month, 全部年份, 共同管理者, 前成員, 重新寄送, 編輯, 新增花費, 以表格檢視 and （選填）."
+  zh-TW:
+    - "繁體中文：同一個詞現在到處都用同一種說法。例如一律用「記錄」（不再用「紀錄」）、「日用品」、年和月、「全部年份」、「共同管理者」、「前成員」、「重新寄送」、「編輯」、「新增花費」、「以表格檢視」和「（選填）」。"
 - version: "1.93.0"
   date: 2027-01-01
   en:

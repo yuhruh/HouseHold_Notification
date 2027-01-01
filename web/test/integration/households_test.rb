@@ -119,7 +119,7 @@ class HouseholdsTest < ActionDispatch::IntegrationTest
     assert_select "h1", /功能介紹/
     assert_select "a[href=?]", guide_path
     titles = css_select("article h2").map { it.text.strip }
-    assert_equal %w[支出分析 花費 用品 車輛], titles.select { %w[支出分析 花費 用品 車輛].include?(it) }, "Supplies and Vehicles after Spending"
+    assert_equal %w[支出分析 花費 日用品 車輛], titles.select { %w[支出分析 花費 日用品 車輛].include?(it) }, "Supplies and Vehicles after Spending"
     assert_select "article", /機車小幫手/
 
     sign_out

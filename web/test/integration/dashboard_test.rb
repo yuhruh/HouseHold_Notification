@@ -17,19 +17,19 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "h2", text: "帳單期間比較"
     assert_select "a[aria-current=true]", text: "時間軸"
     assert_select "details summary", text: "以表格檢視"
-    assert_select "select[name=year] option[value=all]", "全部年度"
+    assert_select "select[name=year] option[value=all]", "全部年份"
 
     get household_dashboard_path(@home, year: "all")
     assert_response :success
     assert_select "select[name=year] option[selected][value=all]"
-    assert_select "p", text: "全部年度已繳"
+    assert_select "p", text: "全部年份已繳"
     assert_select "h2", text: "每年支出（依類型）"
 
     all_paid = drilldown_household_dashboard_path(@home, mode: "paid", year: "all", currency: "TWD")
-    assert_select "a[href=?][data-turbo-frame=drilldown]", all_paid, /全部年度已繳/
+    assert_select "a[href=?][data-turbo-frame=drilldown]", all_paid, /全部年份已繳/
     get all_paid
     assert_select "turbo-frame#drilldown td#drilldown-total", "NT$580"
-    assert_select "turbo-frame#drilldown h2", /全部年度/
+    assert_select "turbo-frame#drilldown h2", /全部年份/
 
     get household_dashboard_path(@home)
     assert_select "a[href=?][data-turbo-frame=drilldown]", drilldown_household_dashboard_path(@home, mode: "paid", year: Date.current.year, currency: "TWD"), /已繳/

@@ -66,8 +66,8 @@ zh-TW:
       schedule_label: "下次檢查"
       schedule: "上班日 11:30"
       paused: "已暫停"
-      activity: "最近紀錄"
-      no_activity: "目前沒有紀錄。"
+      activity: "最近記錄"
+      no_activity: "目前沒有記錄。"
       open_bill: "查看"
       lines:
         added: "新增 %{period}：NT$%{amount}，限繳日 %{due}"

@@ -38,8 +38,8 @@ zh-TW:
         one: "%{count} 輛車"
         other: "%{count} 輛車"
       fill_ups_count:
-        one: "%{count} 筆加油紀錄"
-        other: "%{count} 筆加油紀錄"
+        one: "%{count} 筆加油記錄"
+        other: "%{count} 筆加油記錄"
       next: "下次：%{date}"
       list: "%{first}、%{second}"
       today: "今天"

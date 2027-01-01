@@ -101,7 +101,7 @@ class GasAccountTest < ActionDispatch::IntegrationTest
     sign_in_as users(:alex)
     { household_members_path(@home) => "成員", household_categories_path(@home) => "類別", household_payment_methods_path(@home) => "付款方式",
       household_recurring_templates_path(@home) => "定期帳單", household_reminder_deliveries_path(@home) => "提醒送達狀態",
-      activity_household_settings_path(@home) => "活動紀錄", danger_household_settings_path(@home) => "危險區域" }.each do |path, label|
+      activity_household_settings_path(@home) => "活動記錄", danger_household_settings_path(@home) => "危險區域" }.each do |path, label|
       get path
       assert_select "nav[aria-label=?] a[aria-current=page]", "帳本設定項目", { text: label }, path
       assert_select "a[href=?]", household_settings_path(@home), /‹ 帳本設定/

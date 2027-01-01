@@ -56,7 +56,7 @@ class FuelFormTest < ActionDispatch::SystemTestCase
     assert_selector "[data-fuel-form-target=litresWarn]", visible: true
     find("#fill_up_paid").set("793")
 
-    find("button[type=submit]", text: /Save fill-up|儲存加油紀錄/).click
+    find("button[type=submit]", text: /Save fill-up|儲存加油記錄/).click
     assert_selector "[data-fill-up-list]", wait: 5
     saved = car.fill_ups.order(:odometer).last
     assert_equal [ 793, 26.0, 30.5, "list" ], [ saved.paid, saved.litres.to_f, saved.unit_price.to_f, saved.price_source ]

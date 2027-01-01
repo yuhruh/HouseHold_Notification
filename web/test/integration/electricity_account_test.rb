@@ -50,7 +50,7 @@ class ElectricityAccountTest < ActionDispatch::IntegrationTest
     end
     assert_select "section[aria-labelledby=utility-settings] h2", "帳單設定"
     assert_select "textarea", 0, "forwarders aren't a text box any more"
-    assert_select "details summary h3", "最近紀錄"
+    assert_select "details summary h3", "最近記錄"
   end
 
   test "the owner sends the setup email, but not twice within a minute" do
@@ -73,7 +73,7 @@ class ElectricityAccountTest < ActionDispatch::IntegrationTest
         post setup_email_household_forwarding_inbox_path(@home), params: { from: "electricity", email: "sam@example.com" }
       end
       follow_redirect!
-      assert_select "button", /重寄/
+      assert_select "button", /重新寄送/
     end
 
     assert_no_enqueued_emails do

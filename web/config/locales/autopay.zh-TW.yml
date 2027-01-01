@@ -7,7 +7,7 @@ zh-TW:
       other:
         one: "其他分類（1）"
         other: "其他分類（%{count}）"
-      read_only: "只有擁有者和共同擁有者可以變更自動扣繳。"
+      read_only: "只有擁有者和共同管理者可以變更自動扣繳。"
       switch: "%{name}自動扣繳"
       from_sync: "由%{name}帶入"
       from_template: "定期帳單 · %{every}"

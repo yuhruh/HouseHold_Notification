@@ -7,8 +7,8 @@ zh-TW:
       supplies: "日用品"
       nothing_to_buy: "不用買"
       to_buy:
-        one: "1 樣要買"
-        other: "%{count} 樣要買"
+        one: "1 樣待購"
+        other: "%{count} 樣待購"
       runs_out: "約 %{date} 用完"
       buy_now: "現在就買"
       vehicles: "車輛 · %{name}"

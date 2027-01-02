@@ -476,12 +476,12 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "nav a[aria-current=page]", /全部/
     soon = @home.supplies.find_by!(name: "Soon")
     assert_select "li#row_supply_#{soon.id} a.btn-press[href=?]", household_supply_path(@home, soon), text: /查看明細/
-    assert_select "nav a[href=?]", household_supplies_path(@home, tab: "to_buy"), text: /該補貨/
+    assert_select "nav a[href=?]", household_supplies_path(@home, tab: "to_buy"), text: /待購/
     # Three tabs: no Stocked
     assert_select "nav[aria-label=日用品檢視] a", 3
     assert_select "nav[aria-label=日用品檢視] a", text: /還夠用/, count: 0
     get household_supplies_path(@home, tab: "to_buy")
-    assert_select "nav a[aria-current=page]", /該補貨/
+    assert_select "nav a[aria-current=page]", /待購/
     # All shows its count on a phone too, like To Buy
     assert_select "nav a[href=?] span.rounded-full:not(.max-sm\\:hidden)", household_supplies_path(@home, tab: "all"), text: @home.supplies.active.count.to_s
     assert_select "section", text: /用完或現在就補貨/ do
@@ -498,8 +498,8 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     get household_supplies_path(@home, tab: "all")
     assert_select "main li", 4
     plenty, unknown = %w[Plenty Unknown].map { @home.supplies.find_by!(name: it) }
-    assert_select "li#row_supply_#{plenty.id} p", text: /移到「該補貨」/
-    assert_select "main li p", text: /移到「該補貨」/, count: 1
+    assert_select "li#row_supply_#{plenty.id} p", text: /移到「待購」/
+    assert_select "main li p", text: /移到「待購」/, count: 1
     assert_select "li#row_supply_#{unknown.id} span", text: "資料不足"
 
     # An old link to Stocked opens All
@@ -616,7 +616,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
     assert_select "#supplies_filters button", text: "完成"
     # To Buy isn't narrowed by them, and a search is its own
     get household_supplies_path(@home, tab: "to_buy")
-    assert_select "nav a[aria-current=page]", /該補貨/
+    assert_select "nav a[aria-current=page]", /待購/
     get household_supplies_path(@home, tab: "all", q: "Rice")
     assert_select "main li", 1
     assert_select "main li", text: /Rice/
@@ -657,7 +657,7 @@ class SuppliesTest < ActionDispatch::IntegrationTest
   test "the old Buy soon filter opens To Buy, where those items are" do
     create_item(name: "Soon", level: 1)
     get household_supplies_path(@home, filter: "buy_soon")
-    assert_select "nav a[aria-current=page]", /該補貨/
+    assert_select "nav a[aria-current=page]", /待購/
     assert_select "main li", text: /Soon/
   end
 

@@ -3,6 +3,12 @@
 # notice, in both languages, numbered major.minor.patch: patch (1.0.8 → 1.0.9) for fixes and small
 # improvements, minor (1.0.9 → 1.1.0) for a new feature, major (1.1.0 → 2.0.0) for a big change to how
 # the app works.
+- version: "1.96.1"
+  date: 2027-01-02
+  en:
+    - "Traditional Chinese: the To Buy tab is now called 待購, to go with 待繳 (To Pay) in Bills, and the same word is used wherever it's named: “移到「待購」”, “現在沒有待購的東西”, and “3 樣待購” on the home page."
+  zh-TW:
+    - "日用品的「該補貨」分頁改名為「待購」，和帳單的「待繳」成對；提到這個分頁的地方也一起改了，例如「移到『待購』」、「現在沒有待購的東西」，首頁卡片顯示「3 樣待購」。"
 - version: "1.96.0"
   date: 2027-01-02
   en:

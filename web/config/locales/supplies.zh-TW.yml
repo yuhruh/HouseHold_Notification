@@ -561,7 +561,7 @@ zh-TW:
       also_by: "也加了星"
     switch:
       label: "日用品檢視"
-      to_buy: "該補貨"
+      to_buy: "待購"
       favorites: "我的最愛"
       all: "全部"
     card:
@@ -572,7 +572,7 @@ zh-TW:
       not_enough_data: "%{left} · 資料不足"
       ok: "%{left} · 約 %{date} 用完"
       runs_out: "約 %{date} 用完"
-      moves_on: "%{date} 移到「該補貨」"
+      moves_on: "%{date} 移到「待購」"
     index:
       archived_link:
         one: "已封存（1）"
@@ -580,13 +580,13 @@ zh-TW:
       none_on_list: "清單上沒有符合「%{query}」的項目。"
       title: "日用品"
       intro:
-        to_buy: "現在該補貨的東西。打開「詳情」可以看預測和哪裡最便宜。"
+        to_buy: "現在待購的東西。打開「詳情」可以看預測和哪裡最便宜。"
         favorites: "加上星星的品項，最快要補貨的排在前面。"
         favorites_whose: "有人加上星星的品項，最快要補貨的排在前面。每顆星星都標出是誰加的。"
         all: "所有項目。點一個或多個篩選條件來縮小清單，再點一次就取消。"
-      next_up: "下一個：%{item} 將在 %{date} 移到「該補貨」"
+      next_up: "下一個：%{item} 將在 %{date} 移到「待購」"
       see_all: "全部"
-      nothing_to_buy: "現在沒有要補貨的東西。"
+      nothing_to_buy: "現在沒有待購的東西。"
       no_favorites: "還沒有我的最愛。點一下品項上的星星就能加入。"
       no_favorites_viewer: "還沒有我的最愛。"
       no_favorites_mine: "你還沒有加星的品項。點一下品項上的星星就能加上你的。"
